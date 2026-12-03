@@ -1,0 +1,212 @@
+import { useQuery } from '@tanstack/react-query'
+import { ArrowRight, FileCheck2, FlaskConical, ListTree, Network, PanelRight, Truck } from 'lucide-react'
+import { useEffect } from 'react'
+import { Link, useParams } from 'react-router'
+import { ApiRequestError, getRun, getWorldGraph } from '@/api/client'
+import type { ScenarioDetail } from '@/api/types'
+import { ProofCard } from '@/features/decision/ProofCard'
+import { EvidenceTable } from '@/features/evidence/EvidenceTable'
+import { DependencyGraph } from '@/features/graph/DependencyGraph'
+import { OriginBadge } from '@/features/graph/OriginBadge'
+import { Clarification } from '@/features/incident/Clarification'
+import { DEMO_STATE } from '@/features/overview/demo'
+import { CausalInspector } from '@/features/inspector/CausalInspector'
+import { ScenarioLab } from '@/features/scenarios/ScenarioLab'
+import { orderScenarios, scenarioDetailQuery } from '@/features/scenarios/scenarioDisplay'
+import { EventTimeline } from '@/features/timeline/EventTimeline'
+import { RunTrace } from '@/features/trace/RunTrace'
+import { Panel } from '@/ui/panel'
+import { Button } from '@/ui/primitives/button'
+import { EmptyState, LoadingState } from '@/ui/states'
+import { useDocumentTitle } from '@/ui/useDocumentTitle'
+import { useWorkspace } from '@/state/workspace'
+
+const LAB_ID = 'scenario-lab'
+
+function showScenarioLab() {
+  const lab = document.getElementById(LAB_ID)
+  lab?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  lab?.focus({ preventScroll: true })
+}
+
+/**
+ * Impact workspace layout (Team Playbook p.8): Trace left, Network centre, Inspector right,
+ * Scenario Lab and proof card across the bottom. Trace FE-04 and Scenario Lab FE-05 (Aya 1);
+ * graph, inspector, replay and evidence (Aya 2). One selected scenario drives every panel through
+ * Aya 2's shared store (`useWorkspace().activeScenarioId`). Without a run, one message replaces
+ * the panels.
+ */
+export function WorkspacePage() {
+  const { runId } = useParams()
+  useDocumentTitle(runId ? `Run ${runId}` : 'Workspace')
+  return runId ? <RunWorkspace runId={runId} /> : <NoRun />
+}
+
+function NoRun() {
+  return (
+    <div className="mx-auto flex min-h-full max-w-xl items-center px-6 py-10">
+      <section
+        aria-labelledby="no-run-h"
+        className="w-full overflow-hidden rounded-md border border-border-strong bg-card"
+      >
+        <div className="flex items-center gap-2 border-b border-border-strong bg-panel-header px-5 py-2 text-xs font-semibold tracking-wider uppercase">
+          <Truck className="size-4 text-muted-foreground" aria-hidden /> Workspace
+        </div>
+        <div className="space-y-4 p-6">
+          <h1 id="no-run-h" className="text-2xl font-semibold tracking-tight">
+            No run open
+          </h1>
+          <p className="text-muted-foreground">
+            The workspace shows one run: its trace, the network impact, the compared recovery plans and the proof
+            card. Start with the demo incident, or describe your own.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild>
+              <Link to="/incident" state={DEMO_STATE}>
+                Load the demo incident <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/incident">Describe an incident</Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function RunWorkspace({ runId }: { runId: string }) {
+  const activeScenarioId = useWorkspace((s) => s.activeScenarioId)
+  const selectScenario = useWorkspace((s) => s.selectScenario)
+  const resetWorkspace = useWorkspace((s) => s.reset)
+
+  // Same query keys as the trace and the Lab: one cache, no extra requests.
+  const run = useQuery({ queryKey: ['run', runId], queryFn: () => getRun(runId), retry: false })
+  const recommendedId = run.data?.recommendation?.scenario_id ?? null
+  const activeSummary = orderScenarios(run.data).find((s) => s.scenario_id === activeScenarioId)
+  const detail = useQuery({
+    ...scenarioDetailQuery(runId, activeScenarioId ?? ''),
+    enabled: activeScenarioId !== null,
+  })
+  const activeDetail = activeScenarioId !== null ? (detail.data ?? null) : null
+  const graph = useQuery({ queryKey: ['world-graph'], queryFn: getWorldGraph, retry: false, staleTime: Infinity })
+
+  // The shared store (Aya 2) outlives the page: start every run clean, and leave it clean.
+  useEffect(() => {
+    resetWorkspace()
+    return resetWorkspace
+  }, [runId, resetWorkspace])
+  // Once the run is ranked, show the recommended scenario everywhere unless one is chosen.
+  useEffect(() => {
+    if (recommendedId && useWorkspace.getState().activeScenarioId === null) selectScenario(recommendedId)
+  }, [recommendedId, selectScenario])
+
+  return (
+    <div className="flex min-h-full flex-col gap-3 p-3">
+      <h1 className="sr-only">Workspace for run {runId}</h1>
+      <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-x-6 gap-y-1 rounded-md border border-border-strong bg-card px-3 py-1.5 text-sm">
+        <span className="flex items-center gap-2">
+          <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Run</span>
+          <span className="font-mono" data-testid="run-id">
+            {runId}
+          </span>
+        </span>
+        <ShowingScenario
+          label={activeSummary?.label}
+          detail={activeDetail}
+          detailMissing={activeScenarioId !== null && detail.isError}
+        />
+      </div>
+
+      <Clarification key={runId} runId={runId} />
+
+      <div className="grid h-[640px] shrink-0 grid-cols-[minmax(260px,320px)_minmax(0,1fr)_minmax(280px,340px)] gap-3">
+        <Panel title="Trace" icon={ListTree}>
+          <RunTrace key={runId} runId={runId} onCompare={showScenarioLab} />
+        </Panel>
+
+        {/* Network and inspector: Aya 2's components (VIS-01…04), fed through the API client. */}
+        <div className="flex min-h-0 flex-col [&>section]:flex-1">
+          {graph.isSuccess ? (
+            <DependencyGraph graph={graph.data} scenario={activeDetail} height={540} />
+          ) : (
+            <Panel title="Network" icon={Network} className="flex-1">
+              <GraphState query={graph} />
+            </Panel>
+          )}
+        </div>
+        <div className="min-h-0 overflow-y-auto">
+          {graph.isSuccess ? (
+            <CausalInspector graph={graph.data} scenario={activeDetail} />
+          ) : (
+            <Panel title="Inspector" icon={PanelRight} className="h-full">
+              <EmptyState icon={PanelRight} title="Nothing to inspect" description="The inspector needs the network graph." />
+            </Panel>
+          )}
+        </div>
+      </div>
+
+      <div className="grid shrink-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <EventTimeline scenario={activeDetail} />
+        <EvidenceTable scenario={activeDetail} />
+      </div>
+
+      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(300px,380px)] items-start gap-3">
+        <Panel id={LAB_ID} title="Scenario Lab" icon={FlaskConical} className="focus-visible:outline-none">
+          <ScenarioLab key={runId} runId={runId} selectedId={activeScenarioId} onSelect={selectScenario} />
+        </Panel>
+        <Panel title="Proof card" icon={FileCheck2}>
+          <ProofCard key={runId} runId={runId} selectedId={activeScenarioId} />
+        </Panel>
+      </div>
+    </div>
+  )
+}
+
+/** Which scenario the graph, inspector, replay and evidence show, with its origin. */
+function ShowingScenario({
+  label,
+  detail,
+  detailMissing,
+}: {
+  label?: string
+  detail: ScenarioDetail | null
+  detailMissing: boolean
+}) {
+  return (
+    <span className="flex flex-wrap items-center gap-2" data-testid="showing">
+      <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Showing</span>
+      {!label ? (
+        <span className="text-muted-foreground">Base world (no scenario selected)</span>
+      ) : (
+        <>
+          <span className="font-medium">{label}</span>
+          {detail && <OriginBadge origin={detail.result.origin} />}
+          {detailMissing && (
+            <span className="text-muted-foreground">
+              · details not available: graph, replay and evidence show the base world
+            </span>
+          )}
+        </>
+      )}
+    </span>
+  )
+}
+
+function GraphState({ query }: { query: { isPending: boolean; error: unknown } }) {
+  if (query.isPending) return <LoadingState label="Loading the network…" />
+  const code = query.error instanceof ApiRequestError ? query.error.code : undefined
+  return (
+    <EmptyState
+      icon={Network}
+      title="Network view unavailable"
+      description={
+        code === 'NOT_IMPLEMENTED'
+          ? 'The backend does not serve the dependency graph yet (GET /api/world/graph).'
+          : `Could not load the dependency graph${code ? ` (${code})` : ''}.`
+      }
+      className="h-full"
+    />
+  )
+}

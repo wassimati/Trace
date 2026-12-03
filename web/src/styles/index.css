@@ -30,6 +30,19 @@
   --color-success-soft: var(--trace-success-soft);
   --color-info: var(--trace-info);
   --color-neutral-status: var(--trace-neutral);
+  --color-border-strong: var(--trace-border-strong);
+  --color-panel-header: var(--trace-panel-header);
+  --color-graphite: var(--trace-graphite);
+  --color-graphite-raised: var(--trace-graphite-raised);
+  --color-on-graphite: var(--trace-on-graphite);
+  --color-on-graphite-muted: var(--trace-on-graphite-muted);
+  --color-disruption: var(--trace-disruption);
+  --color-disruption-soft: var(--trace-disruption-soft);
+  --color-disruption-line: var(--trace-disruption-line);
+  --color-recovery: var(--trace-recovery);
+  --color-recovery-soft: var(--trace-recovery-soft);
+  --color-recovery-line: var(--trace-recovery-line);
+  --color-idle-line: var(--trace-idle-line);
 
   --font-sans: var(--trace-font-sans);
   --font-mono: var(--trace-font-mono);

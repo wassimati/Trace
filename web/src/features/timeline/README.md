@@ -1,7 +1,5 @@
 # timeline
 
-Owner: **Aya 2** · Ticket(s): VIS-03 · Status: **not started** (foundation placeholder)
+Owner: **Aya 2** · Ticket(s): VIS-03 · Status: **implemented on fixtures**
 
-Temporal replay: chronological `SimulationEvent` list + time scrubber (simulation minutes). Status derived from events. Resource Gantt is P1.
-
-See `docs/team/` for the full work package and `docs/ui.md` for the design system.
+`EventTimeline.tsx`: chronological `SimulationEvent` list (simulation clock, HH:MM) + scrubber, previous/next event and "Final state". `derive.ts` `statusAt()` derives node status at the cursor from the scenario's own events, leg timings and shipment outcomes — no invented animation. Resource Gantt is P1.

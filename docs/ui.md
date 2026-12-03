@@ -27,17 +27,25 @@ Defined in `web/src/styles/tokens.css`; exposed to Tailwind v4 via `@theme inlin
 | `--trace-info` | `#365D88` | `text-info` | Analysis / context |
 | `--trace-neutral` | `#6B7280` | `text-neutral-status` | Unaffected; cancelled (dashed) |
 
+Added in the design pass ("logistics control room"): `--trace-border-strong` (card outlines),
+`--trace-panel-header` (header bands), `--trace-graphite` / `-raised` with `--trace-on-graphite`
+/ `-muted` (app header, illustration ground), and the story aliases `--trace-disruption` (amber =
+warning) and `--trace-recovery` (sage = primary) with `-line` variants for strokes on graphite.
+Red (`--trace-danger`) stays for hard violations only. Contrast of every text pair is checked by
+`web/src/styles/contrast.test.ts` (AA 4.5:1; 3:1 for graphics).
+
 shadcn variables (`--background`, `--primary`, `--ring`, …) are mapped onto these tokens,
 so shadcn components inherit the theme. Light theme only in P0.
 
 ## Typography, spacing, shape, motion
 
-- Inter or Geist (system fallback); 14–16px body, 20–26px headings.
+- IBM Plex Sans (system fallback); 14–16px body, 20–26px headings; big mono numbers for key costs.
 - IBM Plex Mono (`font-mono`) for IDs and times (`L-12`, `11:35`).
 - Spacing scale 4 / 8 / 12 / 16 / 24 / 32 px. Radius 6–8px (`--radius: 0.5rem`).
 - Thin borders, restrained or no shadows, Lucide icons.
 - Motion only for real changes (time scrub, overlay switch, stage status). Reduced
-  motion is respected globally in `tokens.css`.
+  motion is respected globally in `tokens.css`. One exception: the Overview's small
+  chain-reaction illustration loops; with reduced motion it shows its final state.
 
 **Avoid:** neon or purple gradients, decorative AI sparkles, heavy glassmorphism,
 oversized rounded cards everywhere, excessive pills, animated backgrounds.

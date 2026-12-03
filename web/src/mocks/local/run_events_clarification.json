@@ -1,0 +1,20 @@
+[
+  {
+    "seq": 1,
+    "run_id": "run-0002",
+    "stage": "RECEIVED",
+    "type": "RUN_STARTED",
+    "summary": "Run started in HYBRID mode.",
+    "refs": [],
+    "at": "2026-12-04T10:05:00Z"
+  },
+  {
+    "seq": 2,
+    "run_id": "run-0002",
+    "stage": "NEEDS_CLARIFICATION",
+    "type": "CLARIFICATION_REQUESTED",
+    "summary": "Which reefer failed? 'the reefer at North' matches T-02, T-03 and T-07.",
+    "refs": ["T-02", "T-03", "T-07"],
+    "at": "2026-12-04T10:05:02Z"
+  }
+]

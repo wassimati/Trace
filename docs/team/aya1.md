@@ -99,6 +99,11 @@ cd web && npm run lint && npm run typecheck && npm test && npm run build
 * **Acceptance:** typed client for every contract route; `X-Trace-Session` handling; fetch-SSE or polling; event dedup; same code path works with fixtures and the real API; `ApiRequestError` surfaces `code`.
 * **Tests:** dedup, error envelope parsing, mock-mode switch.
 * **Fallback:** polling only.
+* **Status:** done with polling (`getEvents(runId, afterSeq)` + `mergeEvents`); SSE split into FE-02b.
+
+### FE-02b — Fetch-based SSE for run events (follow-up)
+* Fetch-based SSE for run events (`Accept: text/event-stream`, `Last-Event-ID` reconnect); polling stays as fallback.
+* **Status:** done in mock mode / unit tests (`streamEvents` in `web/src/api/client.ts`, parser `web/src/api/sse.ts`, transport in `useRunTrace`). Not yet tried against a real stream: the endpoint still answers 501, so the client falls back to polling.
 
 ### FE-03 — Overview & incident input (4 h)
 * **Depends on:** FE-01, FE-02; `World`, `CreateRunRequest`, `ClarificationRequest`.
@@ -106,6 +111,7 @@ cd web && npm run lint && npm run typecheck && npm test && npm run build
 * **Acceptance:** world summary; structured form (vehicle select, time, repair minutes) and free-text input; client validation; clarification flow (`RunView.status = NEEDS_CLARIFICATION`); creates and opens a real run once the API exists.
 * **Tests:** form validation, clarification rendering, submit payload shape.
 * **Fallback:** structured form only.
+* **Status:** free text and clarification flow done (mock mode); world summary and structured form not started (`GET /api/world` is 501 and has no world-summary fixture).
 
 ### FE-04 — Agent execution trace (3 h)
 * **Depends on:** FE-02; `RunEvent` contract.
@@ -124,6 +130,7 @@ cd web && npm run lint && npm run typecheck && npm test && npm run build
 ### FE-06 — Frontend QA & product documentation (2 h)
 * **Acceptance:** interaction tests, error states, accessibility pass (labels, focus, contrast), production build, no mock data in production, README product section, demo prep with the team.
 * **Tests:** `make check`.
+* **Status:** interaction tests (`web/src/app/flow.test.tsx`), contrast guard, skip link, page titles, production build forced to API mode (no mock chunk in `dist/`), README product section, [demo checklist](../demo-checklist.md). `make check` not run locally (frontend checks only).
 
 ## Required tests before each PR
 `cd web && npm run lint && npm run typecheck && npm test && npm run build` (or `make check`).

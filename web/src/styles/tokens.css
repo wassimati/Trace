@@ -1,5 +1,6 @@
 /*
- * TRACE design tokens — Sage & Graphite (light). Source: Team Playbook p.9.
+ * TRACE design tokens — Sage & Graphite (light), "logistics control room". Source: Team Playbook p.9.
+ * Amber marks a disruption, sage marks a recovery, red only a hard violation. No gradients.
  * Owner: Aya 1 (FE-01). Aya 2 uses the same tokens for graph and timeline.
  * Semantic colours communicate operational meaning only — never decoration.
  */
@@ -11,6 +12,12 @@
   --trace-text: #202824;
   --trace-text-muted: #626c66;
   --trace-border: #e2e7e3;
+  --trace-border-strong: #cdd5cf; /* card and panel outlines */
+  --trace-panel-header: #eef2ef; /* header band of panels and cards */
+  --trace-graphite: #2b3430; /* app header and hero illustration ground */
+  --trace-graphite-raised: #3b4641; /* active item on the graphite header */
+  --trace-on-graphite: #ffffff;
+  --trace-on-graphite-muted: #c9d1cc;
 
   --trace-danger: #b42318; /* disrupted: root failure or hard violation */
   --trace-danger-soft: #feece9;
@@ -21,8 +28,17 @@
   --trace-info: #365d88; /* analysis / context */
   --trace-neutral: #6b7280; /* unaffected, or cancelled (dashed) */
 
+  /* Story colours: amber = disruption, sage = recovery (aliases of the status colours). */
+  --trace-disruption: var(--trace-warning);
+  --trace-disruption-soft: var(--trace-warning-soft);
+  --trace-disruption-line: #d9902a; /* strokes on the graphite band only */
+  --trace-recovery: var(--trace-primary);
+  --trace-recovery-soft: var(--trace-primary-soft);
+  --trace-recovery-line: #7fb59f; /* strokes on the graphite band only */
+  --trace-idle-line: #5d6a63; /* inactive route lines on the graphite band */
+
   --trace-radius: 0.5rem; /* 6-8px */
-  --trace-font-sans: 'Inter', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --trace-font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --trace-font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* shadcn/ui variable contract, mapped onto TRACE tokens */

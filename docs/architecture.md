@@ -39,10 +39,10 @@ flowchart TD
 | HTTP API | `backend/app/api/` (`routes_*.py`, `schemas.py`, `errors.py`, `deps.py`, `sse.py`) | Wassim (SYS-05) | `/api/health` implemented; others 501 |
 | Persistence | `backend/app/persistence/` (`db.py`, `repository.py`) | Wassim (SYS-05) | Not implemented |
 | Seed data | `backend/app/data/` | Wassim (SYS-01) | Mini fixture, awaiting sign-off |
-| App shell, UI kit, API client, state/session | `web/src/app/`, `web/src/ui/`, `web/src/api/`, `web/src/styles/`, `web/src/state/session.ts`, `web/src/mocks/` | Aya 1 (FE-01, FE-02) | Foundation only |
-| Product screens | `web/src/features/{overview,incident,trace,scenarios,decision}/` | Aya 1 (FE-03…05) | Not started |
-| Graph & replay | `web/src/features/{graph,timeline,inspector,evidence}/`, `web/src/state/workspace.ts` | Aya 2 (VIS-01…04) | Not started |
-| Verification | `docs/golden/`, `backend/tests/golden/`, `web/e2e/` | Aya 2 (QA-01, QA-02) | Not started |
+| App shell, UI kit, API client, state/session | `web/src/app/`, `web/src/ui/`, `web/src/api/`, `web/src/styles/`, `web/src/state/session.ts`, `web/src/mocks/` | Aya 1 (FE-01, FE-02) | Working against mock fixtures (`VITE_TRACE_DATA_MODE=mock`, labelled `FIXTURE`); SSE with polling fallback; not yet run against a live backend |
+| Product screens | `web/src/features/{overview,incident,trace,scenarios,decision}/` | Aya 1 (FE-03…05) | Overview, incident intake + clarification, run trace, Scenario Lab, proof card: working on mock fixtures; waiting for the run endpoints (501) |
+| Graph & replay | `web/src/features/{graph,timeline,inspector,evidence}/`, `web/src/state/workspace.ts` | Aya 2 (VIS-01…04) | Graph, scenario overlay, replay, inspector, evidence: working on fixtures, mounted in the workspace; `GET /api/world/graph` is 501, so the live app shows "Network view unavailable" |
+| Verification | `docs/golden/`, `backend/tests/golden/`, `web/e2e/` | Aya 2 (QA-01, QA-02) | Golden oracle (hand-calculated) and its arithmetic tests pass; engine comparison skipped until SYS-03; e2e preview checks pass, not in CI |
 | Benchmark | `bench/` | Soultane (AI-05) | Not started |
 | Delivery | `Dockerfile`, `Makefile`, `.github/workflows/`, `scripts/`, `app/main.py`, `app/config.py` | Wassim (OPS-01) | Foundation working |
 
