@@ -13,7 +13,8 @@ import {
   STAGE_LABEL,
   describeTraceError,
   formatEur,
-  formatEventTime,
+  formatElapsed,
+  formatUtcTimestamp,
   runScenarios,
   scenarioForEvent,
   splitReason,
@@ -68,6 +69,7 @@ export function RunTrace({ runId, pollMs, retryDelaysMs }: RunTraceProps) {
               key={`${event.run_id}:${event.seq}`}
               event={event}
               scenario={scenarioForEvent(event, scenarios)}
+              startAt={trace.events[0]?.at}
               isLast={i === trace.events.length - 1 && trace.phase !== 'polling'}
             />
           ))}
@@ -114,7 +116,17 @@ function StepShell({
   )
 }
 
-function TraceStep({ event, scenario, isLast }: { event: RunEvent; scenario?: ScenarioSummary; isLast: boolean }) {
+function TraceStep({
+  event,
+  scenario,
+  startAt,
+  isLast,
+}: {
+  event: RunEvent
+  scenario?: ScenarioSummary
+  startAt?: string
+  isLast: boolean
+}) {
   const status = stepStatus(event.type)
   const style = STATUS_STYLE[status]
   return (
@@ -123,10 +135,10 @@ function TraceStep({ event, scenario, isLast }: { event: RunEvent; scenario?: Sc
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{STAGE_LABEL[event.stage]}</p>
         <time
           dateTime={event.at}
-          title="When TRACE ran this step (UTC), not simulation time"
+          title={`${formatUtcTimestamp(event.at)} (when TRACE ran this step, not simulation time)`}
           className="font-mono text-xs whitespace-nowrap text-muted-foreground"
         >
-          {formatEventTime(event.at)}
+          {formatElapsed(event.at, startAt)}
         </time>
       </div>
       <p className="text-sm font-medium">

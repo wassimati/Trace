@@ -177,11 +177,16 @@ describe('RunTrace', () => {
     expect(getEventsMock).toHaveBeenCalledTimes(1)
   })
 
-  it('shows event times in UTC with a label, whatever the viewer time zone', async () => {
+  it('shows step times as elapsed since the first event, with the UTC timestamp on hover', async () => {
     getEventsMock.mockResolvedValue(FIXTURE_EVENTS)
     renderTrace()
-    const first = (await screen.findByText('Run started')).closest('li')!
-    expect(within(first).getByText('10:00:00 UTC')).toHaveAttribute('datetime', '2026-12-04T10:00:00Z')
+    await screen.findByText('Run completed.')
+    const times = screen.getAllByRole('time')
+    expect(times.map((t) => t.textContent)).toEqual([
+      '+0.0 s', '+2.0 s', '+2.0 s', '+2.0 s', '+3.0 s', '+3.0 s', '+6.0 s', '+7.0 s', '+7.0 s',
+    ])
+    expect(times[0]).toHaveAttribute('title', expect.stringContaining('2026-12-04 10:00:00 UTC'))
+    expect(times[0]).toHaveAttribute('datetime', '2026-12-04T10:00:00Z')
   })
 
   it('marks degraded and failed runs and stops on RUN_FAILED', async () => {

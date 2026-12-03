@@ -70,21 +70,24 @@ export function splitReason(reason: string): { code?: string; text: string } {
   return match ? { code: match[1], text: match[2]! } : { text: reason }
 }
 
-const timeFormat = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: false,
-  timeZone: 'UTC',
-})
-
 /**
- * Wall-clock time of the run step in UTC, the same for every viewer. This is when TRACE ran
- * the step, not the simulated operating-day time of the incident (e.g. 08:20).
+ * Time of a step as elapsed since the run's first event: "+0.0 s", "+3.1 s", "+1:05 min".
+ * Run steps take seconds; this avoids showing a wall clock next to simulated times like 08:20.
  */
-export function formatEventTime(iso: string): string {
+export function formatElapsed(iso: string, startIso: string | undefined): string {
+  const t = Date.parse(iso)
+  const start = startIso === undefined ? t : Date.parse(startIso)
+  if (Number.isNaN(t) || Number.isNaN(start)) return ''
+  const seconds = Math.max(0, (t - start) / 1000)
+  if (seconds < 60) return `+${seconds.toFixed(1)} s`
+  const whole = Math.round(seconds)
+  return `+${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')} min`
+}
+
+/** Full UTC timestamp for hover text, e.g. "2026-12-04 10:00:00 UTC". */
+export function formatUtcTimestamp(iso: string): string {
   const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? iso : `${timeFormat.format(date)} UTC`
+  return Number.isNaN(date.getTime()) ? iso : `${date.toISOString().slice(0, 19).replace('T', ' ')} UTC`
 }
 
 const eur = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })

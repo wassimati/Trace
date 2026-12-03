@@ -47,16 +47,33 @@ function replayPage(runId: string, afterSeq: number): RunEvent[] {
   return events.filter((e) => e.seq > afterSeq && e.seq <= state.revealedSeq)
 }
 
+/**
+ * The run as the replay has progressed: until the last event is served, status is the stage of
+ * the latest served event (RECEIVED before any) and last_event_seq follows the replay; after
+ * that, the fixture's final status. RunStatus has no generic "running" value.
+ */
+function replayedRun(runId: string): RunView {
+  const revealedSeq = replay.get(runId)?.revealedSeq ?? 0
+  const finalSeq = Math.max(...events.map((e) => e.seq))
+  if (revealedSeq >= finalSeq) return run
+  const latest = events.filter((e) => e.seq <= revealedSeq).at(-1)
+  return { ...run, status: latest?.stage ?? 'RECEIVED', last_event_seq: revealedSeq }
+}
+
 /** Copies so callers can never mutate the shared fixtures. */
 const copy = <T>(value: T): T => structuredClone(value)
 
 export const mockApi = {
   health: (): HealthResponse => copy(health as HealthResponse),
   createSession: (): SessionCreated => copy(sessionCreated as SessionCreated),
-  createRun: (): RunAccepted => copy(runAccepted as RunAccepted),
+  createRun(): RunAccepted {
+    const accepted = runAccepted as RunAccepted
+    replay.set(accepted.run_id, { revealedSeq: 0, polls: 0 }) // a new run replays from the start
+    return copy(accepted)
+  },
   getRun(runId: string): RunView {
     if (runId !== run.run_id) throw new MockNotFound(`Run ${runId} not found`)
-    return copy(run)
+    return copy(replayedRun(runId))
   },
   getEvents(runId: string, afterSeq: number): RunEvent[] {
     if (runId !== run.run_id) throw new MockNotFound(`Run ${runId} not found`)

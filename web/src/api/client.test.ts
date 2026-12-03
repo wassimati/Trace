@@ -79,6 +79,18 @@ describe('api mode', () => {
   })
 })
 
+/** Polls mock events until the replay has served the last one; returns the pages. */
+async function replayToEnd(runId: string): Promise<number[][]> {
+  const pages: number[][] = []
+  let after = 0
+  while (after < 9) {
+    const page = await getEvents(runId, after)
+    pages.push(page.map((e) => e.seq))
+    after = page.at(-1)?.seq ?? after
+  }
+  return pages
+}
+
 describe('mock mode', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_TRACE_DATA_MODE', 'mock')
@@ -87,6 +99,7 @@ describe('mock mode', () => {
 
   it('serves the completed T-07 run without touching the network', async () => {
     const { run_id } = await createRun('T-07 failed its refrigeration check')
+    await replayToEnd(run_id)
     const run = await getRun(run_id)
 
     expect(fetch).not.toHaveBeenCalled()
@@ -104,13 +117,7 @@ describe('mock mode', () => {
   })
 
   it('replays mock events gradually, 1-2 per poll, and restarts from after_seq 0', async () => {
-    const pages: number[][] = []
-    let after = 0
-    while (after < 9) {
-      const page = await getEvents('run-0001', after)
-      pages.push(page.map((e) => e.seq))
-      after = page.at(-1)?.seq ?? after
-    }
+    const pages = await replayToEnd('run-0001')
     expect(pages).toEqual([[1], [2, 3], [4], [5, 6], [7], [8, 9]])
     expect((await getEvents('run-0001', 9)).length).toBe(0)
     expect((await getEvents('run-0001', 0)).map((e) => e.seq)).toEqual([1])
@@ -121,7 +128,35 @@ describe('mock mode', () => {
     await expect(getScenario('run-0001', 'sc-99')).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 
+  it('reports the replay stage as run status until the last event, then the final status', async () => {
+    const { run_id } = await createRun('T-07 failed its refrigeration check')
+    const start = await getRun(run_id)
+    expect([start.status, start.last_event_seq]).toEqual(['RECEIVED', 0])
+
+    const seen: [string, number][] = []
+    let after = 0
+    while (after < 9) {
+      const page = await getEvents(run_id, after)
+      after = page.at(-1)?.seq ?? after
+      const view = await getRun(run_id)
+      seen.push([view.status, view.last_event_seq])
+    }
+    expect(seen).toEqual([
+      ['RECEIVED', 1],
+      ['IMPACT', 3],
+      ['PROPOSING', 4],
+      ['EVALUATING', 6],
+      ['EVALUATING', 7],
+      ['COMPLETED', 9],
+    ])
+
+    // A new run replays again from the start.
+    await createRun('T-07 again')
+    expect((await getRun(run_id)).status).toBe('RECEIVED')
+  })
+
   it('returns copies so callers cannot mutate the fixtures', async () => {
+    await replayToEnd('run-0001')
     const first = await getRun('run-0001')
     first.status = 'FAILED'
     expect((await getRun('run-0001')).status).toBe('COMPLETED')
