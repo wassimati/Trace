@@ -22,6 +22,10 @@ export function NodeCardBody({ node, selected }: { node: ViewNode; selected: boo
   const KindIcon = KIND_ICON[node.kind]
   const StatusIcon = style.icon
   const timed = node.planned_start != null && node.planned_end != null
+  const hasActual = node.actual_start != null && node.actual_end != null
+  // Simulated times differ from the plan: show actual as primary, planned as secondary.
+  const shifted =
+    hasActual && timed && (node.actual_start !== node.planned_start || node.actual_end !== node.planned_end)
   return (
     <div
       data-testid={`graph-node-${node.id}`}
@@ -44,14 +48,26 @@ export function NodeCardBody({ node, selected }: { node: ViewNode; selected: boo
           {style.label}
           {node.delay_min > 0 && <span className="font-mono">{formatDelay(node.delay_min)}</span>}
         </span>
-        {timed ? (
-          <span className="font-mono text-muted-foreground">
+        {shifted ? (
+          <span className="font-mono font-medium text-foreground" data-testid={`node-actual-${node.id}`}>
+            {formatMinutes(node.actual_start)}–{formatMinutes(node.actual_end)}
+          </span>
+        ) : timed ? (
+          <span className="font-mono text-muted-foreground" data-testid={`node-planned-${node.id}`}>
             {formatMinutes(node.planned_start)}–{formatMinutes(node.planned_end)}
           </span>
         ) : node.added ? (
           <span className="text-info">scenario only</span>
         ) : null}
       </div>
+      {shifted && (
+        <div
+          className="text-right font-mono text-[10px] leading-3 text-muted-foreground"
+          data-testid={`node-planned-${node.id}`}
+        >
+          planned {formatMinutes(node.planned_start)}–{formatMinutes(node.planned_end)}
+        </div>
+      )}
     </div>
   )
 }

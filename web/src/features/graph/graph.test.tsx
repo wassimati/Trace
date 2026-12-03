@@ -97,8 +97,8 @@ describe('applyScenario (VIS-02)', () => {
   it('adds scenario-only edges and flags them', () => {
     const v = applyScenario(fixtureGraph, fixtureCompound)
     const added = v.edges.filter((e) => e.added)
-    expect(added.map((e) => e.id)).toEqual(['e-L-14-L-30'])
-    expect(added[0]!.binding).toBe(true)
+    expect(added.map((e) => e.id)).toEqual(['e-L-14-L-30', 'e-T-05-L-12'])
+    expect(added.find((e) => e.id === 'e-L-14-L-30')!.binding).toBe(true)
   })
 
   it('applies edge overlays by edge id', () => {
@@ -111,6 +111,47 @@ describe('applyScenario (VIS-02)', () => {
   it('lets the time-cursor override win over the overlay', () => {
     const v = applyScenario(fixtureGraph, fixtureCompound, new Map([['T-07', 'NORMAL' as const]]))
     expect(v.nodes.find((x) => x.id === 'T-07')!.status).toBe('NORMAL')
+  })
+
+  it('compound: L-12 is assigned to T-05 (from its LegTiming), not T-07', () => {
+    const v = applyScenario(fixtureGraph, fixtureCompound)
+    const assignments = v.edges.filter((e) => e.kind === 'ASSIGNMENT' && e.target === 'L-12')
+    expect(assignments).toHaveLength(1)
+    expect(assignments[0]).toMatchObject({ id: 'e-T-05-L-12', source: 'T-05', added: true })
+    expect(v.edges.find((e) => e.id === 'e-T-07-L-12')).toBeUndefined()
+    // Legs that keep their vehicle keep their base assignment.
+    expect(v.edges.find((e) => e.id === 'e-T-09-L-30')).toMatchObject({ source: 'T-09', added: false })
+  })
+
+  it('base world keeps the planned T-07 -> L-12 assignment', () => {
+    const v = applyScenario(fixtureGraph, null)
+    expect(v.edges.find((e) => e.id === 'e-T-07-L-12')).toMatchObject({ source: 'T-07' })
+    expect(v.edges.find((e) => e.id === 'e-T-05-L-12')).toBeUndefined()
+  })
+
+  it('does not duplicate a reassignment the scenario payload already carries', () => {
+    const scenario = clone(fixtureCompound)
+    scenario.added_edges = [
+      ...(scenario.added_edges ?? []),
+      { id: 'e-T-05-L-12-x', source: 'T-05', target: 'L-12', kind: 'ASSIGNMENT', constraints: [], active_delay_min: 0, binding: false },
+    ]
+    const v = applyScenario(fixtureGraph, scenario)
+    const assignments = v.edges.filter((e) => e.kind === 'ASSIGNMENT' && e.target === 'L-12')
+    expect(assignments.map((e) => e.id)).toEqual(['e-T-05-L-12-x'])
+  })
+
+  it('carries actual leg times from LegTiming (L-30 held: 11:35-13:15)', () => {
+    const v = applyScenario(fixtureGraph, fixtureCompound)
+    expect(v.nodes.find((n) => n.id === 'L-30')).toMatchObject({
+      planned_start: 680,
+      planned_end: 780,
+      actual_start: 695,
+      actual_end: 795,
+    })
+    expect(applyScenario(fixtureGraph, null).nodes.find((n) => n.id === 'L-30')).toMatchObject({
+      actual_start: null,
+      actual_end: null,
+    })
   })
 
   it('never mutates its inputs', () => {
@@ -145,7 +186,26 @@ describe('NodeCardBody', () => {
     expect(card).toHaveAttribute('data-status', 'DELAYED')
     expect(card).toHaveTextContent('Delayed')
     expect(card).toHaveTextContent('+15m')
-    expect(card).toHaveTextContent('11:20–13:00')
     expect(card.querySelector('svg')).not.toBeNull()
+  })
+
+  it('delayed leg shows actual times as primary and planned as secondary', () => {
+    const v = applyScenario(fixtureGraph, fixtureCompound)
+    render(<NodeCardBody node={v.nodes.find((n) => n.id === 'L-30')!} selected={false} />)
+    const actual = screen.getByTestId('node-actual-L-30')
+    const planned = screen.getByTestId('node-planned-L-30')
+    expect(actual).toHaveTextContent('11:35–13:15')
+    expect(planned).toHaveTextContent('planned 11:20–13:00')
+    expect(actual).toHaveClass('text-foreground')
+    expect(planned).toHaveClass('text-muted-foreground')
+    // Primary (actual) comes before secondary (planned) in reading order.
+    expect(actual.compareDocumentPosition(planned) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('on-time leg shows only its planned times', () => {
+    const v = applyScenario(fixtureGraph, fixtureCompound)
+    render(<NodeCardBody node={v.nodes.find((n) => n.id === 'L-12')!} selected={false} />)
+    expect(screen.queryByTestId('node-actual-L-12')).toBeNull()
+    expect(screen.getByTestId('node-planned-L-12')).toHaveTextContent('08:20–10:50')
   })
 })

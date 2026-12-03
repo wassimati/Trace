@@ -3,17 +3,18 @@ import {
   Controls,
   MarkerType,
   ReactFlow,
+  useReactFlow,
   type EdgeTypes,
   type NodeChangeset,
   type NodeTypes,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react'
 import { statusAt } from '@/features/timeline/derive'
 import { useWorkspace } from '@/state/workspace'
 import { ConstraintEdge, type TraceFlowEdge } from './ConstraintEdge'
 import { GraphNodeCard, type TraceFlowNode } from './GraphNodeCard'
-import { layoutGraph } from './layout'
+import { NODE_HEIGHT, NODE_WIDTH, layoutGraph } from './layout'
 import { affectedSubgraph, applyScenario } from './overlay'
 import { STATUS_STYLE } from './status'
 import type { NodeStatus, ScenarioDetail, WorldGraph } from './types'
@@ -21,12 +22,47 @@ import type { NodeStatus, ScenarioDetail, WorldGraph } from './types'
 const nodeTypes: NodeTypes = { trace: GraphNodeCard }
 const edgeTypes: EdgeTypes = { trace: ConstraintEdge }
 const LEGEND: NodeStatus[] = ['ROOT', 'DELAYED', 'MISSED', 'RECOVERED', 'CANCELLED', 'NORMAL']
+// React Flow 13: a bare number is pixels (default '5%'); be explicit.
+const FIT_OPTIONS = { padding: '32px' as const }
+
+/**
+ * Keeps every node in view: refits whenever the graph structure changes and whenever the
+ * canvas is resized (e.g. the inspector grows). Nodes carry explicit width/height, so the
+ * fit is exact without waiting for DOM measurement.
+ */
+function AutoFit({ structureKey, container }: { structureKey: string; container: RefObject<HTMLDivElement | null> }) {
+  const { fitView } = useReactFlow()
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => void fitView(FIT_OPTIONS))
+    return () => cancelAnimationFrame(frame)
+  }, [structureKey, fitView])
+
+  useEffect(() => {
+    const el = container.current
+    if (!el) return
+    // React Flow updates its own size from its own observer; refit on the next frame so the
+    // fit uses the new dimensions, not the stale ones.
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => void fitView(FIT_OPTIONS))
+    })
+    observer.observe(el)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [container, fitView])
+
+  return null
+}
 
 export interface DependencyGraphProps {
   graph: WorldGraph
   /** Active scenario (already resolved from workspace.activeScenarioId). null = base world. */
   scenario: ScenarioDetail | null
-  /** Canvas height in px. Readable at 1440x900 with the default. */
+  /** Minimum canvas height in px; the canvas grows to fill its panel. */
   height?: number
 }
 
@@ -36,6 +72,7 @@ export function DependencyGraph({ graph, scenario, height = 460 }: DependencyGra
   const timeCursor = useWorkspace((s) => s.timeCursor)
   const affectedOnly = useWorkspace((s) => s.affectedOnly)
   const selectNode = useWorkspace((s) => s.selectNode)
+  const canvasRef = useRef<HTMLDivElement>(null)
   const setAffectedOnly = useWorkspace((s) => s.setAffectedOnly)
 
   const view = useMemo(() => {
@@ -60,6 +97,9 @@ export function DependencyGraph({ graph, scenario, height = 460 }: DependencyGra
         position: positions.get(n.id) ?? { x: 0, y: 0 },
         data: { node: n },
         selected: n.id === selectedNodeId,
+        // Explicit size so fit-view bounds are exact before/without DOM measurement.
+        width: NODE_WIDTH,
+        height: NODE_HEIGHT,
         draggable: false,
         connectable: false,
         ariaLabel: `${n.label}, ${STATUS_STYLE[n.status].label}`,
@@ -91,7 +131,7 @@ export function DependencyGraph({ graph, scenario, height = 460 }: DependencyGra
   )
 
   return (
-    <section aria-label="Dependency graph" className="rounded-lg border bg-card">
+    <section aria-label="Dependency graph" className="flex flex-col rounded-lg border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2">
         <h2 className="text-sm font-semibold">Cascading impact</h2>
         <div className="flex flex-wrap items-center gap-4 text-xs">
@@ -118,7 +158,7 @@ export function DependencyGraph({ graph, scenario, height = 460 }: DependencyGra
           </label>
         </div>
       </div>
-      <div style={{ height }} className="relative">
+      <div ref={canvasRef} style={{ minHeight: height }} className="relative flex-1 rounded-b-lg bg-background">
         {view.nodes.length === 0 ? (
           <p className="flex h-full items-center justify-center text-sm text-muted-foreground">
             No affected nodes in this view.
@@ -134,11 +174,14 @@ export function DependencyGraph({ graph, scenario, height = 460 }: DependencyGra
             onPaneClick={() => selectNode(null)}
             nodesDraggable={false}
             nodesConnectable={false}
+            forceColorMode="light"
+            style={{ ['--xy-background-color' as string]: 'var(--trace-background)' }}
             fitView
-            fitViewOptions={{ padding: 0.12 }}
-            minZoom={0.3}
+            fitViewOptions={FIT_OPTIONS}
+            minZoom={0.2}
             maxZoom={1.75}
           >
+            <AutoFit structureKey={structureKey} container={canvasRef} />
             <Background gap={24} size={1} color="var(--trace-border)" />
             <Controls showInteractive={false} position="bottom-right" />
           </ReactFlow>
