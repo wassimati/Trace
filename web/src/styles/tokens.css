@@ -1,0 +1,57 @@
+/*
+ * TRACE design tokens — Sage & Graphite (light). Source: Team Playbook p.9.
+ * Owner: Aya 1 (FE-01). Aya 2 uses the same tokens for graph and timeline.
+ * Semantic colours communicate operational meaning only — never decoration.
+ */
+:root {
+  --trace-background: #f7f8f6;
+  --trace-surface: #ffffff;
+  --trace-primary: #356859;
+  --trace-primary-soft: #e7f0eb;
+  --trace-text: #202824;
+  --trace-text-muted: #626c66;
+  --trace-border: #e2e7e3;
+
+  --trace-danger: #b42318; /* disrupted: root failure or hard violation */
+  --trace-danger-soft: #feece9;
+  --trace-warning: #9a5b16; /* at risk: simulated downstream lateness */
+  --trace-warning-soft: #fff3df;
+  --trace-success: #26734d; /* recovered in the selected scenario */
+  --trace-success-soft: #e8f3ec;
+  --trace-info: #365d88; /* analysis / context */
+  --trace-neutral: #6b7280; /* unaffected, or cancelled (dashed) */
+
+  --trace-radius: 0.5rem; /* 6-8px */
+  --trace-font-sans: 'Inter', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --trace-font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* shadcn/ui variable contract, mapped onto TRACE tokens */
+  --background: var(--trace-background);
+  --foreground: var(--trace-text);
+  --card: var(--trace-surface);
+  --card-foreground: var(--trace-text);
+  --popover: var(--trace-surface);
+  --popover-foreground: var(--trace-text);
+  --primary: var(--trace-primary);
+  --primary-foreground: #ffffff;
+  --secondary: var(--trace-primary-soft);
+  --secondary-foreground: var(--trace-primary);
+  --muted: var(--trace-background);
+  --muted-foreground: var(--trace-text-muted);
+  --accent: var(--trace-primary-soft);
+  --accent-foreground: var(--trace-text);
+  --destructive: var(--trace-danger);
+  --border: var(--trace-border);
+  --input: var(--trace-border);
+  --ring: var(--trace-primary);
+  --radius: var(--trace-radius);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

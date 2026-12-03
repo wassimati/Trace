@@ -1,0 +1,128 @@
+{
+  "run_id": "run-0001",
+  "session_id": "s_3f9c2a7e1b5d4c8a9e0f1a2b",
+  "world_id": "demo-mini",
+  "world_version": 1,
+  "status": "COMPLETED",
+  "mode": "HYBRID",
+  "llm_degraded": false,
+  "incident": {
+    "id": "INC-T07",
+    "type": "VEHICLE_BREAKDOWN",
+    "target_vehicle_id": "T-07",
+    "at": 500,
+    "repair_min": 90,
+    "decision_time": 500,
+    "source_text": "T-07 failed its pre-departure refrigeration check at 08:20. Repair needs about 90 minutes."
+  },
+  "clarification": null,
+  "baseline": {
+    "scenario_id": "sc-01",
+    "plan_id": "P-NOACTION",
+    "label": "No action",
+    "source": "NO_ACTION",
+    "origin": "FIXTURE",
+    "feasible": true,
+    "metrics": {
+      "objective_eur": 3300,
+      "action_cost_eur": 0,
+      "penalty_eur": 3300,
+      "on_time": 1,
+      "late": 2,
+      "unfulfilled": 1,
+      "critical_breaches": 1,
+      "hard_violations": 0
+    },
+    "rank": 3,
+    "rejection_reason": null
+  },
+  "candidates": [
+    {
+      "scenario_id": "sc-03",
+      "plan_id": "P-COMPOUND",
+      "label": "Compound: transfer SH-21, hold L-30, T-05 runs L-12",
+      "source": "SEARCH",
+      "origin": "FIXTURE",
+      "feasible": true,
+      "metrics": {
+        "objective_eur": 65,
+        "action_cost_eur": 65,
+        "penalty_eur": 0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0
+      },
+      "rank": 1,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "sc-02",
+      "plan_id": "P-GREEDY",
+      "label": "Greedy: T-02 replaces T-07 on L-12",
+      "source": "GREEDY",
+      "origin": "FIXTURE",
+      "feasible": true,
+      "metrics": {
+        "objective_eur": 1660,
+        "action_cost_eur": 160,
+        "penalty_eur": 1500,
+        "on_time": 3,
+        "late": 1,
+        "unfulfilled": 0,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      },
+      "rank": 2,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "sc-04",
+      "plan_id": "P-LLM-1",
+      "label": "LLM: T-05 replaces T-07 on L-12",
+      "source": "LLM",
+      "origin": "FIXTURE",
+      "feasible": false,
+      "metrics": {
+        "objective_eur": 40,
+        "action_cost_eur": 40,
+        "penalty_eur": 0,
+        "on_time": 0,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 1
+      },
+      "rank": null,
+      "rejection_reason": "REEFER_REQUIRED: SH-21 requires a reefer; T-05 is DRY."
+    }
+  ],
+  "recommendation": {
+    "scenario_id": "sc-03",
+    "plan_id": "P-COMPOUND",
+    "goal_achieved": true,
+    "headline": "Transfer SH-21 to L-14, hold L-30 by 15 min, run dry L-12 cargo on T-05.",
+    "evidence_ids": [
+      "ev-11",
+      "ev-12",
+      "ev-15"
+    ],
+    "assumptions": [
+      "90-minute repair",
+      "Fixed travel durations",
+      "No automatic rebooking"
+    ],
+    "compared_scenarios": 4
+  },
+  "usage": {
+    "llm_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "simulations": 4
+  },
+  "last_event_seq": 9,
+  "error": null,
+  "created_at": "2026-12-04T10:00:00Z",
+  "updated_at": "2026-12-04T10:00:07Z"
+}

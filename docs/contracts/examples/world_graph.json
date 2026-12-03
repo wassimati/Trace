@@ -1,0 +1,222 @@
+{
+  "world_id": "demo-mini",
+  "world_version": 1,
+  "nodes": [
+    {
+      "id": "T-02",
+      "kind": "VEHICLE",
+      "label": "T-02 reefer",
+      "planned_start": null,
+      "planned_end": null,
+      "status": "NORMAL",
+      "evidence_ids": []
+    },
+    {
+      "id": "T-03",
+      "kind": "VEHICLE",
+      "label": "T-03 reefer",
+      "planned_start": null,
+      "planned_end": null,
+      "status": "NORMAL",
+      "evidence_ids": []
+    },
+    {
+      "id": "T-05",
+      "kind": "VEHICLE",
+      "label": "T-05 dry",
+      "planned_start": null,
+      "planned_end": null,
+      "status": "NORMAL",
+      "evidence_ids": []
+    },
+    {
+      "id": "T-07",
+      "kind": "VEHICLE",
+      "label": "T-07 reefer",
+      "planned_start": null,
+      "planned_end": null,
+      "status": "NORMAL",
+      "evidence_ids": []
+    },
+    {
+      "id": "T-09",
+      "kind": "VEHICLE",
+      "label": "T-09 reefer",
+      "planned_start": null,
+      "planned_end": null,
+      "status": "NORMAL",
+      "evidence_ids": []
+    },
+    {
+      "id": "L-12",
+      "kind": "LEG",
+      "label": "L-12 North → South",
+      "planned_start": 500,
+      "planned_end": 650,
+      "status": "NORMAL",
+      "evidence_ids": []
+    },
+    {
+      "id": "L-14",
+      "kind": "LEG",
+      "label": "L-14 North → South",
+      "planned_start": 520,
+      "planned_end": 670,
+      "status": "NORMAL",
+      "evidence_ids": []
+    },
+    {
+      "id": "L-25",
+      "kind": "LEG",
+      "label": "L-25 North → East Clinic",
+      "planned_start": 710,
+      "planned_end": 820,
+      "status": "NORMAL",
+      "evidence_ids": []
+    },
+    {
+      "id": "L-30",
+      "kind": "LEG",
+      "label": "L-30 South → East Clinic",
+      "planned_start": 680,
+      "planned_end": 780,
+      "status": "NORMAL",
+      "evidence_ids": []
+    },
+    {
+      "id": "SH-21",
+      "kind": "SHIPMENT",
+      "label": "SH-21 cold · critical",
+      "planned_start": null,
+      "planned_end": null,
+      "status": "NORMAL",
+      "evidence_ids": []
+    },
+    {
+      "id": "SH-22",
+      "kind": "SHIPMENT",
+      "label": "SH-22 dry",
+      "planned_start": null,
+      "planned_end": null,
+      "status": "NORMAL",
+      "evidence_ids": []
+    },
+    {
+      "id": "SH-23",
+      "kind": "SHIPMENT",
+      "label": "SH-23 dry",
+      "planned_start": null,
+      "planned_end": null,
+      "status": "NORMAL",
+      "evidence_ids": []
+    },
+    {
+      "id": "SH-50",
+      "kind": "SHIPMENT",
+      "label": "SH-50 cold · critical",
+      "planned_start": null,
+      "planned_end": null,
+      "status": "NORMAL",
+      "evidence_ids": []
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-T-07-L-12",
+      "source": "T-07",
+      "target": "L-12",
+      "kind": "ASSIGNMENT",
+      "constraints": [],
+      "active_delay_min": 0,
+      "binding": false
+    },
+    {
+      "id": "e-T-03-L-14",
+      "source": "T-03",
+      "target": "L-14",
+      "kind": "ASSIGNMENT",
+      "constraints": [],
+      "active_delay_min": 0,
+      "binding": false
+    },
+    {
+      "id": "e-T-02-L-25",
+      "source": "T-02",
+      "target": "L-25",
+      "kind": "ASSIGNMENT",
+      "constraints": [],
+      "active_delay_min": 0,
+      "binding": false
+    },
+    {
+      "id": "e-T-09-L-30",
+      "source": "T-09",
+      "target": "L-30",
+      "kind": "ASSIGNMENT",
+      "constraints": [],
+      "active_delay_min": 0,
+      "binding": false
+    },
+    {
+      "id": "e-L-12-SH-21",
+      "source": "L-12",
+      "target": "SH-21",
+      "kind": "CARRIES",
+      "constraints": [],
+      "active_delay_min": 0,
+      "binding": false
+    },
+    {
+      "id": "e-L-12-SH-22",
+      "source": "L-12",
+      "target": "SH-22",
+      "kind": "CARRIES",
+      "constraints": [],
+      "active_delay_min": 0,
+      "binding": false
+    },
+    {
+      "id": "e-L-12-SH-23",
+      "source": "L-12",
+      "target": "SH-23",
+      "kind": "CARRIES",
+      "constraints": [],
+      "active_delay_min": 0,
+      "binding": false
+    },
+    {
+      "id": "e-L-30-SH-21",
+      "source": "L-30",
+      "target": "SH-21",
+      "kind": "CARRIES",
+      "constraints": [],
+      "active_delay_min": 0,
+      "binding": false
+    },
+    {
+      "id": "e-L-25-SH-50",
+      "source": "L-25",
+      "target": "SH-50",
+      "kind": "CARRIES",
+      "constraints": [],
+      "active_delay_min": 0,
+      "binding": false
+    },
+    {
+      "id": "e-L-12-L-30",
+      "source": "L-12",
+      "target": "L-30",
+      "kind": "DEPENDENCY",
+      "constraints": [
+        {
+          "type": "TRANSFER",
+          "gap_min": 20,
+          "shipment_id": "SH-21",
+          "resource_id": null
+        }
+      ],
+      "active_delay_min": 0,
+      "binding": false
+    }
+  ]
+}

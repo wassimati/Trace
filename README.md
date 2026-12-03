@@ -1,0 +1,209 @@
+# TRACE
+
+**See the chain reaction. Stop it before it spreads.**
+
+Agentic disruption intelligence for logistics — built by **The Semicolons** for the
+Zyrelyx Global AI Hackathon 2026.
+
+> **Status: shared foundation — development in progress.**
+> The repository skeleton, shared contracts, seed fixture, CI and Docker image exist and run.
+> The simulation engine, AI agents and product UI are **not implemented yet**. Only
+> `GET /api/health` works; every other endpoint answers `501 NOT_IMPLEMENTED`. No benchmark,
+> demo or deployment exists yet, so none is linked here.
+
+---
+
+## The problem
+
+A single failure in a logistics network is never just one failure. A refrigerated truck that
+fails its pre-departure check at 08:20 delays its leg; the late arrival misses a cross-dock
+connection; a critical cold shipment misses its delivery window. The quick fix (grab the
+nearest spare truck) can quietly break a *different* critical delivery later in the day.
+Dispatchers have minutes to decide, and they rarely see the second-order effects.
+
+## How TRACE helps
+
+TRACE is a decision-support sandbox for a regional cross-dock carrier. It:
+
+1. receives an operational disruption (structured form or free text),
+2. builds the dependency graph between legs, vehicles, drivers and shipments,
+3. **simulates** how the disruption cascades over time with a deterministic engine,
+4. generates alternative recovery plans (greedy, bounded search and AI proposals),
+5. evaluates every plan on an isolated copy of the world with the same engine and objective,
+6. recommends the **best evaluated feasible** plan, with the evidence behind it.
+
+| Layer | Responsibility |
+|---|---|
+| AI (Gemini, free tier) | understands the incident and proposes typed candidate plans |
+| Deterministic engine | simulates and validates — the only source of numbers |
+| Decision layer | ranks plans transparently and reproducibly |
+| Interface | explains: cascade, causal path, scenario comparison, proof card |
+| Operator | reviews and decides |
+
+### Signature capabilities (planned)
+
+1. **Temporal cascade replay** — scrub through simulated time and watch a disruption propagate
+   along binding constraints, with the causal path for every affected shipment.
+2. **Evidence-backed counterfactual recovery** — compare no action, greedy, search and AI plans;
+   every metric comes from the engine and links to evidence events.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["React + Vite + TypeScript<br/>(Aya 1 · Aya 2)"] -- "same-origin REST<br/>+ fetch SSE / polling" --> API["FastAPI<br/>sessions · runs · graph<br/>(Wassim)"]
+  API --> ORCH["Recovery orchestrator<br/>state machine · search · ranking<br/>(Soultane)"]
+  ORCH -- "LLMPort" --> GEM["Gemini adapter<br/>free tier only"]
+  ORCH -- "EnginePort" --> ENG["Deterministic engine<br/>graph · simulation · constraints · causal paths<br/>(Wassim)"]
+  API --> DB[("SQLite<br/>sessions · runs · events")]
+  ENG --> W["Immutable world snapshots<br/>(synthetic JSON)"]
+```
+
+One modular monolith: one FastAPI backend, one React frontend, one Docker image. In production
+FastAPI serves the built SPA and the API on the same origin. See
+[docs/architecture.md](docs/architecture.md).
+
+## Technology
+
+| Area | Stack (locked versions in `backend/uv.lock`, `web/package-lock.json`) |
+|---|---|
+| Backend | Python 3.12, uv, FastAPI, Pydantic v2, Uvicorn, NetworkX, SQLite (stdlib), pytest, Ruff |
+| AI | Official `google-genai` SDK behind a provider-independent `LLMPort`; deterministic fallback |
+| Frontend | React 19, Vite 8, TypeScript 5.9 (strict), Tailwind CSS 4, shadcn/ui, React Router, TanStack Query, React Flow (`@xyflow/react`), dagre, Lucide, Recharts, Zustand |
+| Frontend tests | Vitest, Testing Library, Playwright (browser smoke, later) |
+| Delivery | Multi-stage Dockerfile, GitHub Actions CI |
+
+## Repository structure
+
+```text
+backend/            FastAPI app (uv project)
+  app/domain/       shared Pydantic contracts (world, incident, actions, events, results)
+  app/engine/       deterministic simulator            — not implemented yet
+  app/recovery/     EnginePort (frozen), FakeEngine, greedy/search/scoring — partly stubbed
+  app/agents/       LLMPort, Gemini adapter, intake, strategist, orchestrator — stubs
+  app/api/          routes, error envelope, HTTP schemas (health implemented)
+  app/persistence/  SQLite sessions/runs             — not implemented yet
+  app/data/         synthetic seed world + reference incident/plans
+  tests/            contracts, api, agents, engine, golden
+web/                React app (npm project)
+  src/app ui api state styles mocks features/{overview,incident,trace,scenarios,decision,
+                                              graph,timeline,inspector,evidence}
+  e2e/              Playwright smoke
+docs/               product, architecture, specs, contracts, team work packages
+bench/              benchmark runner and real results (none yet)
+scripts/            OpenAPI/fixture export, smoke check, port check
+```
+
+## Getting started
+
+### Prerequisites
+
+| Tool | Version | Install |
+|---|---|---|
+| Git | any recent | <https://git-scm.com> |
+| uv | ≥ 0.11 | <https://docs.astral.sh/uv/getting-started/installation/> (installs Python 3.12 for you) |
+| Node.js | 24 LTS (≥ 22.12) | <https://nodejs.org> or a version manager (nvm, fnm, nvm-windows) |
+| make | optional | macOS/Linux built in; Windows: use the manual commands below, Git Bash or WSL |
+| Docker | optional | only to build/run the production image |
+
+### Install and run
+
+```bash
+git clone https://github.com/wassimati/Trace.git
+cd Trace
+cp .env.example .env          # optional; defaults work without it
+make setup                    # uv sync (Python 3.12 + deps) and npm ci
+make dev                      # backend http://localhost:8000 + frontend http://localhost:5173
+```
+
+Without `make` (any OS):
+
+```bash
+cd backend && uv sync && uv run uvicorn app.main:app --reload --port 8000
+# second terminal
+cd web && npm ci && npm run dev
+```
+
+Open <http://localhost:5173>. The foundation page should report **Backend reachable**.
+Vite proxies `/api` to `http://localhost:8000`.
+
+### Configuration
+
+The backend reads the **repository-root** `.env` (see [.env.example](.env.example)); real
+environment variables override it. Defaults need no API key: `TRACE_LLM_ENABLED=false`.
+Never commit `.env`.
+
+### Common commands
+
+| Command | What it does |
+|---|---|
+| `make setup` | Install locked backend and frontend dependencies |
+| `make dev` / `make backend` / `make frontend` | Run both / API only / UI only |
+| `make test` | pytest + Vitest |
+| `make lint` | Ruff + ESLint + TypeScript |
+| `make contracts` | Export OpenAPI → validate & copy fixtures → generate TypeScript types |
+| `make check` | Everything CI runs (lint, tests, contract sync, production build) |
+| `make smoke` | Check a running instance (`URL=http://localhost:5173` to go through Vite) |
+| `make docker-build` / `make docker-run` | Build / run the production image on :8000 |
+
+## Team
+
+Four equal members; ownership means responsibility for a module, not authority over anyone.
+
+| Member | Module | Branch | Work package |
+|---|---|---|---|
+| Aya 1 | Product interface & frontend integration | `feat/aya1-product-ui` | [docs/team/aya1.md](docs/team/aya1.md) |
+| Aya 2 | Graph visualization & verification | `feat/aya2-graph-visualization` | [docs/team/aya2.md](docs/team/aya2.md) |
+| Soultane | AI agents & decision engine | `feat/soultane-ai-agents` | [docs/team/soultane.md](docs/team/soultane.md) |
+| Wassim | Backend & systems | `feat/wassim-core-backend` | [docs/team/wassim.md](docs/team/wassim.md) |
+
+Everyone takes part in integration, testing, architecture decisions and the final presentation.
+Workflow: [CONTRIBUTING.md](CONTRIBUTING.md). Rules for AI coding assistants: [CLAUDE.md](CLAUDE.md).
+
+## Documentation
+
+| Document | Content |
+|---|---|
+| [docs/README.md](docs/README.md) | Documentation index |
+| [docs/product.md](docs/product.md) | Problem, user, scope (P0 / P1 / cut) |
+| [docs/architecture.md](docs/architecture.md) | System design, modules, ownership |
+| [docs/engine-spec.md](docs/engine-spec.md) | Simulation rules, actions, fixture timeline |
+| [docs/agent-spec.md](docs/agent-spec.md) | AI roles, tools, state machine, quota policy |
+| [docs/api-contracts.md](docs/api-contracts.md) | Endpoints, payloads, errors, events |
+| [docs/ui.md](docs/ui.md) | Sage & Graphite design system and UX journey |
+| [docs/testing.md](docs/testing.md) · [docs/execution.md](docs/execution.md) | Test gates · sprint plan |
+| [docs/deployment.md](docs/deployment.md) · [docs/risks.md](docs/risks.md) · [docs/demo.md](docs/demo.md) | Delivery · risks · demo storyboard |
+| [docs/decisions.md](docs/decisions.md) | Decision log and open fixture assumptions |
+
+## AI runtime: Gemini free tier only
+
+TRACE's runtime AI uses an eligible **Gemini free-tier** model through the official
+`google-genai` SDK. Billing is never enabled. The model id is chosen only after a provider
+spike verifies availability, structured output, function calling and the project's actual
+quota. Calls are capped per run and per day; on quota errors, timeouts or a missing key, TRACE
+switches to an explicitly labelled deterministic mode instead of faking AI output. The app, its
+tests and CI run fully without an API key.
+
+## Disclosures
+
+- **Synthetic data.** Every vehicle, driver, shipment, location, time and cost is synthetic.
+  No customer, health or personal data is used.
+- **AI-assisted development.** The team uses AI coding assistants (including Claude Code) during
+  development; this foundation was scaffolded with Claude Code under the team's direction.
+  Assistants follow [CLAUDE.md](CLAUDE.md). All third-party libraries are credited through their
+  package manifests.
+- **Claims.** Results will be described as "verified under the modeled constraints and
+  assumptions". TRACE makes no claim of real-world prediction accuracy or global optimality.
+
+## Current limitations
+
+- Engine, agents, persistence and product UI are not implemented (foundation phase).
+- Shared contracts and the seed fixture are drafts awaiting team review; several fixture
+  details are documented assumptions (FX-01…FX-12 in [docs/decisions.md](docs/decisions.md)).
+- Contract examples and UI mocks are illustrative (`origin: "FIXTURE"`), not measured results.
+- Gemini free-tier availability and quota for the team's project are not yet verified.
+- No hosting has been chosen; no public demo URL exists.
+
+## License
+
+Pending a team decision. Until a license is added, all rights are reserved by the authors.

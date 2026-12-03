@@ -1,0 +1,3032 @@
+{
+  "components": {
+    "schemas": {
+      "ApiError": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ApiError",
+        "type": "object"
+      },
+      "CausalPath": {
+        "additionalProperties": false,
+        "description": "Ordered chain of evidence from the root incident to an outcome.",
+        "properties": {
+          "event_ids": {
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Event Ids",
+            "type": "array"
+          },
+          "summary": {
+            "maxLength": 300,
+            "title": "Summary",
+            "type": "string"
+          },
+          "target_entity_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Target Entity Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_entity_id",
+          "event_ids",
+          "summary"
+        ],
+        "title": "CausalPath",
+        "type": "object"
+      },
+      "ClarificationRequest": {
+        "additionalProperties": false,
+        "description": "Returned by intake instead of an incident when the input is ambiguous.",
+        "properties": {
+          "candidate_ids": {
+            "default": [],
+            "description": "Known entity IDs the operator may have meant (validated, never invented).",
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "title": "Candidate Ids",
+            "type": "array"
+          },
+          "missing_fields": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Fields",
+            "type": "array"
+          },
+          "question": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "ClarificationRequest",
+        "type": "object"
+      },
+      "ConstraintType": {
+        "description": "Causal dependency types between two legs. Only these propagate delay/eligibility.",
+        "enum": [
+          "VEHICLE_SEQUENCE",
+          "DRIVER_SEQUENCE",
+          "TRANSFER"
+        ],
+        "title": "ConstraintType",
+        "type": "string"
+      },
+      "ConstraintViolation": {
+        "additionalProperties": false,
+        "properties": {
+          "action_index": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Index of the offending action in the plan, when attributable.",
+            "title": "Action Index"
+          },
+          "code": {
+            "$ref": "#/components/schemas/ViolationCode"
+          },
+          "entity_ids": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "title": "Entity Ids",
+            "type": "array"
+          },
+          "message": {
+            "maxLength": 300,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ConstraintViolation",
+        "type": "object"
+      },
+      "CostModel": {
+        "additionalProperties": false,
+        "description": "Explicit synthetic objective (playbook p.7). EUR.",
+        "properties": {
+          "critical_late_base_eur": {
+            "default": 500.0,
+            "title": "Critical Late Base Eur",
+            "type": "number"
+          },
+          "critical_late_per_min_eur": {
+            "default": 20.0,
+            "title": "Critical Late Per Min Eur",
+            "type": "number"
+          },
+          "critical_unfulfilled_eur": {
+            "default": 3000.0,
+            "title": "Critical Unfulfilled Eur",
+            "type": "number"
+          },
+          "deadhead_per_km_eur": {
+            "default": 1.2,
+            "title": "Deadhead Per Km Eur",
+            "type": "number"
+          },
+          "hold_eur": {
+            "default": 0.0,
+            "title": "Hold Eur",
+            "type": "number"
+          },
+          "reassign_eur": {
+            "default": 40.0,
+            "title": "Reassign Eur",
+            "type": "number"
+          },
+          "standard_late_base_eur": {
+            "default": 50.0,
+            "title": "Standard Late Base Eur",
+            "type": "number"
+          },
+          "standard_late_per_min_eur": {
+            "default": 2.0,
+            "title": "Standard Late Per Min Eur",
+            "type": "number"
+          },
+          "standard_unfulfilled_eur": {
+            "default": 400.0,
+            "title": "Standard Unfulfilled Eur",
+            "type": "number"
+          },
+          "transfer_eur": {
+            "default": 25.0,
+            "title": "Transfer Eur",
+            "type": "number"
+          }
+        },
+        "title": "CostModel",
+        "type": "object"
+      },
+      "CreateRunRequest": {
+        "additionalProperties": false,
+        "description": "Exactly one of `incident` (structured) or `incident_text` (free text).",
+        "properties": {
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
+          "incident": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleBreakdownIncident"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "incident_text": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Text"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/RunMode",
+            "default": "DETERMINISTIC"
+          }
+        },
+        "title": "CreateRunRequest",
+        "type": "object"
+      },
+      "DependencyConstraint": {
+        "additionalProperties": false,
+        "description": "One typed causal constraint between two legs.",
+        "properties": {
+          "gap_min": {
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Gap Min",
+            "type": "integer"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vehicle id for VEHICLE_SEQUENCE, driver id for DRIVER_SEQUENCE.",
+            "title": "Resource Id"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for TRANSFER; forbidden otherwise.",
+            "title": "Shipment Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ConstraintType"
+          }
+        },
+        "required": [
+          "type",
+          "gap_min"
+        ],
+        "title": "DependencyConstraint",
+        "type": "object"
+      },
+      "Driver": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "default": true,
+            "title": "Available",
+            "type": "boolean"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "initial_location": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Initial Location",
+            "type": "string"
+          },
+          "max_overtime_min": {
+            "default": 0,
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Max Overtime Min",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "shift_end": {
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "Shift End",
+            "type": "integer"
+          },
+          "shift_start": {
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "Shift Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "initial_location",
+          "shift_start",
+          "shift_end"
+        ],
+        "title": "Driver",
+        "type": "object"
+      },
+      "EdgeOverlay": {
+        "additionalProperties": false,
+        "properties": {
+          "active_delay_min": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Active Delay Min",
+            "type": "integer"
+          },
+          "binding": {
+            "default": false,
+            "title": "Binding",
+            "type": "boolean"
+          },
+          "edge_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Edge Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "edge_id"
+        ],
+        "title": "EdgeOverlay",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "description": "Stable machine-readable code, e.g. NOT_IMPLEMENTED",
+            "title": "Code",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "GraphEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "active_delay_min": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Active Delay Min",
+            "type": "integer"
+          },
+          "binding": {
+            "default": false,
+            "title": "Binding",
+            "type": "boolean"
+          },
+          "constraints": {
+            "default": [],
+            "description": "Non-empty exactly for DEPENDENCY edges. Never collapsed into a single type.",
+            "items": {
+              "$ref": "#/components/schemas/DependencyConstraint"
+            },
+            "title": "Constraints",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/GraphEdgeKind"
+          },
+          "source": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "target",
+          "kind"
+        ],
+        "title": "GraphEdge",
+        "type": "object"
+      },
+      "GraphEdgeKind": {
+        "enum": [
+          "AFFECTS",
+          "DEPENDENCY",
+          "ASSIGNMENT",
+          "CARRIES"
+        ],
+        "title": "GraphEdgeKind",
+        "type": "string"
+      },
+      "GraphNode": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_ids": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/GraphNodeKind"
+          },
+          "label": {
+            "maxLength": 80,
+            "title": "Label",
+            "type": "string"
+          },
+          "planned_end": {
+            "anyOf": [
+              {
+                "maximum": 2880.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned End"
+          },
+          "planned_start": {
+            "anyOf": [
+              {
+                "maximum": 2880.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Start"
+          },
+          "status": {
+            "$ref": "#/components/schemas/NodeStatus",
+            "default": "NORMAL"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label"
+        ],
+        "title": "GraphNode",
+        "type": "object"
+      },
+      "GraphNodeKind": {
+        "enum": [
+          "INCIDENT",
+          "VEHICLE",
+          "LEG",
+          "SHIPMENT"
+        ],
+        "title": "GraphNodeKind",
+        "type": "string"
+      },
+      "HealthResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "agents_ready": {
+            "description": "False until the orchestrator (AI-05) is wired into the API.",
+            "title": "Agents Ready",
+            "type": "boolean"
+          },
+          "engine_ready": {
+            "description": "False until the deterministic engine (SYS-03) is wired into the API.",
+            "title": "Engine Ready",
+            "type": "boolean"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "llm_enabled": {
+            "description": "True only if TRACE_LLM_ENABLED=true AND a key AND a model are configured.",
+            "title": "Llm Enabled",
+            "type": "boolean"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "phase",
+          "environment",
+          "llm_enabled",
+          "engine_ready",
+          "agents_ready"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "HoldDeparture": {
+        "additionalProperties": false,
+        "description": "Delay a leg's departure by 0-60 minutes (world.rules.max_hold_min may be lower).",
+        "properties": {
+          "leg_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Leg Id",
+            "type": "string"
+          },
+          "minutes": {
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "type": {
+            "const": "HOLD_DEPARTURE",
+            "default": "HOLD_DEPARTURE",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "leg_id",
+          "minutes"
+        ],
+        "title": "HoldDeparture",
+        "type": "object"
+      },
+      "Leg": {
+        "additionalProperties": false,
+        "description": "One planned vehicle movement. Loading starts at planned_dep - load_min.",
+        "properties": {
+          "destination": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Destination",
+            "type": "string"
+          },
+          "driver_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Driver Id",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LegKind",
+            "default": "SERVICE"
+          },
+          "load_min": {
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Load Min",
+            "type": "integer"
+          },
+          "origin": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Origin",
+            "type": "string"
+          },
+          "planned_dep": {
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "Planned Dep",
+            "type": "integer"
+          },
+          "shipment_ids": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "title": "Shipment Ids",
+            "type": "array"
+          },
+          "travel_min": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1440.0,
+            "title": "Travel Min",
+            "type": "integer"
+          },
+          "unload_min": {
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Unload Min",
+            "type": "integer"
+          },
+          "vehicle_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Vehicle Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "origin",
+          "destination",
+          "vehicle_id",
+          "driver_id",
+          "planned_dep",
+          "load_min",
+          "travel_min",
+          "unload_min"
+        ],
+        "title": "Leg",
+        "type": "object"
+      },
+      "LegKind": {
+        "enum": [
+          "SERVICE",
+          "DEADHEAD"
+        ],
+        "title": "LegKind",
+        "type": "string"
+      },
+      "LegStatus": {
+        "enum": [
+          "ON_TIME",
+          "DELAYED",
+          "CANCELLED"
+        ],
+        "title": "LegStatus",
+        "type": "string"
+      },
+      "LegTiming": {
+        "additionalProperties": false,
+        "properties": {
+          "arrival": {
+            "anyOf": [
+              {
+                "maximum": 2880.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival"
+          },
+          "binding_constraint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What set the actual start, e.g. \"INCIDENT_REPAIR\", \"VEHICLE_SEQUENCE\", \"HOLD\".",
+            "title": "Binding Constraint"
+          },
+          "cause_event_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cause Event Id"
+          },
+          "delay_min": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Delay Min",
+            "type": "integer"
+          },
+          "dep": {
+            "anyOf": [
+              {
+                "maximum": 2880.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dep"
+          },
+          "driver_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Driver Id",
+            "type": "string"
+          },
+          "leg_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Leg Id",
+            "type": "string"
+          },
+          "load_start": {
+            "anyOf": [
+              {
+                "maximum": 2880.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Start"
+          },
+          "planned_dep": {
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "Planned Dep",
+            "type": "integer"
+          },
+          "planned_load_start": {
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "Planned Load Start",
+            "type": "integer"
+          },
+          "planned_unload_end": {
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "Planned Unload End",
+            "type": "integer"
+          },
+          "slack_consumed_min": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Slack Consumed Min",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LegStatus"
+          },
+          "unload_end": {
+            "anyOf": [
+              {
+                "maximum": 2880.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unload End"
+          },
+          "vehicle_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Vehicle Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "leg_id",
+          "vehicle_id",
+          "driver_id",
+          "planned_load_start",
+          "planned_dep",
+          "planned_unload_end",
+          "load_start",
+          "dep",
+          "arrival",
+          "unload_end",
+          "status"
+        ],
+        "title": "LegTiming",
+        "type": "object"
+      },
+      "LlmUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "input_tokens": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "llm_calls": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Llm Calls",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "simulations": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Simulations",
+            "type": "integer"
+          }
+        },
+        "title": "LlmUsage",
+        "type": "object"
+      },
+      "Location": {
+        "additionalProperties": false,
+        "properties": {
+          "close_min": {
+            "default": 1440,
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "Close Min",
+            "type": "integer"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LocationKind"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "open_min": {
+            "default": 0,
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "Open Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "title": "Location",
+        "type": "object"
+      },
+      "LocationKind": {
+        "enum": [
+          "HUB",
+          "CUSTOMER"
+        ],
+        "title": "LocationKind",
+        "type": "string"
+      },
+      "NoAction": {
+        "additionalProperties": false,
+        "description": "Apply the incident only; outcomes are still calculated.",
+        "properties": {
+          "type": {
+            "const": "NO_ACTION",
+            "default": "NO_ACTION",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "NoAction",
+        "type": "object"
+      },
+      "NodeOverlay": {
+        "additionalProperties": false,
+        "properties": {
+          "delay_min": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Delay Min",
+            "type": "integer"
+          },
+          "evidence_ids": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "node_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/NodeStatus"
+          }
+        },
+        "required": [
+          "node_id",
+          "status"
+        ],
+        "title": "NodeOverlay",
+        "type": "object"
+      },
+      "NodeStatus": {
+        "enum": [
+          "NORMAL",
+          "ROOT",
+          "AT_RISK",
+          "DELAYED",
+          "MISSED",
+          "CANCELLED",
+          "RECOVERED"
+        ],
+        "title": "NodeStatus",
+        "type": "string"
+      },
+      "OperationalRules": {
+        "additionalProperties": false,
+        "description": "Fixed P0 operating assumptions (playbook p.5 and p.12).",
+        "properties": {
+          "driver_gap_min": {
+            "default": 5,
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Driver Gap Min",
+            "type": "integer"
+          },
+          "max_hold_min": {
+            "default": 60,
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Max Hold Min",
+            "type": "integer"
+          },
+          "transfer_processing_min": {
+            "default": 20,
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Transfer Processing Min",
+            "type": "integer"
+          },
+          "vehicle_turnaround_min": {
+            "default": 10,
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Vehicle Turnaround Min",
+            "type": "integer"
+          }
+        },
+        "title": "OperationalRules",
+        "type": "object"
+      },
+      "PlanSource": {
+        "enum": [
+          "NO_ACTION",
+          "GREEDY",
+          "SEARCH",
+          "LLM"
+        ],
+        "title": "PlanSource",
+        "type": "string"
+      },
+      "Priority": {
+        "enum": [
+          "CRITICAL",
+          "STANDARD"
+        ],
+        "title": "Priority",
+        "type": "string"
+      },
+      "ReassignLegs": {
+        "additionalProperties": false,
+        "description": "Move one or more not-yet-departed legs to another vehicle and driver.\n\nThe engine inserts explicit DEADHEAD repositioning when the resource is elsewhere.",
+        "properties": {
+          "driver_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Driver Id",
+            "type": "string"
+          },
+          "leg_ids": {
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Leg Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "REASSIGN_LEGS",
+            "default": "REASSIGN_LEGS",
+            "title": "Type",
+            "type": "string"
+          },
+          "vehicle_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Vehicle Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "leg_ids",
+          "vehicle_id",
+          "driver_id"
+        ],
+        "title": "ReassignLegs",
+        "type": "object"
+      },
+      "Recommendation": {
+        "additionalProperties": false,
+        "description": "The best evaluated feasible plan \u2014 never claimed to be a global optimum.",
+        "properties": {
+          "assumptions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "compared_scenarios": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Compared Scenarios",
+            "type": "integer"
+          },
+          "evidence_ids": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "goal_achieved": {
+            "description": "False when even the best feasible plan leaves critical breaches.",
+            "title": "Goal Achieved",
+            "type": "boolean"
+          },
+          "headline": {
+            "maxLength": 200,
+            "title": "Headline",
+            "type": "string"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when no feasible plan was found (an honest outcome).",
+            "title": "Scenario Id"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "plan_id",
+          "goal_achieved",
+          "headline"
+        ],
+        "title": "Recommendation",
+        "type": "object"
+      },
+      "RecoveryPlan": {
+        "additionalProperties": false,
+        "description": "An ordered list of typed actions with a stable candidate id.",
+        "properties": {
+          "actions": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "HOLD_DEPARTURE": "#/components/schemas/HoldDeparture",
+                  "NO_ACTION": "#/components/schemas/NoAction",
+                  "REASSIGN_LEGS": "#/components/schemas/ReassignLegs",
+                  "TRANSFER_SHIPMENT": "#/components/schemas/TransferShipment"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ReassignLegs"
+                },
+                {
+                  "$ref": "#/components/schemas/TransferShipment"
+                },
+                {
+                  "$ref": "#/components/schemas/HoldDeparture"
+                },
+                {
+                  "$ref": "#/components/schemas/NoAction"
+                }
+              ]
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Actions",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "rationale": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Rationale",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/PlanSource"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "actions"
+        ],
+        "title": "RecoveryPlan",
+        "type": "object"
+      },
+      "ResultOrigin": {
+        "enum": [
+          "ENGINE",
+          "FAKE_ENGINE",
+          "FIXTURE"
+        ],
+        "title": "ResultOrigin",
+        "type": "string"
+      },
+      "RunAccepted": {
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          }
+        },
+        "required": [
+          "run_id",
+          "status"
+        ],
+        "title": "RunAccepted",
+        "type": "object"
+      },
+      "RunEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "Wall-clock timestamp (UTC) of the run step \u2014 not simulation time.",
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "refs": {
+            "default": [],
+            "description": "Related scenario, plan, entity or evidence ids.",
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "title": "Refs",
+            "type": "array"
+          },
+          "run_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "seq": {
+            "description": "Monotonic per run, starting at 1. Clients deduplicate on (run_id, seq).",
+            "minimum": 1.0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "summary": {
+            "maxLength": 300,
+            "title": "Summary",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RunEventType"
+          }
+        },
+        "required": [
+          "seq",
+          "run_id",
+          "stage",
+          "type",
+          "summary",
+          "at"
+        ],
+        "title": "RunEvent",
+        "type": "object"
+      },
+      "RunEventType": {
+        "enum": [
+          "RUN_STARTED",
+          "INCIDENT_PARSED",
+          "CLARIFICATION_REQUESTED",
+          "IMPACT_COMPUTED",
+          "PLAN_PROPOSED",
+          "PLAN_EVALUATED",
+          "PLAN_REJECTED",
+          "REVISION_REQUESTED",
+          "LLM_DEGRADED",
+          "RECOMMENDATION_READY",
+          "RUN_COMPLETED",
+          "RUN_FAILED",
+          "RUN_CANCELLED"
+        ],
+        "title": "RunEventType",
+        "type": "string"
+      },
+      "RunMode": {
+        "enum": [
+          "DETERMINISTIC",
+          "HYBRID"
+        ],
+        "title": "RunMode",
+        "type": "string"
+      },
+      "RunStatus": {
+        "enum": [
+          "RECEIVED",
+          "INTAKE",
+          "NEEDS_CLARIFICATION",
+          "IMPACT",
+          "PROPOSING",
+          "EVALUATING",
+          "REVISING",
+          "RANKING",
+          "COMPLETED",
+          "FAILED",
+          "CANCELLED"
+        ],
+        "title": "RunStatus",
+        "type": "string"
+      },
+      "RunView": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScenarioSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidates": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ScenarioSummary"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "clarification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClarificationRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "incident": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleBreakdownIncident"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_event_seq": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Last Event Seq",
+            "type": "integer"
+          },
+          "llm_degraded": {
+            "default": false,
+            "description": "True when the LLM was requested but unavailable; deterministic proposals were used.",
+            "title": "Llm Degraded",
+            "type": "boolean"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/RunMode"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Recommendation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/LlmUsage",
+            "default": {
+              "input_tokens": 0,
+              "llm_calls": 0,
+              "output_tokens": 0,
+              "simulations": 0
+            }
+          },
+          "world_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "World Id",
+            "type": "string"
+          },
+          "world_version": {
+            "title": "World Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "session_id",
+          "world_id",
+          "world_version",
+          "status",
+          "mode",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RunView",
+        "type": "object"
+      },
+      "ScenarioDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "added_edges": {
+            "default": [],
+            "description": "Edges that exist only in this scenario (e.g. a new TRANSFER after a transfer action).",
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "title": "Added Edges",
+            "type": "array"
+          },
+          "added_nodes": {
+            "default": [],
+            "description": "Nodes that exist only in this scenario (e.g. an inserted DEADHEAD leg).",
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "title": "Added Nodes",
+            "type": "array"
+          },
+          "edge_overlay": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EdgeOverlay"
+            },
+            "title": "Edge Overlay",
+            "type": "array"
+          },
+          "node_overlay": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NodeOverlay"
+            },
+            "title": "Node Overlay",
+            "type": "array"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/RecoveryPlan"
+          },
+          "result": {
+            "$ref": "#/components/schemas/SimulationResult"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ScenarioSummary"
+          }
+        },
+        "required": [
+          "summary",
+          "plan",
+          "result"
+        ],
+        "title": "ScenarioDetail",
+        "type": "object"
+      },
+      "ScenarioMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "action_cost_eur": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Action Cost Eur",
+            "type": "number"
+          },
+          "critical_breaches": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Critical Breaches",
+            "type": "integer"
+          },
+          "hard_violations": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Hard Violations",
+            "type": "integer"
+          },
+          "late": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Late",
+            "type": "integer"
+          },
+          "objective_eur": {
+            "minimum": 0.0,
+            "title": "Objective Eur",
+            "type": "number"
+          },
+          "on_time": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "On Time",
+            "type": "integer"
+          },
+          "penalty_eur": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Penalty Eur",
+            "type": "number"
+          },
+          "unfulfilled": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Unfulfilled",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "objective_eur"
+        ],
+        "title": "ScenarioMetrics",
+        "type": "object"
+      },
+      "ScenarioSummary": {
+        "additionalProperties": false,
+        "description": "Compact row for the Scenario Lab.",
+        "properties": {
+          "feasible": {
+            "title": "Feasible",
+            "type": "boolean"
+          },
+          "label": {
+            "maxLength": 120,
+            "title": "Label",
+            "type": "string"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/ScenarioMetrics"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ResultOrigin"
+          },
+          "plan_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "1 = best evaluated feasible plan. None for infeasible plans.",
+            "title": "Rank"
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
+          },
+          "scenario_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/PlanSource"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "plan_id",
+          "label",
+          "source",
+          "origin",
+          "feasible",
+          "metrics"
+        ],
+        "title": "ScenarioSummary",
+        "type": "object"
+      },
+      "SessionCreated": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "description": "Random opaque token. Send it as the X-Trace-Session header on every call.",
+            "maxLength": 128,
+            "minLength": 16,
+            "title": "Session Id",
+            "type": "string"
+          },
+          "world_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "World Id",
+            "type": "string"
+          },
+          "world_version": {
+            "title": "World Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "world_id",
+          "world_version"
+        ],
+        "title": "SessionCreated",
+        "type": "object"
+      },
+      "SessionReset": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "world_version": {
+            "title": "World Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "world_version"
+        ],
+        "title": "SessionReset",
+        "type": "object"
+      },
+      "Shipment": {
+        "additionalProperties": false,
+        "properties": {
+          "customer": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Context only; never used by the simulator.",
+            "title": "Customer"
+          },
+          "deadline": {
+            "description": "Latest acceptable delivery time (= unload end of the final leg).",
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "Deadline",
+            "type": "integer"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "leg_ids": {
+            "description": "Ordered route. Consecutive legs connect at a hub via a TRANSFER.",
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Leg Ids",
+            "type": "array"
+          },
+          "pallets": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 60.0,
+            "title": "Pallets",
+            "type": "integer"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "requires_reefer": {
+            "title": "Requires Reefer",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "pallets",
+          "requires_reefer",
+          "priority",
+          "deadline",
+          "leg_ids"
+        ],
+        "title": "Shipment",
+        "type": "object"
+      },
+      "ShipmentOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "cause_event_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cause Event Id"
+          },
+          "deadline": {
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "Deadline",
+            "type": "integer"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "maximum": 2880.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "late_min": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Late Min",
+            "type": "integer"
+          },
+          "missed_connection_leg_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missed Connection Leg Id"
+          },
+          "penalty_eur": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Penalty Eur",
+            "type": "number"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "shipment_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Shipment Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ShipmentStatus"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "priority",
+          "status",
+          "deadline",
+          "delivered_at"
+        ],
+        "title": "ShipmentOutcome",
+        "type": "object"
+      },
+      "ShipmentStatus": {
+        "enum": [
+          "DELIVERED_ON_TIME",
+          "DELIVERED_LATE",
+          "UNFULFILLED"
+        ],
+        "title": "ShipmentStatus",
+        "type": "string"
+      },
+      "SimulationEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "cause_event_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cause Event Id"
+          },
+          "detail": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Small scalar facts (deadline, late_min, cutoff ...). Never a substitute for models.",
+            "title": "Detail",
+            "type": "object"
+          },
+          "entity_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "id": {
+            "description": "Evidence id, e.g. \"ev-21\". Stable for identical inputs.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "t": {
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "T",
+            "type": "integer"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SimulationEventType"
+          }
+        },
+        "required": [
+          "id",
+          "t",
+          "type",
+          "entity_id"
+        ],
+        "title": "SimulationEvent",
+        "type": "object"
+      },
+      "SimulationEventType": {
+        "enum": [
+          "INCIDENT_APPLIED",
+          "ACTION_APPLIED",
+          "VEHICLE_AVAILABLE",
+          "DEADHEAD_STARTED",
+          "LEG_LOADING_STARTED",
+          "LEG_DEPARTED",
+          "LEG_ARRIVED",
+          "LEG_UNLOADED",
+          "LEG_CANCELLED",
+          "TRANSFER_READY",
+          "CONNECTION_MISSED",
+          "SHIPMENT_DELIVERED",
+          "SHIPMENT_UNFULFILLED"
+        ],
+        "title": "SimulationEventType",
+        "type": "string"
+      },
+      "SimulationResult": {
+        "additionalProperties": false,
+        "description": "Everything the engine computed for one (world, incident, plan) triple.",
+        "properties": {
+          "causal_paths": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CausalPath"
+            },
+            "title": "Causal Paths",
+            "type": "array"
+          },
+          "events": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SimulationEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "evidence_ids": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "feasible": {
+            "title": "Feasible",
+            "type": "boolean"
+          },
+          "leg_timings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LegTiming"
+            },
+            "title": "Leg Timings",
+            "type": "array"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/ScenarioMetrics"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ResultOrigin"
+          },
+          "plan_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "shipment_outcomes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ShipmentOutcome"
+            },
+            "title": "Shipment Outcomes",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/PlanSource"
+          },
+          "state_hash": {
+            "description": "Hash of the canonical inputs+outputs. Same inputs -> same hash.",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "State Hash",
+            "type": "string"
+          },
+          "violations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ConstraintViolation"
+            },
+            "title": "Violations",
+            "type": "array"
+          },
+          "world_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "World Id",
+            "type": "string"
+          },
+          "world_version": {
+            "minimum": 1.0,
+            "title": "World Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "plan_id",
+          "source",
+          "origin",
+          "world_id",
+          "world_version",
+          "feasible",
+          "metrics",
+          "state_hash"
+        ],
+        "title": "SimulationResult",
+        "type": "object"
+      },
+      "TransferShipment": {
+        "additionalProperties": false,
+        "description": "Move a shipment from one leg of its route to an alternative leg.",
+        "properties": {
+          "from_leg": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "From Leg",
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Shipment Id",
+            "type": "string"
+          },
+          "to_leg": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "To Leg",
+            "type": "string"
+          },
+          "type": {
+            "const": "TRANSFER_SHIPMENT",
+            "default": "TRANSFER_SHIPMENT",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "from_leg",
+          "to_leg"
+        ],
+        "title": "TransferShipment",
+        "type": "object"
+      },
+      "TravelLink": {
+        "additionalProperties": false,
+        "description": "Directed travel time/distance between two locations.",
+        "properties": {
+          "destination": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Destination",
+            "type": "string"
+          },
+          "distance_km": {
+            "minimum": 0.0,
+            "title": "Distance Km",
+            "type": "number"
+          },
+          "origin": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Origin",
+            "type": "string"
+          },
+          "travel_min": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1440.0,
+            "title": "Travel Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "origin",
+          "destination",
+          "travel_min",
+          "distance_km"
+        ],
+        "title": "TravelLink",
+        "type": "object"
+      },
+      "Vehicle": {
+        "additionalProperties": false,
+        "properties": {
+          "available_from": {
+            "default": 0,
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "Available From",
+            "type": "integer"
+          },
+          "available_until": {
+            "default": 1440,
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "Available Until",
+            "type": "integer"
+          },
+          "capacity_pallets": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 60.0,
+            "title": "Capacity Pallets",
+            "type": "integer"
+          },
+          "cost_per_km": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Cost Per Km",
+            "type": "number"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "description": "Physical location at the start of the operating day.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Location",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/VehicleType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "capacity_pallets",
+          "location"
+        ],
+        "title": "Vehicle",
+        "type": "object"
+      },
+      "VehicleBreakdownIncident": {
+        "additionalProperties": false,
+        "description": "A vehicle becomes unavailable at `at` for `repair_min` minutes.\n\n`repair_min = None` means the repair duration is unknown: the vehicle is treated as\nunavailable for the rest of the day, and intake should ask for clarification when the\ntext implies a duration that could not be parsed.",
+        "properties": {
+          "at": {
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "At",
+            "type": "integer"
+          },
+          "decision_time": {
+            "maximum": 2880.0,
+            "minimum": 0.0,
+            "title": "Decision Time",
+            "type": "integer"
+          },
+          "id": {
+            "default": "INC-1",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "repair_min": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1440.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repair Min"
+          },
+          "source_text": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Original operator text, if the incident came from free-text intake.",
+            "title": "Source Text"
+          },
+          "target_vehicle_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Target Vehicle Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "VEHICLE_BREAKDOWN",
+            "default": "VEHICLE_BREAKDOWN",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_vehicle_id",
+          "at",
+          "repair_min",
+          "decision_time"
+        ],
+        "title": "VehicleBreakdownIncident",
+        "type": "object"
+      },
+      "VehicleType": {
+        "enum": [
+          "DRY",
+          "REEFER"
+        ],
+        "title": "VehicleType",
+        "type": "string"
+      },
+      "ViolationCode": {
+        "description": "Hard constraint violations. Any violation makes a plan infeasible (not ranked).",
+        "enum": [
+          "UNKNOWN_ENTITY",
+          "ALREADY_DEPARTED",
+          "VEHICLE_UNAVAILABLE",
+          "VEHICLE_OVERLAP",
+          "REEFER_REQUIRED",
+          "CAPACITY_EXCEEDED",
+          "DRIVER_UNAVAILABLE",
+          "DRIVER_OVERLAP",
+          "DRIVER_SHIFT_EXCEEDED",
+          "LOCATION_MISMATCH",
+          "ROUTE_DISCONTINUITY",
+          "HOLD_OUT_OF_BOUNDS",
+          "CYCLE_DETECTED"
+        ],
+        "title": "ViolationCode",
+        "type": "string"
+      },
+      "World": {
+        "additionalProperties": false,
+        "description": "Immutable world snapshot. The simulator forks it per scenario.",
+        "properties": {
+          "cost_model": {
+            "$ref": "#/components/schemas/CostModel",
+            "default": {
+              "critical_late_base_eur": 500.0,
+              "critical_late_per_min_eur": 20.0,
+              "critical_unfulfilled_eur": 3000.0,
+              "deadhead_per_km_eur": 1.2,
+              "hold_eur": 0.0,
+              "reassign_eur": 40.0,
+              "standard_late_base_eur": 50.0,
+              "standard_late_per_min_eur": 2.0,
+              "standard_unfulfilled_eur": 400.0,
+              "transfer_eur": 25.0
+            }
+          },
+          "drivers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Driver"
+            },
+            "title": "Drivers",
+            "type": "array"
+          },
+          "legs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Leg"
+            },
+            "title": "Legs",
+            "type": "array"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/Location"
+            },
+            "minItems": 1,
+            "title": "Locations",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/OperationalRules",
+            "default": {
+              "driver_gap_min": 5,
+              "max_hold_min": 60,
+              "transfer_processing_min": 20,
+              "vehicle_turnaround_min": 10
+            }
+          },
+          "shipments": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Shipment"
+            },
+            "title": "Shipments",
+            "type": "array"
+          },
+          "synthetic": {
+            "const": true,
+            "default": true,
+            "description": "All TRACE data is synthetic. This flag cannot be set to false.",
+            "title": "Synthetic",
+            "type": "boolean"
+          },
+          "travel": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TravelLink"
+            },
+            "title": "Travel",
+            "type": "array"
+          },
+          "vehicles": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Vehicle"
+            },
+            "title": "Vehicles",
+            "type": "array"
+          },
+          "version": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          },
+          "world_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "world_id",
+          "name",
+          "locations"
+        ],
+        "title": "World",
+        "type": "object"
+      },
+      "WorldGraph": {
+        "additionalProperties": false,
+        "properties": {
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "world_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "World Id",
+            "type": "string"
+          },
+          "world_version": {
+            "minimum": 1.0,
+            "title": "World Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "world_id",
+          "world_version",
+          "nodes",
+          "edges"
+        ],
+        "title": "WorldGraph",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "TRACE \u2014 agentic disruption intelligence for logistics. Phase: shared foundation. Only /api/health is implemented; endpoints marked PLANNED return 501 NOT_IMPLEMENTED. All data is synthetic.",
+    "title": "TRACE API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/benchmarks/latest": {
+      "get": {
+        "operationId": "latest_benchmark_api_benchmarks_latest_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Latest Benchmark Api Benchmarks Latest Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Planned endpoint, not implemented yet"
+          }
+        },
+        "summary": "PLANNED: latest real benchmark report JSON (AI-05)",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Service health (no secrets)",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/runs": {
+      "post": {
+        "operationId": "create_run_api_runs_post",
+        "parameters": [
+          {
+            "description": "Sandbox session token from POST /api/sessions.",
+            "in": "header",
+            "name": "X-Trace-Session",
+            "required": true,
+            "schema": {
+              "description": "Sandbox session token from POST /api/sessions.",
+              "maxLength": 128,
+              "minLength": 16,
+              "title": "X-Trace-Session",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown or foreign resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Planned endpoint, not implemented yet"
+          }
+        },
+        "summary": "PLANNED: start a run from a structured incident or free text",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/runs/{run_id}": {
+      "get": {
+        "operationId": "get_run_api_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sandbox session token from POST /api/sessions.",
+            "in": "header",
+            "name": "X-Trace-Session",
+            "required": true,
+            "schema": {
+              "description": "Sandbox session token from POST /api/sessions.",
+              "maxLength": 128,
+              "minLength": 16,
+              "title": "X-Trace-Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown or foreign resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Planned endpoint, not implemented yet"
+          }
+        },
+        "summary": "PLANNED: run status, baseline, candidates and recommendation",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/events": {
+      "get": {
+        "operationId": "get_run_events_api_runs__run_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after_seq",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "After Seq",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Sandbox session token from POST /api/sessions.",
+            "in": "header",
+            "name": "X-Trace-Session",
+            "required": true,
+            "schema": {
+              "description": "Sandbox session token from POST /api/sessions.",
+              "maxLength": 128,
+              "minLength": 16,
+              "title": "X-Trace-Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunEvent"
+                  },
+                  "title": "Response Get Run Events Api Runs  Run Id  Events Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown or foreign resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Planned endpoint, not implemented yet"
+          }
+        },
+        "summary": "PLANNED: run events (JSON polling with after_seq, or SSE)",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/scenarios/{scenario_id}": {
+      "get": {
+        "operationId": "get_scenario_api_runs__run_id__scenarios__scenario_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sandbox session token from POST /api/sessions.",
+            "in": "header",
+            "name": "X-Trace-Session",
+            "required": true,
+            "schema": {
+              "description": "Sandbox session token from POST /api/sessions.",
+              "maxLength": 128,
+              "minLength": 16,
+              "title": "X-Trace-Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown or foreign resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Planned endpoint, not implemented yet"
+          }
+        },
+        "summary": "PLANNED: one scenario's timings, outcomes, overlay, evidence and violations",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/sessions": {
+      "post": {
+        "operationId": "create_session_api_sessions_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Planned endpoint, not implemented yet"
+          }
+        },
+        "summary": "PLANNED: create an isolated sandbox session with the seed world",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/reset": {
+      "post": {
+        "operationId": "reset_session_api_sessions__session_id__reset_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sandbox session token from POST /api/sessions.",
+            "in": "header",
+            "name": "X-Trace-Session",
+            "required": true,
+            "schema": {
+              "description": "Sandbox session token from POST /api/sessions.",
+              "maxLength": 128,
+              "minLength": 16,
+              "title": "X-Trace-Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionReset"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown or foreign resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Planned endpoint, not implemented yet"
+          }
+        },
+        "summary": "PLANNED: reset only this session's sandbox",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/world": {
+      "get": {
+        "operationId": "get_world_api_world_get",
+        "parameters": [
+          {
+            "description": "Sandbox session token from POST /api/sessions.",
+            "in": "header",
+            "name": "X-Trace-Session",
+            "required": true,
+            "schema": {
+              "description": "Sandbox session token from POST /api/sessions.",
+              "maxLength": 128,
+              "minLength": 16,
+              "title": "X-Trace-Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/World"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown or foreign resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Planned endpoint, not implemented yet"
+          }
+        },
+        "summary": "PLANNED: current session world snapshot",
+        "tags": [
+          "world"
+        ]
+      }
+    },
+    "/api/world/graph": {
+      "get": {
+        "operationId": "get_world_graph_api_world_graph_get",
+        "parameters": [
+          {
+            "description": "Sandbox session token from POST /api/sessions.",
+            "in": "header",
+            "name": "X-Trace-Session",
+            "required": true,
+            "schema": {
+              "description": "Sandbox session token from POST /api/sessions.",
+              "maxLength": 128,
+              "minLength": 16,
+              "title": "X-Trace-Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldGraph"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown or foreign resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Planned endpoint, not implemented yet"
+          }
+        },
+        "summary": "PLANNED: dependency graph nodes and typed edges",
+        "tags": [
+          "world"
+        ]
+      }
+    }
+  }
+}

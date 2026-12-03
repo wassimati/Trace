@@ -1,0 +1,10 @@
+{
+  "id": "P-COMPOUND",
+  "source": "SEARCH",
+  "actions": [
+    { "type": "TRANSFER_SHIPMENT", "shipment_id": "SH-21", "from_leg": "L-12", "to_leg": "L-14" },
+    { "type": "HOLD_DEPARTURE", "leg_id": "L-30", "minutes": 15 },
+    { "type": "REASSIGN_LEGS", "leg_ids": ["L-12"], "vehicle_id": "T-05", "driver_id": "D-03" }
+  ],
+  "rationale": "Move cold SH-21 to reefer L-14, hold L-30 15 min, run dry L-12 cargo on T-05 (playbook p.7)."
+}

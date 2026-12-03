@@ -1,0 +1,34 @@
+{
+  "run_id": "run-0002",
+  "session_id": "s_3f9c2a7e1b5d4c8a9e0f1a2b",
+  "world_id": "demo-mini",
+  "world_version": 1,
+  "status": "NEEDS_CLARIFICATION",
+  "mode": "HYBRID",
+  "llm_degraded": false,
+  "incident": null,
+  "clarification": {
+    "question": "Which reefer failed? 'the reefer at North' matches T-02, T-03 and T-07.",
+    "missing_fields": [
+      "target_vehicle_id"
+    ],
+    "candidate_ids": [
+      "T-02",
+      "T-03",
+      "T-07"
+    ]
+  },
+  "baseline": null,
+  "candidates": [],
+  "recommendation": null,
+  "usage": {
+    "llm_calls": 1,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "simulations": 0
+  },
+  "last_event_seq": 3,
+  "error": null,
+  "created_at": "2026-12-04T10:05:00Z",
+  "updated_at": "2026-12-04T10:05:02Z"
+}

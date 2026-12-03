@@ -1,0 +1,37 @@
+name: Task
+description: One ticket from a work package (FE-, VIS-, QA-, AI-, DEC-, SYS-, OPS-)
+labels: ["task"]
+body:
+  - type: input
+    id: ticket
+    attributes:
+      label: Ticket ID
+      placeholder: SYS-03
+    validations:
+      required: true
+  - type: dropdown
+    id: owner
+    attributes:
+      label: Module owner
+      options: ["Aya 1", "Aya 2", "Soultane", "Wassim", "Shared"]
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What will be implemented, and what is explicitly out of scope.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Copy from docs/team/<member>.md and refine.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies / blockers
+      description: Other tickets or members this depends on. Add the `blocked` label if waiting.

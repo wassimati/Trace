@@ -1,0 +1,18 @@
+{
+  "source": "L-12",
+  "target": "L-18",
+  "constraints": [
+    {
+      "type": "VEHICLE_SEQUENCE",
+      "gap_min": 10,
+      "shipment_id": null,
+      "resource_id": "T-07"
+    },
+    {
+      "type": "DRIVER_SEQUENCE",
+      "gap_min": 5,
+      "shipment_id": null,
+      "resource_id": "D-03"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "_comment": "Example file -> Pydantic model that validates it. Used by scripts/export_fixtures.py and backend/tests/contracts.",
+  "health.json": "app.api.schemas:HealthResponse",
+  "error_not_implemented.json": "app.api.errors:ApiError",
+  "session_created.json": "app.api.schemas:SessionCreated",
+  "create_run_structured.json": "app.api.schemas:CreateRunRequest",
+  "create_run_text.json": "app.api.schemas:CreateRunRequest",
+  "run_accepted.json": "app.api.schemas:RunAccepted",
+  "run_view_completed.json": "app.api.schemas:RunView",
+  "run_view_clarification.json": "app.api.schemas:RunView",
+  "run_events.json": "list[app.domain.events:RunEvent]",
+  "scenario_detail_compound.json": "app.domain.results:ScenarioDetail",
+  "world_graph.json": "app.domain.results:WorldGraph",
+  "dependency_edge_multi.json": "app.domain.world:DependencyEdge"
+}

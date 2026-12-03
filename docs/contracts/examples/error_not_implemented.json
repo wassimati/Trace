@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": "NOT_IMPLEMENTED",
+    "message": "This endpoint is part of the contract but is not implemented yet.",
+    "details": {
+      "ticket": "SYS-05",
+      "owner": "wassim"
+    }
+  }
+}

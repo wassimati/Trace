@@ -1,0 +1,13 @@
+{
+  "incident": {
+    "id": "INC-T07",
+    "type": "VEHICLE_BREAKDOWN",
+    "target_vehicle_id": "T-07",
+    "at": 500,
+    "repair_min": 90,
+    "decision_time": 500,
+    "source_text": null
+  },
+  "mode": "DETERMINISTIC",
+  "idempotency_key": "req-0001"
+}

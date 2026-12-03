@@ -1,0 +1,76 @@
+# TRACE developer commands. Requires: make, uv, npm (macOS / Linux / WSL / Git Bash).
+# Windows without make: see CONTRIBUTING.md for the equivalent manual commands.
+
+UV  ?= uv
+NPM ?= npm
+PY   = cd backend && $(UV) run python
+API_PORT ?= 8000
+WEB_PORT ?= 5173
+URL ?= http://localhost:$(API_PORT)
+
+.DEFAULT_GOAL := help
+.PHONY: help setup backend frontend dev test test-backend test-frontend lint typecheck format \
+        build contracts contracts-check check smoke docker-build docker-run
+
+help: ## List commands
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
+
+setup: ## Install backend (uv) and frontend (npm ci) dependencies from lockfiles
+	cd backend && $(UV) sync
+	cd web && $(NPM) ci
+
+backend: ## Run FastAPI on :8000 with reload
+	$(PY) ../scripts/check_ports.py $(API_PORT)
+	cd backend && $(UV) run uvicorn app.main:app --reload --port $(API_PORT)
+
+frontend: ## Run Vite on :5173 (proxies /api to :8000)
+	$(PY) ../scripts/check_ports.py $(WEB_PORT)
+	cd web && $(NPM) run dev
+
+dev: ## Run backend and frontend together; Ctrl+C stops both
+	$(PY) ../scripts/dev.py
+
+test: test-backend test-frontend ## Run all unit/contract tests
+
+test-backend: ## pytest
+	cd backend && $(UV) run pytest
+
+test-frontend: ## vitest
+	cd web && $(NPM) test
+
+lint: ## ruff + eslint + TypeScript
+	cd backend && $(UV) run ruff check . ../scripts && $(UV) run ruff format --check . ../scripts
+	cd web && $(NPM) run lint && $(NPM) run typecheck
+
+typecheck: ## TypeScript only
+	cd web && $(NPM) run typecheck
+
+format: ## Auto-format Python (ruff)
+	cd backend && $(UV) run ruff format . ../scripts && $(UV) run ruff check --fix . ../scripts
+
+build: ## Production frontend build (web/dist)
+	cd web && $(NPM) run build
+
+contracts: ## Export OpenAPI, validate+copy examples to web mocks, regenerate TS types
+	$(PY) ../scripts/export_openapi.py
+	$(PY) ../scripts/export_fixtures.py
+	cd web && $(NPM) run -s contracts:types
+
+contracts-check: ## Fail if OpenAPI, fixtures or TS types are out of date
+	$(PY) ../scripts/export_openapi.py --check
+	$(PY) ../scripts/export_fixtures.py --check
+	cd web && npx openapi-typescript ../docs/contracts/openapi.json -o node_modules/.tmp/openapi.check.ts >/dev/null
+	@cmp -s web/node_modules/.tmp/openapi.check.ts web/src/api/generated/openapi.ts \
+	  || (echo "TypeScript types out of date. Run 'make contracts'." && exit 1)
+	@echo "TypeScript types are up to date."
+
+check: lint test contracts-check build ## Everything CI runs
+
+smoke: ## Check a RUNNING instance (default $(URL); e.g. make smoke URL=http://localhost:5173)
+	$(PY) ../scripts/smoke.py $(URL)
+
+docker-build: ## Build the production image
+	docker build -t trace:dev .
+
+docker-run: ## Run the production image on :8000 (no .env baked in)
+	docker run --rm -p $(API_PORT):8000 --name trace-dev trace:dev

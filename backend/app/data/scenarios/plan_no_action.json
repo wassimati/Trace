@@ -1,0 +1,1 @@
+{ "id": "P-NOACTION", "source": "NO_ACTION", "actions": [ { "type": "NO_ACTION" } ], "rationale": "Apply the incident only." }

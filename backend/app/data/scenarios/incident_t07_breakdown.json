@@ -1,0 +1,9 @@
+{
+  "id": "INC-T07",
+  "type": "VEHICLE_BREAKDOWN",
+  "target_vehicle_id": "T-07",
+  "at": 500,
+  "repair_min": 90,
+  "decision_time": 500,
+  "source_text": "T-07 failed its pre-departure refrigeration check at 08:20. Repair needs about 90 minutes."
+}

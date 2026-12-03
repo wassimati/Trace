@@ -1,0 +1,9 @@
+{
+  "status": "ok",
+  "version": "0.1.0",
+  "phase": "foundation",
+  "environment": "development",
+  "llm_enabled": false,
+  "engine_ready": false,
+  "agents_ready": false
+}

@@ -1,0 +1,48 @@
+{
+  "world_id": "demo-mini",
+  "version": 1,
+  "name": "Corrected mini fixture (playbook pp. 5-7) - synthetic",
+  "synthetic": true,
+  "locations": [
+    { "id": "HUB-N", "name": "North Hub", "kind": "HUB", "open_min": 0, "close_min": 1440 },
+    { "id": "HUB-S", "name": "South Hub", "kind": "HUB", "open_min": 0, "close_min": 1440 },
+    { "id": "CLINIC-E", "name": "East Clinic", "kind": "CUSTOMER", "open_min": 0, "close_min": 1440 }
+  ],
+  "travel": [
+    { "origin": "HUB-N", "destination": "HUB-S", "travel_min": 120, "distance_km": 100 },
+    { "origin": "HUB-S", "destination": "HUB-N", "travel_min": 120, "distance_km": 100 },
+    { "origin": "HUB-S", "destination": "CLINIC-E", "travel_min": 80, "distance_km": 65 },
+    { "origin": "HUB-N", "destination": "CLINIC-E", "travel_min": 90, "distance_km": 75 }
+  ],
+  "vehicles": [
+    { "id": "T-07", "type": "REEFER", "capacity_pallets": 18, "location": "HUB-N", "available_from": 0, "available_until": 1440, "cost_per_km": 1.2 },
+    { "id": "T-03", "type": "REEFER", "capacity_pallets": 18, "location": "HUB-N", "available_from": 0, "available_until": 1440, "cost_per_km": 1.2 },
+    { "id": "T-02", "type": "REEFER", "capacity_pallets": 18, "location": "HUB-N", "available_from": 0, "available_until": 1440, "cost_per_km": 1.2 },
+    { "id": "T-05", "type": "DRY", "capacity_pallets": 18, "location": "HUB-N", "available_from": 0, "available_until": 1440, "cost_per_km": 1.2 },
+    { "id": "T-09", "type": "REEFER", "capacity_pallets": 18, "location": "HUB-S", "available_from": 0, "available_until": 1440, "cost_per_km": 1.2 }
+  ],
+  "drivers": [
+    { "id": "D-02", "name": "Driver D-02", "initial_location": "HUB-N", "shift_start": 480, "shift_end": 1080, "max_overtime_min": 0, "available": true },
+    { "id": "D-03", "name": "Driver D-03", "initial_location": "HUB-N", "shift_start": 360, "shift_end": 975, "max_overtime_min": 0, "available": true },
+    { "id": "D-04", "name": "Driver D-04", "initial_location": "HUB-N", "shift_start": 420, "shift_end": 1020, "max_overtime_min": 0, "available": true },
+    { "id": "D-05", "name": "Driver D-05", "initial_location": "HUB-S", "shift_start": 600, "shift_end": 1080, "max_overtime_min": 0, "available": true }
+  ],
+  "legs": [
+    { "id": "L-12", "kind": "SERVICE", "origin": "HUB-N", "destination": "HUB-S", "vehicle_id": "T-07", "driver_id": "D-03", "planned_dep": 510, "load_min": 10, "travel_min": 120, "unload_min": 20, "shipment_ids": ["SH-21", "SH-22", "SH-23"] },
+    { "id": "L-14", "kind": "SERVICE", "origin": "HUB-N", "destination": "HUB-S", "vehicle_id": "T-03", "driver_id": "D-04", "planned_dep": 530, "load_min": 10, "travel_min": 120, "unload_min": 20, "shipment_ids": [] },
+    { "id": "L-30", "kind": "SERVICE", "origin": "HUB-S", "destination": "CLINIC-E", "vehicle_id": "T-09", "driver_id": "D-05", "planned_dep": 690, "load_min": 10, "travel_min": 80, "unload_min": 10, "shipment_ids": ["SH-21"] },
+    { "id": "L-25", "kind": "SERVICE", "origin": "HUB-N", "destination": "CLINIC-E", "vehicle_id": "T-02", "driver_id": "D-02", "planned_dep": 720, "load_min": 10, "travel_min": 90, "unload_min": 10, "shipment_ids": ["SH-50"] }
+  ],
+  "shipments": [
+    { "id": "SH-21", "pallets": 4, "requires_reefer": true, "priority": "CRITICAL", "deadline": 810, "leg_ids": ["L-12", "L-30"], "customer": "East Clinic (synthetic)" },
+    { "id": "SH-22", "pallets": 6, "requires_reefer": false, "priority": "STANDARD", "deadline": 690, "leg_ids": ["L-12"], "customer": null },
+    { "id": "SH-23", "pallets": 6, "requires_reefer": false, "priority": "STANDARD", "deadline": 690, "leg_ids": ["L-12"], "customer": null },
+    { "id": "SH-50", "pallets": 4, "requires_reefer": true, "priority": "CRITICAL", "deadline": 840, "leg_ids": ["L-25"], "customer": "East Clinic (synthetic)" }
+  ],
+  "rules": { "vehicle_turnaround_min": 10, "driver_gap_min": 5, "transfer_processing_min": 20, "max_hold_min": 60 },
+  "cost_model": {
+    "critical_late_base_eur": 500, "critical_late_per_min_eur": 20, "critical_unfulfilled_eur": 3000,
+    "standard_late_base_eur": 50, "standard_late_per_min_eur": 2, "standard_unfulfilled_eur": 400,
+    "reassign_eur": 40, "transfer_eur": 25, "hold_eur": 0, "deadhead_per_km_eur": 1.2
+  }
+}

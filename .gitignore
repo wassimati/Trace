@@ -1,0 +1,47 @@
+# --- secrets / local env -------------------------------------------------
+.env
+.env.*
+!.env.example
+web/.env.local
+
+# --- Python --------------------------------------------------------------
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- Node / frontend -----------------------------------------------------
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+*.tsbuildinfo
+
+# --- runtime data (sandbox sessions, run history) ------------------------
+/data/
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# --- OS / editors / logs -------------------------------------------------
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+*.swp
+
+# --- AI assistants: personal settings only (shared CLAUDE.md is tracked) --
+.claude/settings.local.json
+
+# --- internal planning material (publish only by explicit team decision) -
+TRACE_Team_Playbook.pdf

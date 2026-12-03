@@ -1,0 +1,101 @@
+[
+  {
+    "seq": 1,
+    "run_id": "run-0001",
+    "stage": "RECEIVED",
+    "type": "RUN_STARTED",
+    "summary": "Run started in HYBRID mode.",
+    "refs": [],
+    "at": "2026-12-04T10:00:00Z"
+  },
+  {
+    "seq": 2,
+    "run_id": "run-0001",
+    "stage": "INTAKE",
+    "type": "INCIDENT_PARSED",
+    "summary": "Parsed VEHICLE_BREAKDOWN on T-07 at 08:20, repair 90 min.",
+    "refs": [
+      "INC-T07",
+      "T-07"
+    ],
+    "at": "2026-12-04T10:00:02Z"
+  },
+  {
+    "seq": 3,
+    "run_id": "run-0001",
+    "stage": "IMPACT",
+    "type": "IMPACT_COMPUTED",
+    "summary": "No action: SH-21 misses L-30; SH-22/SH-23 late.",
+    "refs": [
+      "sc-01"
+    ],
+    "at": "2026-12-04T10:00:02Z"
+  },
+  {
+    "seq": 4,
+    "run_id": "run-0001",
+    "stage": "PROPOSING",
+    "type": "PLAN_PROPOSED",
+    "summary": "Greedy dispatcher proposed P-GREEDY.",
+    "refs": [
+      "P-GREEDY"
+    ],
+    "at": "2026-12-04T10:00:02Z"
+  },
+  {
+    "seq": 5,
+    "run_id": "run-0001",
+    "stage": "EVALUATING",
+    "type": "PLAN_EVALUATED",
+    "summary": "P-GREEDY feasible; SH-50 critical breach.",
+    "refs": [
+      "sc-02",
+      "P-GREEDY"
+    ],
+    "at": "2026-12-04T10:00:03Z"
+  },
+  {
+    "seq": 6,
+    "run_id": "run-0001",
+    "stage": "EVALUATING",
+    "type": "PLAN_EVALUATED",
+    "summary": "P-COMPOUND feasible; no breaches.",
+    "refs": [
+      "sc-03",
+      "P-COMPOUND"
+    ],
+    "at": "2026-12-04T10:00:03Z"
+  },
+  {
+    "seq": 7,
+    "run_id": "run-0001",
+    "stage": "EVALUATING",
+    "type": "PLAN_REJECTED",
+    "summary": "P-LLM-1 rejected: REEFER_REQUIRED.",
+    "refs": [
+      "sc-04",
+      "P-LLM-1"
+    ],
+    "at": "2026-12-04T10:00:06Z"
+  },
+  {
+    "seq": 8,
+    "run_id": "run-0001",
+    "stage": "RANKING",
+    "type": "RECOMMENDATION_READY",
+    "summary": "Best evaluated feasible plan: P-COMPOUND.",
+    "refs": [
+      "sc-03"
+    ],
+    "at": "2026-12-04T10:00:07Z"
+  },
+  {
+    "seq": 9,
+    "run_id": "run-0001",
+    "stage": "COMPLETED",
+    "type": "RUN_COMPLETED",
+    "summary": "Run completed.",
+    "refs": [],
+    "at": "2026-12-04T10:00:07Z"
+  }
+]

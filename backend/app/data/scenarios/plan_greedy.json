@@ -1,0 +1,6 @@
+{
+  "id": "P-GREEDY",
+  "source": "GREEDY",
+  "actions": [ { "type": "REASSIGN_LEGS", "leg_ids": ["L-12"], "vehicle_id": "T-02", "driver_id": "D-03" } ],
+  "rationale": "Nearest idle reefer at North replaces T-07 on L-12 (playbook p.7 greedy dispatcher)."
+}

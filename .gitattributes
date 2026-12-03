@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary
+backend/uv.lock linguist-generated=true
+web/package-lock.json linguist-generated=true
+web/src/api/generated/** linguist-generated=true
+docs/contracts/openapi.json linguist-generated=true
+web/src/mocks/fixtures/** linguist-generated=true
