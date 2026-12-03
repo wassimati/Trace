@@ -1,8 +1,51 @@
-"""Gemini free-tier adapter using the official google-genai SDK.
+"""Gemini free-tier adapter (google-genai). NOT YET VERIFIED against the live API (AI-01).
 
-Status: NOT IMPLEMENTED — owner: Soultane, ticket AI-01/AI-02.
-
-Free tier only — never enable billing. Model id comes from GEMINI_MODEL after the
-AI-01 spike verifies availability, structured output and function calling.
-Instantiated only when Settings.llm_enabled is True.
+Free tier only. Construct only when Settings.llm_enabled is True.
 """
+
+from __future__ import annotations
+
+from app.agents.budget import BudgetedLLM, DailyLimit
+from app.agents.llm_port import FailureKind, ProviderUnavailable, Reply
+
+
+class GeminiAdapter:
+    def __init__(self, api_key: str, model: str) -> None:
+        from google import genai
+
+        self.client = genai.Client(api_key=api_key)
+        self.model = model
+
+    async def generate(self, *, system: str, prompt: str, schema: dict) -> Reply:
+        from google.genai import types
+
+        response = await self.client.aio.models.generate_content(
+            model=self.model,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=system,
+                response_mime_type="application/json",
+                response_json_schema=schema,
+            ),
+        )
+        if not response.text:
+            raise ProviderUnavailable(FailureKind.INVALID, "empty response")
+        usage = response.usage_metadata
+        return Reply(
+            response.text,
+            (usage.prompt_token_count or 0) if usage else 0,
+            (usage.candidates_token_count or 0) if usage else 0,
+        )
+
+
+def build_llm(settings, daily: DailyLimit) -> BudgetedLLM | None:
+    """A fresh budgeted client for one run, or None for deterministic mode."""
+    if not settings.llm_enabled:
+        return None
+    adapter = GeminiAdapter(settings.gemini_api_key.get_secret_value(), settings.gemini_model)
+    return BudgetedLLM(
+        adapter,
+        max_calls=settings.trace_max_llm_calls,
+        timeout_s=settings.trace_llm_timeout_seconds,
+        daily=daily,
+    )
