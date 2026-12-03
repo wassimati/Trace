@@ -2,11 +2,12 @@
 
     cd backend && uv run python ../bench/run.py            # real engine
     cd backend && uv run python ../bench/run.py --stub     # dry run, prints only
-Deterministic methods only; the hybrid comparison is added after the AI-01 spike.
+Add --hybrid to compare Gemini plans (needs <repo>/.env).
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import sys
 import time
@@ -16,10 +17,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "backend")]
 
+from app.agents.orchestrator import run_recovery  # noqa: E402
+from app.domain.actions import PlanSource  # noqa: E402
 from app.domain.incident import VehicleBreakdownIncident  # noqa: E402
 from app.domain.world import World  # noqa: E402
 from app.engine.simulator import DeterministicEngine  # noqa: E402
 from app.recovery.greedy import greedy_plan  # noqa: E402
+from app.recovery.scoring import rank  # noqa: E402
 from app.recovery.search import search_plans  # noqa: E402
 
 DATA = ROOT / "backend/app/data"
@@ -85,6 +89,36 @@ def row(item, simulations=None, ms=None):
     }
 
 
+async def hybrid_row(engine, world, incident, llm):
+    """AI plans only. A degraded run is not a result."""
+    out = await run_recovery(engine, world, incident=incident, llm=llm, hybrid_requested=True)
+    plans = [c for c in out.candidates if c.plan.source == PlanSource.LLM]
+    ranked = rank(plans)
+    entry = {
+        "degraded": out.llm_degraded,
+        "llm_plans": len(plans),
+        "llm_infeasible": len(plans) - len(ranked),
+        "llm_calls": out.llm_calls,
+        "input_tokens": out.input_tokens,
+        "output_tokens": out.output_tokens,
+    }
+    if ranked:
+        entry.update(ranked[0].result.metrics.model_dump())
+    return entry
+
+
+def llm_factory():
+    from app.agents.budget import DailyLimit
+    from app.agents.gemini_adapter import build_llm
+    from app.config import get_settings
+
+    settings = get_settings()
+    daily = DailyLimit(settings.trace_daily_llm_call_limit)
+    if build_llm(settings, daily) is None:
+        raise SystemExit("--hybrid needs the Gemini settings in <repo>/.env")
+    return settings.gemini_model, lambda: build_llm(settings, daily)
+
+
 def main() -> int:
     stub = "--stub" in sys.argv
     if stub:
@@ -96,6 +130,7 @@ def main() -> int:
     else:
         engine = DeterministicEngine()
     report = {}
+    model, new_llm = llm_factory() if "--hybrid" in sys.argv else (None, None)
     try:
         for name, world, incident in cases():
             entry = report[name] = {"no_action": row(engine.impact(world, incident), 1)}
@@ -105,6 +140,10 @@ def main() -> int:
                 found, used = search_plans(engine, world, incident, budget, beam_width=width)
                 ms = round((time.perf_counter() - start) * 1000, 2)
                 entry[label] = row(found[0] if found else None, used, ms)
+            if new_llm:
+                if len(report) > 1:
+                    time.sleep(10)  # stay under the free-tier requests per minute
+                entry["llm"] = asyncio.run(hybrid_row(engine, world, incident, new_llm()))
             print(
                 f"{name:20}",
                 "  ".join(f"{k}={v.get('objective_eur', '-')}" for k, v in entry.items()),
@@ -114,7 +153,7 @@ def main() -> int:
         return 1
     if not stub:
         out = ROOT / "bench/results" / f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}.json"
-        out.write_text(json.dumps({"origin": "ENGINE", "llm_calls": 0, "cases": report}, indent=2))
+        out.write_text(json.dumps({"origin": "ENGINE", "model": model, "cases": report}, indent=2))
         print(out)
     return 0
 
