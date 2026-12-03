@@ -43,10 +43,26 @@ const PAIRS: [string, string, string][] = [
   ['recovered label', token('success'), token('success-soft')],
   ['info on background', token('info'), token('background')],
   ['neutral on background', token('neutral'), token('background')],
+  ['muted text on panel header band', token('text-muted'), token('panel-header')],
+  ['body text on panel header band', token('text'), token('panel-header')],
+  ['recovery eyebrow on background', token('primary'), token('background')],
+  ['header text on graphite', token('on-graphite'), token('graphite')],
+  ['header nav on graphite', token('on-graphite-muted'), token('graphite')],
+  ['active nav on raised graphite', token('on-graphite'), token('graphite-raised')],
+  ['hover nav on raised graphite', token('on-graphite-muted'), token('graphite-raised')],
+]
+
+/** Non-text graphics (illustration strokes and nodes) need 3:1 (WCAG 1.4.11). */
+const GRAPHICS: [string, string, string][] = [
+  ['disruption line on graphite', token('disruption-line'), token('graphite')],
+  ['recovery line on graphite', token('recovery-line'), token('graphite')],
 ]
 
 describe('colour contrast (WCAG AA)', () => {
   it.each(PAIRS)('%s ≥ 4.5:1', (_label, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5)
+  })
+  it.each(GRAPHICS)('%s ≥ 3:1', (_label, fg, bg) => {
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(3)
   })
 })

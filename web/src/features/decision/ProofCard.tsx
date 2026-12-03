@@ -167,7 +167,7 @@ function Outcome({
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
       <dt className="text-muted-foreground">Total cost</dt>
-      <dd className="font-mono font-semibold">{formatEur(scenario.metrics.objective_eur)}</dd>
+      <dd className="font-mono text-2xl font-semibold">{formatEur(scenario.metrics.objective_eur)}</dd>
       {vs && (
         <>
           <dt className="text-muted-foreground">vs no action</dt>

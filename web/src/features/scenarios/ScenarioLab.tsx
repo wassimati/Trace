@@ -265,22 +265,32 @@ function RecommendationSummary({
   }
   const saving = costVsNoAction(winner, baseline)
   return (
-    <div role="note" aria-label="Recommendation" className="rounded-md border border-success/30 bg-success-soft p-3 text-sm">
-      <p className="text-xs font-medium tracking-wide text-success uppercase">Recommended · {winner.label}</p>
-      <p className="mt-1 font-medium">{recommendation.headline}</p>
-      <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
-        {winner.rank != null && (
+    <div
+      role="note"
+      aria-label="Recommendation"
+      className="flex flex-wrap items-start gap-x-6 gap-y-2 rounded-md border border-recovery/40 bg-recovery-soft p-3 text-sm"
+    >
+      <div className="shrink-0">
+        <p className="text-xs font-semibold tracking-wider text-recovery uppercase">Total cost</p>
+        <p className="font-mono text-3xl font-semibold">{formatEur(winner.metrics.objective_eur)}</p>
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold tracking-wider text-recovery uppercase">Recommended · {winner.label}</p>
+        <p className="mt-1 font-medium">{recommendation.headline}</p>
+        <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
+          {winner.rank != null && (
+            <li>
+              Rank {winner.rank} of {ranked} feasible plans · {recommendation.compared_scenarios} scenarios compared
+            </li>
+          )}
+          {saving && <li>{saving}</li>}
           <li>
-            Rank {winner.rank} of {ranked} feasible plans · {recommendation.compared_scenarios} scenarios compared
+            {recommendation.goal_achieved
+              ? `Goal achieved · ${winner.metrics.critical_breaches} critical breaches`
+              : `Goal not achieved: still ${winner.metrics.critical_breaches} critical breaches`}
           </li>
-        )}
-        {saving && <li>{saving}</li>}
-        <li>
-          {recommendation.goal_achieved
-            ? `Goal achieved · ${winner.metrics.critical_breaches} critical breaches`
-            : `Goal not achieved: still ${winner.metrics.critical_breaches} critical breaches`}
-        </li>
-      </ul>
+        </ul>
+      </div>
     </div>
   )
 }

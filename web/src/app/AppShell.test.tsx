@@ -30,11 +30,13 @@ describe('AppShell', () => {
     expect(screen.getByRole('link', { name: 'Workspace' })).not.toHaveAttribute('aria-current')
   })
 
-  it('navigates to the empty workspace with its four regions', async () => {
+  it('shows one clear message with the demo button when no run is open', async () => {
     renderAt('/')
     await userEvent.click(screen.getByRole('link', { name: 'Workspace' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'No run open' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Load the demo incident/ })).toHaveAttribute('href', '/incident')
     for (const region of ['Trace', 'Network', 'Scenario Lab', 'Inspector']) {
-      expect(screen.getByRole('region', { name: region })).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: region })).not.toBeInTheDocument()
     }
     expect(screen.getByRole('link', { name: 'Workspace' })).toHaveAttribute('aria-current', 'page')
   })

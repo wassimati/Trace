@@ -128,6 +128,8 @@ export const mockApi = {
   getEvents(runId: string, afterSeq: number): RunEvent[] {
     return copy(replayPage(runId, afterSeq))
   },
+  /** The completed T-07 fixture run, whole, for the Overview story (labelled FIXTURE there). */
+  demoRun: (): RunView => copy(COMPLETED.view),
   getScenario(runId: string, scenarioId: string): ScenarioDetail {
     const detail = scenarioDetails[scenarioId]
     if (runId !== COMPLETED.view.run_id || !detail) throw new MockNotFound(`Scenario ${scenarioId} not found`)

@@ -1,0 +1,222 @@
+import { useQuery } from '@tanstack/react-query'
+import {
+  ArrowRight,
+  Clock,
+  Cpu,
+  FileText,
+  GitCompareArrows,
+  Network,
+  ShieldCheck,
+  Snowflake,
+  Truck,
+  type LucideIcon,
+} from 'lucide-react'
+import { Link } from 'react-router'
+import { getDemoStory, getHealth, type DemoStory } from '@/api/client'
+import { formatEur } from '@/features/trace/eventDisplay'
+import { Button } from '@/ui/primitives/button'
+import { useDocumentTitle } from '@/ui/useDocumentTitle'
+import { cn } from '@/ui/utils'
+import { ChainReaction } from './ChainReaction'
+import { DEMO_STATE, formatSimTime } from './demo'
+
+const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
+  {
+    icon: FileText,
+    title: 'Describe',
+    text: 'Type the disruption in plain English. If it is ambiguous, TRACE asks which vehicle you mean.',
+  },
+  {
+    icon: Network,
+    title: 'See the impact',
+    text: 'The engine replays the day: which legs slip, which connections break, which deliveries miss their window.',
+  },
+  {
+    icon: GitCompareArrows,
+    title: 'Compare & choose',
+    text: 'No action, greedy, search and AI plans side by side, with cost, breaches and the exact reason a plan fails.',
+  },
+]
+
+export function OverviewPage() {
+  useDocumentTitle('Overview')
+  const story = useQuery({ queryKey: ['demo-story'], queryFn: getDemoStory, retry: false, staleTime: Infinity })
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-12 px-6 py-10">
+      <Hero story={story.data ?? null} />
+      <HowItWorks />
+      <AiAndEngine />
+      <SystemStatus />
+    </div>
+  )
+}
+
+function Hero({ story }: { story: DemoStory | null }) {
+  const vehicle = story?.incident.target_vehicle_id ?? 'T-07'
+  const time = story ? formatSimTime(story.incident.at) : '08:20'
+  return (
+    <section aria-labelledby="hero-h" className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div>
+        <p className="text-xs font-semibold tracking-wider text-recovery uppercase">Disruption intelligence for logistics</p>
+        <h1 id="hero-h" className="mt-3 text-4xl leading-tight font-semibold tracking-tight text-balance">
+          See the chain reaction. Stop it before it spreads.
+        </h1>
+        <p className="mt-4 max-w-xl text-lg text-muted-foreground">
+          TRACE simulates how one failure cascades through your network, then tests every recovery plan
+          with the same deterministic engine and shows you the best one it found, with the evidence.
+        </p>
+
+        <div className="mt-6 rounded-md border border-border-strong bg-card">
+          <div className="flex items-center gap-2 border-b border-border-strong bg-panel-header px-4 py-2 text-xs font-semibold tracking-wider uppercase">
+            <Truck className="size-4 text-disruption" aria-hidden /> The demo incident
+          </div>
+          <div className="space-y-4 p-4">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <Snowflake className="size-4 text-info" aria-hidden />
+              Reefer truck <span className="font-mono font-medium">{vehicle}</span> fails its refrigeration check at{' '}
+              <span className="inline-flex items-center gap-1 font-mono font-medium">
+                <Clock className="size-4 text-muted-foreground" aria-hidden />
+                {time}
+              </span>
+            </p>
+            {story ? <StoryNumbers story={story} /> : <StoryWithoutNumbers />}
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Button asChild size="lg">
+            <Link to="/incident" state={DEMO_STATE}>
+              Try the demo incident <ArrowRight aria-hidden />
+            </Link>
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <Link to="/incident">Describe your own</Link>
+          </Button>
+        </div>
+      </div>
+      <ChainReaction />
+    </section>
+  )
+}
+
+function StoryNumbers({ story }: { story: DemoStory }) {
+  return (
+    <>
+      <dl className="grid grid-cols-2 gap-3">
+        <div className="rounded-md border border-disruption/40 bg-disruption-soft p-3">
+          <dt className="text-sm font-medium text-disruption">Doing nothing costs</dt>
+          <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(story.baseline.metrics.objective_eur)}</dd>
+        </div>
+        <div className="rounded-md border border-recovery/40 bg-recovery-soft p-3">
+          <dt className="text-sm font-medium text-recovery">TRACE finds a recovery for</dt>
+          <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(story.recommended.metrics.objective_eur)}</dd>
+        </div>
+      </dl>
+      <p className="text-xs text-muted-foreground">
+        <span className="mr-1 rounded-sm bg-muted px-1 font-mono">{story.recommended.origin}</span>
+        Illustrative values from the playbook&apos;s hand calculation, not engine output.
+      </p>
+    </>
+  )
+}
+
+function StoryWithoutNumbers() {
+  return (
+    <p className="text-sm text-muted-foreground">
+      Doing nothing makes a critical cold shipment miss its delivery. TRACE evaluates recovery plans with the
+      engine and shows what each one costs before you choose.
+    </p>
+  )
+}
+
+function SectionHeader({ id, eyebrow, title }: { id: string; eyebrow: string; title: string }) {
+  return (
+    <div className="mb-5 border-b border-border-strong pb-3">
+      <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">{eyebrow}</p>
+      <h2 id={id} className="mt-1 text-2xl font-semibold tracking-tight">
+        {title}
+      </h2>
+    </div>
+  )
+}
+
+function HowItWorks() {
+  return (
+    <section aria-labelledby="how-h">
+      <SectionHeader id="how-h" eyebrow="How it works" title="From an incident to a decision in three steps" />
+      <ol className="grid gap-4 md:grid-cols-3">
+        {STEPS.map((step, i) => (
+          <li key={step.title} className="rounded-md border border-border-strong bg-card">
+            <div className="flex items-center gap-3 border-b border-border-strong bg-panel-header px-4 py-2">
+              <span className="font-mono text-sm font-semibold text-recovery">{String(i + 1).padStart(2, '0')}</span>
+              <step.icon className="size-4 text-muted-foreground" aria-hidden />
+              <h3 className="font-semibold">{step.title}</h3>
+            </div>
+            <p className="p-4 text-sm text-muted-foreground">{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function AiAndEngine() {
+  return (
+    <section aria-labelledby="ai-h">
+      <SectionHeader id="ai-h" eyebrow="Trust" title="The AI proposes, the engine checks every plan" />
+      <div className="grid items-stretch gap-4 md:grid-cols-[1fr_auto_1fr]">
+        <div className="rounded-md border border-border-strong bg-card p-4">
+          <p className="flex items-center gap-2 font-semibold">
+            <Cpu className="size-4 text-info" aria-hidden /> AI proposes
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            The language model reads the incident and suggests typed recovery plans: reassign a leg, transfer a
+            shipment, hold a departure. It never produces a number and never runs code.
+          </p>
+        </div>
+        <ArrowRight className="hidden size-5 self-center text-muted-foreground md:block" aria-hidden />
+        <div className="rounded-md border border-border-strong bg-card p-4">
+          <p className="flex items-center gap-2 font-semibold">
+            <ShieldCheck className="size-4 text-recovery" aria-hidden /> Engine checks
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Every plan, from any source, is simulated on its own copy of the world with the same rules. A plan
+            that puts cold cargo on a dry truck is rejected, and you see why.
+          </p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** One status line from GET /api/health instead of a developer panel. */
+function SystemStatus() {
+  const health = useQuery({ queryKey: ['health'], queryFn: getHealth, retry: false })
+  return (
+    <section aria-label="System status" className="border-t border-border-strong pt-4">
+      <p className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground" aria-live="polite">
+        <span className="text-xs font-semibold tracking-wider uppercase">System</span>
+        {health.isPending && <span>Checking…</span>}
+        {health.isError && <StatusDot ok={false} label="Backend unreachable" />}
+        {health.isSuccess && (
+          <>
+            <StatusDot ok={health.data.engine_ready} label={health.data.engine_ready ? 'Engine ready' : 'Engine not ready'} />
+            <StatusDot ok={health.data.agents_ready} label={health.data.agents_ready ? 'Agents ready' : 'Agents not ready'} />
+            <StatusDot ok={health.data.llm_enabled} label={health.data.llm_enabled ? 'LLM on' : 'LLM off'} />
+            <span className="font-mono text-xs">v{health.data.version}</span>
+          </>
+        )}
+      </p>
+    </section>
+  )
+}
+
+function StatusDot({ ok, label }: { ok: boolean; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span aria-hidden className={cn('size-2 rounded-full', ok ? 'bg-recovery' : 'bg-disruption')} />
+      {label}
+    </span>
+  )
+}

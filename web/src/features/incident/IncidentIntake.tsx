@@ -1,7 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
-import { LoaderCircle, Wand2 } from 'lucide-react'
+import { FileText, LoaderCircle, Truck } from 'lucide-react'
 import { useId, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
+import { isDemoState } from '@/features/overview/demo'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { createRun } from '@/api/client'
 import type { RunMode } from '@/api/types'
@@ -30,8 +31,11 @@ const MODES: { value: RunMode; label: string; description: string }[] = [
 export function IncidentIntake() {
   useDocumentTitle('New incident')
   const navigate = useNavigate()
-  const [text, setText] = useState('')
-  const [mode, setMode] = useState<RunMode>('DETERMINISTIC')
+  // "Try the demo incident" (Overview, empty workspace) arrives with the demo loaded. The demo
+  // story includes an LLM proposal, so it selects Hybrid; the user can still switch.
+  const fromDemo = isDemoState(useLocation().state)
+  const [text, setText] = useState(fromDemo ? DEMO_INCIDENT_TEXT : '')
+  const [mode, setMode] = useState<RunMode>(fromDemo ? 'HYBRID' : 'DETERMINISTIC')
   const ids = { text: useId(), hint: useId(), count: useId() }
 
   const run = useMutation({
@@ -61,12 +65,23 @@ export function IncidentIntake() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight">Report an incident</h1>
-      <p className="mt-1 text-muted-foreground">
-        Describe the disruption in plain English. TRACE computes its impact and evaluates recovery plans.
-      </p>
+      <div className="border-b border-border-strong pb-4">
+        <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">New incident</p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Report an incident</h1>
+        <p className="mt-2 text-muted-foreground">
+          Describe the disruption in plain English. TRACE computes its impact and evaluates recovery plans.
+        </p>
+      </div>
 
-      <form onSubmit={submit} className="mt-8 space-y-6 rounded-md border bg-card p-6" aria-busy={run.isPending}>
+      <form
+        onSubmit={submit}
+        className="mt-8 overflow-hidden rounded-md border border-border-strong bg-card"
+        aria-busy={run.isPending}
+      >
+        <div className="flex items-center gap-2 border-b border-border-strong bg-panel-header px-6 py-2 text-xs font-semibold tracking-wider uppercase">
+          <FileText className="size-4 text-muted-foreground" aria-hidden /> Incident
+        </div>
+        <div className="space-y-6 p-6">
         <div className="space-y-2">
           <div className="flex items-end justify-between gap-4">
             <Label htmlFor={ids.text}>Incident description</Label>
@@ -77,7 +92,7 @@ export function IncidentIntake() {
               onClick={() => setText(DEMO_INCIDENT_TEXT)}
               disabled={run.isPending}
             >
-              <Wand2 aria-hidden />
+              <Truck aria-hidden />
               Load demo incident
             </Button>
           </div>
@@ -136,6 +151,7 @@ export function IncidentIntake() {
             {run.isPending && <LoaderCircle className="animate-spin" aria-hidden />}
             {run.isPending ? 'Starting run…' : 'Analyse incident'}
           </Button>
+        </div>
         </div>
       </form>
     </div>

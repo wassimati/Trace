@@ -15,6 +15,8 @@ import { getDataMode } from './mode'
 import { SseParser } from './sse'
 import type {
   ApiError,
+  Incident,
+  ScenarioSummary,
   CreateRunRequest,
   HealthResponse,
   RunAccepted,
@@ -234,4 +236,27 @@ export async function streamEvents(runId: string, options: StreamEventsOptions):
   } finally {
     reader.releaseLock()
   }
+}
+
+// ---- Overview demo story ------------------------------------------------------------------
+
+/** The T-07 story told on the Overview: the incident, the no-action baseline, the recommendation. */
+export interface DemoStory {
+  incident: Incident
+  baseline: ScenarioSummary
+  recommended: ScenarioSummary
+}
+
+/**
+ * The Overview's demo numbers. Mock mode only: read from the completed T-07 fixture run (every
+ * value carries origin FIXTURE). The contract has no endpoint for a reference run, so in api mode
+ * (and in every production build) this returns null and the Overview tells the story without
+ * numbers until a real ENGINE run provides them.
+ */
+export async function getDemoStory(): Promise<DemoStory | null> {
+  if (!isMock()) return null
+  const run = await fromMock((m) => m.demoRun())
+  const recommended = run.candidates.find((s) => s.scenario_id === run.recommendation?.scenario_id)
+  if (!run.incident || !run.baseline || !recommended) return null
+  return { incident: run.incident, baseline: run.baseline, recommended }
 }

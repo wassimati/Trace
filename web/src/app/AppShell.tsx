@@ -1,3 +1,4 @@
+import { Route } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { dataMode } from '@/api/mode'
 import { cn } from '@/ui/utils'
@@ -17,9 +18,12 @@ export function AppShell() {
       >
         Skip to main content
       </a>
-      <header className="shrink-0 border-b bg-card">
+      <header className="shrink-0 bg-graphite text-on-graphite">
         <div className="flex h-12 items-center gap-8 px-4">
-          <span className="text-sm font-semibold tracking-[0.2em]">TRACE</span>
+          <span className="flex items-center gap-2 text-sm font-semibold tracking-[0.2em]">
+            <Route className="size-4 text-recovery-line" aria-hidden />
+            TRACE
+          </span>
           <nav aria-label="Main">
             <ul className="flex items-center gap-1">
               {NAV.map((item) => (
@@ -31,8 +35,8 @@ export function AppShell() {
                       cn(
                         'rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                         isActive
-                          ? 'bg-primary-soft font-medium text-primary'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                          ? 'bg-graphite-raised font-medium text-on-graphite'
+                          : 'text-on-graphite-muted hover:bg-graphite-raised hover:text-on-graphite',
                       )
                     }
                   >
@@ -42,7 +46,7 @@ export function AppShell() {
               ))}
             </ul>
           </nav>
-          <span className="ml-auto text-xs text-muted-foreground">The Semicolons</span>
+          <span className="ml-auto text-xs text-on-graphite-muted">The Semicolons</span>
         </div>
       </header>
       {dataMode === 'mock' && (
