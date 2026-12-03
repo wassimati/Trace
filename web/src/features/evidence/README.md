@@ -1,7 +1,5 @@
 # evidence
 
-Owner: **Aya 2** · Ticket(s): QA-02 · Status: **not started** (foundation placeholder)
+Owner: **Aya 2** · Ticket(s): QA-02 · Status: **evidence table implemented**; benchmark view **blocked** (no real benchmark results or agreed JSON format yet — Soultane, AI-05)
 
-Evidence table and real benchmark display (from `/api/benchmarks/latest` once it exists).
-
-See `docs/team/` for the full work package and `docs/ui.md` for the design system.
+`EvidenceTable.tsx`: every evidence event of the active scenario, linkable by id / entity / cause, filter to the selected node. Only real benchmark results will ever be displayed.
