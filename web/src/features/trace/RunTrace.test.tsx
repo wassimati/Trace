@@ -1,0 +1,161 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiRequestError, getEvents, getRun } from '@/api/client'
+import type { RunEvent, RunView } from '@/api/types'
+import runEventsFixture from '@/mocks/fixtures/run_events.json'
+import runViewFixture from '@/mocks/fixtures/run_view_completed.json'
+import { RunTrace } from './RunTrace'
+
+vi.mock('@/api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/client')>()),
+  getEvents: vi.fn(),
+  getRun: vi.fn(),
+}))
+const getEventsMock = vi.mocked(getEvents)
+const getRunMock = vi.mocked(getRun)
+
+const FIXTURE_EVENTS = runEventsFixture as RunEvent[]
+const FIXTURE_RUN = runViewFixture as RunView
+const POLL_MS = 10
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const bySeq = (...seqs: number[]) => FIXTURE_EVENTS.filter((e) => seqs.includes(e.seq))
+
+function renderTrace(runId = 'run-0001') {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={qc}>
+      <RunTrace runId={runId} pollMs={POLL_MS} />
+    </QueryClientProvider>,
+  )
+}
+
+const steps = () => within(screen.getByRole('list', { name: 'Run trace' })).getAllByRole('listitem')
+
+beforeEach(() => {
+  getEventsMock.mockReset()
+  getRunMock.mockReset()
+  getRunMock.mockResolvedValue(FIXTURE_RUN)
+})
+
+describe('RunTrace', () => {
+  it('renders the fixture run and stops polling once it has finished', async () => {
+    getEventsMock.mockResolvedValue(FIXTURE_EVENTS)
+    renderTrace()
+
+    expect(await screen.findByText('Run completed.')).toBeInTheDocument()
+    expect(steps()).toHaveLength(9)
+    await sleep(POLL_MS * 5)
+    expect(getEventsMock).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(/waiting for the next event/i)).not.toBeInTheDocument()
+  })
+
+  it('polls with after_seq and never shows an event twice', async () => {
+    getEventsMock
+      .mockResolvedValueOnce(bySeq(1, 2, 3))
+      .mockResolvedValueOnce(bySeq(2, 3, 4, 5)) // overlapping page
+      .mockResolvedValueOnce([]) // nothing new yet
+      .mockResolvedValueOnce(bySeq(5, 6, 7, 8, 9))
+    renderTrace()
+
+    expect(await screen.findByText('Run completed.')).toBeInTheDocument()
+    expect(getEventsMock.mock.calls.map(([, after]) => after)).toEqual([0, 3, 5, 5])
+    const seqs = steps().map((li) => li.textContent)
+    expect(seqs).toHaveLength(9)
+    expect(new Set(seqs).size).toBe(9)
+    await sleep(POLL_MS * 5)
+    expect(getEventsMock).toHaveBeenCalledTimes(4)
+  })
+
+  it('shows a running step only while the run is not finished', async () => {
+    getEventsMock.mockResolvedValueOnce(bySeq(1, 2)).mockResolvedValue([])
+    const { unmount } = renderTrace()
+    expect(await screen.findByText(/run in progress · intake/i)).toBeInTheDocument()
+    unmount()
+  })
+
+  it('makes the rejected LLM plan visible with the exact engine reason', async () => {
+    getEventsMock.mockResolvedValue(FIXTURE_EVENTS)
+    renderTrace()
+
+    const rejected = (await screen.findByText('Plan rejected')).closest('li')!
+    expect(rejected).toHaveAttribute('data-status', 'rejected')
+    const card = await within(rejected).findByRole('note')
+    expect(card).toHaveTextContent('Proposed by the LLM · rejected by the engine')
+    expect(card).toHaveTextContent('LLM: T-05 replaces T-07 on L-12')
+    expect(card).toHaveTextContent('SH-21 requires a reefer; T-05 is DRY.')
+    expect(card).toHaveTextContent('REEFER_REQUIRED')
+  })
+
+  it('falls back to the event summary when the run view is unavailable', async () => {
+    getEventsMock.mockResolvedValue(FIXTURE_EVENTS)
+    getRunMock.mockRejectedValue(new ApiRequestError(501, 'NOT_IMPLEMENTED', 'Planned'))
+    renderTrace()
+    const rejected = (await screen.findByText('Plan rejected')).closest('li')!
+    expect(within(rejected).getByRole('note')).toHaveTextContent('REEFER_REQUIRED')
+  })
+
+  it('lists evaluated scenarios with their cost once finished', async () => {
+    getEventsMock.mockResolvedValue(FIXTURE_EVENTS)
+    renderTrace()
+
+    const list = await screen.findByRole('region', { name: 'Evaluated scenarios' })
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringMatching(/No action.*€3,300/),
+      expect.stringMatching(/Compound.*€65.*Recommended/),
+      expect.stringMatching(/Greedy.*€1,660/),
+      expect.stringMatching(/LLM: T-05.*Infeasible/),
+    ])
+    expect(within(list).getAllByText('FIXTURE')).toHaveLength(4)
+  })
+
+  it('shows a readable error and resumes polling on retry', async () => {
+    getEventsMock
+      .mockRejectedValueOnce(new ApiRequestError(0, 'NETWORK_ERROR', 'Backend unreachable'))
+      .mockResolvedValueOnce(FIXTURE_EVENTS)
+    renderTrace()
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Backend unreachable')
+    expect(alert).toHaveTextContent('NETWORK_ERROR')
+    await sleep(POLL_MS * 5)
+    expect(getEventsMock).toHaveBeenCalledTimes(1) // no automatic retry loop
+
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Run completed.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('marks degraded and failed runs and stops on RUN_FAILED', async () => {
+    const base = { run_id: 'run-0001', refs: [], at: '2026-12-04T10:00:00Z' }
+    getEventsMock.mockResolvedValue([
+      { ...base, seq: 1, stage: 'RECEIVED', type: 'RUN_STARTED', summary: 'Run started in HYBRID mode.' },
+      { ...base, seq: 2, stage: 'PROPOSING', type: 'LLM_DEGRADED', summary: 'Gemini quota reached; deterministic plans only.' },
+      { ...base, seq: 3, stage: 'FAILED', type: 'RUN_FAILED', summary: 'Engine error while evaluating.' },
+    ])
+    renderTrace()
+
+    expect((await screen.findByText('LLM unavailable')).closest('li')).toHaveAttribute('data-status', 'warning')
+    expect(screen.getByText('Run failed').closest('li')).toHaveAttribute('data-status', 'failed')
+    await sleep(POLL_MS * 5)
+    expect(getEventsMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops polling on unmount', async () => {
+    getEventsMock.mockResolvedValue([])
+    const { unmount } = renderTrace()
+    expect(await screen.findByText('No events yet')).toBeInTheDocument()
+    unmount()
+    const calls = getEventsMock.mock.calls.length
+    await sleep(POLL_MS * 5)
+    expect(getEventsMock.mock.calls.length).toBe(calls)
+  })
+
+  it('shows a loading state before the first response', () => {
+    getEventsMock.mockReturnValue(new Promise(() => {}))
+    renderTrace()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading run events…')
+  })
+})

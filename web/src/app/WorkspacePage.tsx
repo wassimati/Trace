@@ -1,5 +1,6 @@
 import { FlaskConical, ListTree, Network, PanelRight } from 'lucide-react'
 import { useParams } from 'react-router'
+import { RunTrace } from '@/features/trace/RunTrace'
 import { Panel } from '@/ui/panel'
 import { EmptyState } from '@/ui/states'
 
@@ -7,7 +8,7 @@ import { EmptyState } from '@/ui/states'
  * Impact workspace layout (Team Playbook p.8): Trace left, Network centre, Inspector right,
  * Scenario Lab below the network. Regions are empty until their tickets land:
  * Trace FE-04 and Scenario Lab FE-05 (Aya 1); Network and Inspector (Aya 2).
- * `/workspace/:runId` only shows the run id for now; it loads no run data yet.
+ * `/workspace/:runId` shows the run id and its trace (FE-04).
  */
 export function WorkspacePage() {
   const { runId } = useParams()
@@ -25,13 +26,11 @@ export function WorkspacePage() {
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(260px,320px)_minmax(0,1fr)_minmax(280px,340px)] gap-3">
         <Panel title="Trace">
-          <EmptyState
-            icon={ListTree}
-            title={runId ? 'Run trace not shown yet' : 'No run yet'}
-            description={
-              runId ? 'Events for this run are not displayed yet.' : 'Run events will appear here once a run starts.'
-            }
-          />
+          {runId ? (
+            <RunTrace key={runId} runId={runId} />
+          ) : (
+            <EmptyState icon={ListTree} title="No run yet" description="Run events will appear here once a run starts." />
+          )}
         </Panel>
 
         <div className="grid min-h-0 grid-rows-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
