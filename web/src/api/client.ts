@@ -25,6 +25,7 @@ import type {
   RunView,
   ScenarioDetail,
   SessionCreated,
+  WorldGraph,
 } from './types'
 
 export class ApiRequestError extends Error {
@@ -148,6 +149,12 @@ export async function getRun(runId: string): Promise<RunView> {
 export async function getEvents(runId: string, afterSeq = 0): Promise<RunEvent[]> {
   if (isMock()) return fromMock((m) => m.getEvents(runId, afterSeq))
   return sessionRequest<RunEvent[]>(`/runs/${encodeURIComponent(runId)}/events?after_seq=${afterSeq}`)
+}
+
+/** Dependency graph of the session's world (nodes and typed edges), for the network view. */
+export async function getWorldGraph(): Promise<WorldGraph> {
+  if (isMock()) return fromMock((m) => m.worldGraph())
+  return sessionRequest<WorldGraph>('/world/graph')
 }
 
 export async function getScenario(runId: string, scenarioId: string): Promise<ScenarioDetail> {

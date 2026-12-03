@@ -7,8 +7,10 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockReactFlowDom } from '@/features/graph/testing/reactFlowMock'
 import type { RunTraceOptions } from '@/features/trace/useRunTrace'
 import { setSessionId } from '@/state/session'
+import { useWorkspace } from '@/state/workspace'
 import { routes } from './router'
 
 vi.mock('@/features/trace/useRunTrace', async (importOriginal) => {
@@ -20,6 +22,8 @@ vi.mock('@/features/trace/useRunTrace', async (importOriginal) => {
       actual.useRunTrace(runId, { ...options, pollMs: 15, retryDelaysMs: fast }),
   }
 })
+
+mockReactFlowDom()
 
 class ResizeObserverStub {
   observe() {}
@@ -44,7 +48,7 @@ function renderApp(path: string) {
 beforeEach(() => {
   vi.stubEnv('VITE_TRACE_DATA_MODE', 'mock')
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('mock mode must not call fetch')))
-  vi.stubGlobal('ResizeObserver', ResizeObserverStub)
+  if (!('ResizeObserver' in globalThis)) vi.stubGlobal('ResizeObserver', ResizeObserverStub)
   setSessionId(null)
   sessionStorage.clear()
 })
@@ -85,6 +89,31 @@ describe('demo flow (mock mode)', () => {
     expect(within(card).getByRole('list', { name: 'Evidence ids' })).toHaveTextContent('ev-11ev-12ev-15')
   }, TEST_TIMEOUT)
 
+  it('one selection drives Lab, proof card, graph, replay and evidence (Aya 2 store)', async () => {
+    const user = userEvent.setup()
+    renderApp('/incident')
+    await user.click(screen.getByRole('button', { name: 'Load demo incident' }))
+    await user.click(screen.getByRole('button', { name: 'Analyse incident' }))
+    expect(await screen.findByText('Run completed.', {}, WAIT)).toBeInTheDocument()
+
+    // Ranked: the recommended scenario is selected everywhere.
+    const showing = await screen.findByTestId('showing')
+    await vi.waitFor(() => expect(useWorkspace.getState().activeScenarioId).toBe('sc-03'))
+    await vi.waitFor(() => expect(showing).toHaveTextContent('Compound: transfer SH-21, hold L-30, T-05 runs L-12'))
+    expect(await within(showing).findByTestId('origin-badge')).toHaveTextContent('FIXTURE')
+    expect(await screen.findByRole('region', { name: 'Dependency graph' })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Inspector' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Temporal replay' })).not.toHaveTextContent('Select a scenario')
+
+    // Selecting in the Lab moves every panel; mock mode has no details for greedy.
+    const table = await screen.findByRole('table', { name: 'Scenario comparison' })
+    await user.click(within(table).getByRole('button', { name: /^Greedy/ }))
+    expect(useWorkspace.getState().activeScenarioId).toBe('sc-02')
+    expect(screen.getByRole('article', { name: /Proof card: Greedy/ })).toBeInTheDocument()
+    await vi.waitFor(() => expect(showing).toHaveTextContent('details not available'))
+    expect(screen.getByRole('region', { name: 'Temporal replay' })).toHaveTextContent('Select a scenario')
+  }, TEST_TIMEOUT)
+
   it('ambiguous incident: clarification → answer → new run completes', async () => {
     const user = userEvent.setup()
     const router = renderApp('/incident')
@@ -94,6 +123,7 @@ describe('demo flow (mock mode)', () => {
     const region = await screen.findByRole('region', { name: 'Clarification needed' }, WAIT)
     expect(router.state.location.pathname).toBe('/workspace/run-0002')
     expect(screen.getByText('No proof card yet')).toBeInTheDocument()
+    expect(useWorkspace.getState().activeScenarioId).toBeNull() // a new run starts clean
     expect(within(region).getByRole('textbox')).toHaveValue('The reefer at North broke down at 08:20')
 
     await user.click(within(region).getByRole('radio', { name: 'T-07' }))

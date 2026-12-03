@@ -19,6 +19,7 @@ import runViewClarification from './fixtures/run_view_clarification.json'
 import runViewCompleted from './fixtures/run_view_completed.json'
 import scenarioDetailCompound from './fixtures/scenario_detail_compound.json'
 import sessionCreated from './fixtures/session_created.json'
+import worldGraph from './fixtures/world_graph.json'
 import type {
   CreateRunRequest,
   HealthResponse,
@@ -27,6 +28,7 @@ import type {
   RunView,
   ScenarioDetail,
   SessionCreated,
+  WorldGraph,
 } from '@/api/types'
 
 interface MockRun {
@@ -128,6 +130,7 @@ export const mockApi = {
   getEvents(runId: string, afterSeq: number): RunEvent[] {
     return copy(replayPage(runId, afterSeq))
   },
+  worldGraph: (): WorldGraph => copy(worldGraph as unknown as WorldGraph),
   /** The completed T-07 fixture run, whole, for the Overview story (labelled FIXTURE there). */
   demoRun: (): RunView => copy(COMPLETED.view),
   getScenario(runId: string, scenarioId: string): ScenarioDetail {

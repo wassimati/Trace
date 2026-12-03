@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSessionId } from '@/state/session'
-import { ApiRequestError, StreamUnavailableError, createRun, getEvents, getRun, getScenario, streamEvents } from './client'
+import {
+  ApiRequestError,
+  StreamUnavailableError,
+  createRun,
+  getEvents,
+  getRun,
+  getScenario,
+  getWorldGraph,
+  streamEvents,
+} from './client'
 import type { RunEvent } from './types'
 
 const json = (body: unknown, status = 200) =>
@@ -96,6 +105,28 @@ event: ${e.type ?? 'RUN_STARTED'}
 data: ${JSON.stringify({ run_id: 'run-9', ...e })}
 
 `
+
+describe('getWorldGraph', () => {
+  it('serves the world graph fixture in mock mode without the network', async () => {
+    vi.stubEnv('VITE_TRACE_DATA_MODE', 'mock')
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const graph = await getWorldGraph()
+    expect(graph.nodes.length).toBeGreaterThan(0)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('calls GET /api/world/graph with the session header in api mode', async () => {
+    vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
+    setSessionId('s_test')
+    const fetchMock = vi.fn().mockResolvedValue(json({ error: { code: 'NOT_IMPLEMENTED', message: 'Planned', details: {} } }, 501))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(getWorldGraph()).rejects.toMatchObject({ code: 'NOT_IMPLEMENTED' })
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(url).toBe('/api/world/graph')
+    expect(init.headers['X-Trace-Session']).toBe('s_test')
+  })
+})
 
 describe('streamEvents (fetch-based SSE)', () => {
   beforeEach(() => {

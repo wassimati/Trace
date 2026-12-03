@@ -20,7 +20,16 @@ export default defineConfig([
   {
     // Screens get mock data only through src/api/client.ts (FE-02).
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/api/client.ts', 'src/mocks/**', 'src/**/*.test.{ts,tsx}', 'src/test/**'],
+    ignores: [
+      'src/api/client.ts',
+      'src/mocks/**',
+      'src/**/*.test.{ts,tsx}',
+      'src/test/**',
+      // Aya 2's dev-only fixture preview (separate HTML entry, never in the production build)
+      // and her test helpers read the labelled fixtures directly.
+      'src/features/graph/preview/**',
+      'src/features/graph/testing/**',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',
