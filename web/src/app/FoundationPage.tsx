@@ -18,7 +18,7 @@ export function FoundationPage() {
   const health = useQuery({ queryKey: ['health'], queryFn: getHealth, retry: false })
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-5xl space-y-8 px-6 py-8">
       <section>
         <h1 className="text-2xl font-semibold tracking-tight">TRACE</h1>
         <p className="mt-1 text-muted-foreground">See the chain reaction. Stop it before it spreads.</p>

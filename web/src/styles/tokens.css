@@ -22,7 +22,7 @@
   --trace-neutral: #6b7280; /* unaffected, or cancelled (dashed) */
 
   --trace-radius: 0.5rem; /* 6-8px */
-  --trace-font-sans: 'Inter', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --trace-font-sans: 'Inter Variable', 'Inter', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --trace-font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* shadcn/ui variable contract, mapped onto TRACE tokens */
