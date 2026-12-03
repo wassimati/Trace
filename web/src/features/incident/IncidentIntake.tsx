@@ -11,6 +11,7 @@ import { Textarea } from '@/ui/primitives/textarea'
 import { ErrorState } from '@/ui/states'
 import { DEMO_INCIDENT_TEXT, MAX_INCIDENT_CHARS } from './constants'
 import { describeRunError } from './errorMessage'
+import { rememberIncidentText } from './incidentText'
 
 const MODES: { value: RunMode; label: string; description: string }[] = [
   {
@@ -34,7 +35,10 @@ export function IncidentIntake() {
   const run = useMutation({
     mutationFn: (input: { text: string; mode: RunMode }) =>
       createRun(input.text, { mode: input.mode, idempotencyKey: crypto.randomUUID() }),
-    onSuccess: ({ run_id }) => navigate(`/workspace/${encodeURIComponent(run_id)}`),
+    onSuccess: ({ run_id }, input) => {
+      rememberIncidentText(run_id, input.text)
+      navigate(`/workspace/${encodeURIComponent(run_id)}`)
+    },
   })
 
   const trimmed = text.trim()

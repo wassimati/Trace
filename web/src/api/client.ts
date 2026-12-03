@@ -129,7 +129,7 @@ export async function createRun(incidentText: string, options: CreateRunOptions 
   if (options.idempotencyKey) body.idempotency_key = options.idempotencyKey
   if (isMock()) {
     await ensureSession()
-    return fromMock((m) => m.createRun())
+    return fromMock((m) => m.createRun(body))
   }
   return sessionRequest<RunAccepted>('/runs', { method: 'POST', body: JSON.stringify(body) })
 }

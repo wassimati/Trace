@@ -2,6 +2,7 @@ import { FileCheck2, FlaskConical, ListTree, Network, PanelRight } from 'lucide-
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { ProofCard } from '@/features/decision/ProofCard'
+import { Clarification } from '@/features/incident/Clarification'
 import { ScenarioLab } from '@/features/scenarios/ScenarioLab'
 import { RunTrace } from '@/features/trace/RunTrace'
 import { Panel } from '@/ui/panel'
@@ -36,6 +37,8 @@ export function WorkspacePage() {
           </span>
         </div>
       )}
+
+      {runId && <Clarification key={runId} runId={runId} />}
 
       <div className="grid h-[min(640px,70vh)] min-h-[480px] shrink-0 grid-cols-[minmax(260px,320px)_minmax(0,1fr)_minmax(280px,340px)] gap-3">
         <Panel title="Trace">

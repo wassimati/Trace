@@ -180,6 +180,28 @@ describe('mock mode', () => {
     }
   })
 
+  it('serves a run that needs clarification for text naming no vehicle, then the T-07 run once answered', async () => {
+    const { run_id } = await createRun('The reefer at North broke down at 08:20')
+    expect(run_id).toBe('run-0002')
+    expect((await getRun(run_id)).clarification).toBeNull() // not before the replay ends
+
+    const types: string[] = []
+    let after = 0
+    for (let i = 0; i < 5 && after < 2; i++) {
+      const page = await getEvents(run_id, after)
+      types.push(...page.map((e) => e.type))
+      after = page.at(-1)?.seq ?? after
+    }
+    expect(types).toEqual(['RUN_STARTED', 'CLARIFICATION_REQUESTED'])
+    const view = await getRun(run_id)
+    expect(view.status).toBe('NEEDS_CLARIFICATION')
+    expect(view.last_event_seq).toBe(2)
+    expect(view.clarification?.candidate_ids).toEqual(['T-02', 'T-03', 'T-07'])
+
+    const answered = await createRun('The reefer at North broke down at 08:20. Answer: T-07')
+    expect(answered.run_id).toBe('run-0001')
+  })
+
   it('returns copies so callers cannot mutate the fixtures', async () => {
     await replayToEnd('run-0001')
     const first = await getRun('run-0001')
