@@ -47,17 +47,24 @@ function replayPage(runId: string, afterSeq: number): RunEvent[] {
   return events.filter((e) => e.seq > afterSeq && e.seq <= state.revealedSeq)
 }
 
+/** Seq of the RANKING event: before it is served, an in-progress run has no results yet. */
+const rankingSeq = events.find((e) => e.stage === 'RANKING')?.seq ?? Math.max(...events.map((e) => e.seq))
+
 /**
  * The run as the replay has progressed: until the last event is served, status is the stage of
  * the latest served event (RECEIVED before any) and last_event_seq follows the replay; after
  * that, the fixture's final status. RunStatus has no generic "running" value.
+ * Until RANKING is served, baseline/candidates/recommendation are empty, as the contract allows
+ * for an in-progress run.
  */
 function replayedRun(runId: string): RunView {
   const revealedSeq = replay.get(runId)?.revealedSeq ?? 0
   const finalSeq = Math.max(...events.map((e) => e.seq))
   if (revealedSeq >= finalSeq) return run
   const latest = events.filter((e) => e.seq <= revealedSeq).at(-1)
-  return { ...run, status: latest?.stage ?? 'RECEIVED', last_event_seq: revealedSeq }
+  const progressed: RunView = { ...run, status: latest?.stage ?? 'RECEIVED', last_event_seq: revealedSeq }
+  if (revealedSeq >= rankingSeq) return progressed
+  return { ...progressed, baseline: null, candidates: [], recommendation: null }
 }
 
 /** Copies so callers can never mutate the shared fixtures. */

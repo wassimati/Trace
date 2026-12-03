@@ -9,6 +9,8 @@ Owner: **Aya 1** · Ticket: FE-02 · Status: **in review**
   (`run-0001`) with no action €3,300, greedy €1,660, an infeasible LLM plan (SH-21 needs a reefer;
   T-05 is DRY) and the compound plan €65 as the recommendation. Unknown ids answer `NOT_FOUND`.
   Events are replayed 1-2 per poll so the trace builds step by step; `after_seq=0` restarts the replay.
+  While replaying, `getRun` reports the latest event's stage as status and has no scenarios or
+  recommendation until the RANKING event is served.
 
 Rules:
 

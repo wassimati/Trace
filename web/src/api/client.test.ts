@@ -155,6 +155,31 @@ describe('mock mode', () => {
     expect((await getRun(run_id)).status).toBe('RECEIVED')
   })
 
+  it('hides scenarios and the recommendation until the RANKING event is served', async () => {
+    const { run_id } = await createRun('T-07 failed its refrigeration check')
+    const results = (view: Awaited<ReturnType<typeof getRun>>) => ({
+      baseline: view.baseline ?? null,
+      candidates: view.candidates?.length ?? 0,
+      recommendation: view.recommendation ?? null,
+    })
+    const empty = { baseline: null, candidates: 0, recommendation: null }
+    expect(results(await getRun(run_id))).toEqual(empty)
+
+    let after = 0
+    while (after < 9) {
+      const page = await getEvents(run_id, after)
+      after = page.at(-1)?.seq ?? after
+      const view = await getRun(run_id)
+      if (after < 8) {
+        expect(results(view)).toEqual(empty)
+      } else {
+        expect(view.baseline?.source).toBe('NO_ACTION')
+        expect(view.candidates).toHaveLength(3)
+        expect(view.recommendation?.scenario_id).toBe('sc-03')
+      }
+    }
+  })
+
   it('returns copies so callers cannot mutate the fixtures', async () => {
     await replayToEnd('run-0001')
     const first = await getRun('run-0001')
