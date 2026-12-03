@@ -19,17 +19,20 @@ const getRunMock = vi.mocked(getRun)
 const FIXTURE_EVENTS = runEventsFixture as RunEvent[]
 const FIXTURE_RUN = runViewFixture as RunView
 const POLL_MS = 10
+const RETRY_DELAYS = [5, 5, 5] as const
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const bySeq = (...seqs: number[]) => FIXTURE_EVENTS.filter((e) => seqs.includes(e.seq))
 
-function renderTrace(runId = 'run-0001') {
+function renderTrace(runId = 'run-0001', retryDelaysMs: readonly number[] = RETRY_DELAYS) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={qc}>
-      <RunTrace runId={runId} pollMs={POLL_MS} />
+      <RunTrace runId={runId} pollMs={POLL_MS} retryDelaysMs={retryDelaysMs} />
     </QueryClientProvider>,
   )
 }
+
+const networkError = () => new ApiRequestError(0, 'NETWORK_ERROR', 'Backend unreachable')
 
 const steps = () => within(screen.getByRole('list', { name: 'Run trace' })).getAllByRole('listitem')
 
@@ -111,21 +114,74 @@ describe('RunTrace', () => {
     expect(within(list).getAllByText('FIXTURE')).toHaveLength(4)
   })
 
-  it('shows a readable error and resumes polling on retry', async () => {
+  it('retries a failed poll automatically and recovers without showing an error', async () => {
     getEventsMock
-      .mockRejectedValueOnce(new ApiRequestError(0, 'NETWORK_ERROR', 'Backend unreachable'))
+      .mockRejectedValueOnce(networkError())
+      .mockRejectedValueOnce(networkError())
+      .mockResolvedValueOnce(FIXTURE_EVENTS)
+    renderTrace()
+
+    expect(await screen.findByText('Run completed.')).toBeInTheDocument()
+    expect(getEventsMock).toHaveBeenCalledTimes(3)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('resets the retry count after a successful poll', async () => {
+    getEventsMock
+      .mockRejectedValueOnce(networkError())
+      .mockResolvedValueOnce(bySeq(1, 2))
+      .mockRejectedValueOnce(networkError())
+      .mockRejectedValueOnce(networkError())
+      .mockRejectedValueOnce(networkError())
+      .mockResolvedValueOnce(FIXTURE_EVENTS)
+    renderTrace()
+
+    expect(await screen.findByText('Run completed.')).toBeInTheDocument()
+    expect(getEventsMock).toHaveBeenCalledTimes(6)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('says it is retrying while waiting for the next attempt', async () => {
+    getEventsMock.mockRejectedValueOnce(networkError()).mockResolvedValue(FIXTURE_EVENTS)
+    renderTrace('run-0001', [300, 300, 300])
+    expect(await screen.findByText(/connection problem, retrying \(1\/3\)/i)).toBeInTheDocument()
+    expect(await screen.findByText('Run completed.')).toBeInTheDocument()
+  })
+
+  it('shows the error with Try again after 3 failed retries, then resumes on click', async () => {
+    getEventsMock
+      .mockRejectedValueOnce(networkError())
+      .mockRejectedValueOnce(networkError())
+      .mockRejectedValueOnce(networkError())
+      .mockRejectedValueOnce(networkError())
       .mockResolvedValueOnce(FIXTURE_EVENTS)
     renderTrace()
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Backend unreachable')
     expect(alert).toHaveTextContent('NETWORK_ERROR')
+    expect(getEventsMock).toHaveBeenCalledTimes(4) // first try + 3 retries
     await sleep(POLL_MS * 5)
-    expect(getEventsMock).toHaveBeenCalledTimes(1) // no automatic retry loop
+    expect(getEventsMock).toHaveBeenCalledTimes(4) // bounded: no further attempts
 
     await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Run completed.')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('does not retry an error that cannot fix itself', async () => {
+    getEventsMock.mockRejectedValue(new ApiRequestError(404, 'NOT_FOUND', 'Run run-x not found'))
+    renderTrace('run-x')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Run not found')
+    await sleep(POLL_MS * 5)
+    expect(getEventsMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows event times in UTC with a label, whatever the viewer time zone', async () => {
+    getEventsMock.mockResolvedValue(FIXTURE_EVENTS)
+    renderTrace()
+    const first = (await screen.findByText('Run started')).closest('li')!
+    expect(within(first).getByText('10:00:00 UTC')).toHaveAttribute('datetime', '2026-12-04T10:00:00Z')
   })
 
   it('marks degraded and failed runs and stops on RUN_FAILED', async () => {

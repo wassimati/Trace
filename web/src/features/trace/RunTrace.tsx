@@ -20,7 +20,7 @@ import {
   stepStatus,
   type StepStatus,
 } from './eventDisplay'
-import { useRunTrace } from './useRunTrace'
+import { DEFAULT_RETRY_DELAYS_MS, useRunTrace } from './useRunTrace'
 
 const STATUS_STYLE: Record<StepStatus | 'running', { icon: LucideIcon; label: string; tone: string }> = {
   done: { icon: CircleCheck, label: 'Done', tone: 'text-primary' },
@@ -33,11 +33,14 @@ const STATUS_STYLE: Record<StepStatus | 'running', { icon: LucideIcon; label: st
 interface RunTraceProps {
   runId: string
   pollMs?: number
+  retryDelaysMs?: readonly number[]
 }
 
 /** Agent execution trace: actual RunEvents only, polled until the run ends. Mount with key={runId}. */
-export function RunTrace({ runId, pollMs }: RunTraceProps) {
-  const trace = useRunTrace(runId, pollMs)
+export function RunTrace({ runId, pollMs, retryDelaysMs }: RunTraceProps) {
+  const trace = useRunTrace(runId, { pollMs, retryDelaysMs })
+  const maxRetries = (retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS).length
+  const retrying = trace.retryAttempt > 0 ? `Connection problem, retrying (${trace.retryAttempt}/${maxRetries})…` : undefined
   const seq = lastSeq(trace.events)
 
   // The run view carries scenario labels and exact rejection reasons for event refs.
@@ -50,7 +53,7 @@ export function RunTrace({ runId, pollMs }: RunTraceProps) {
   const scenarios = runScenarios(run.data)
   const last = trace.events.at(-1)
 
-  if (trace.phase === 'loading') return <LoadingState label="Loading run events…" />
+  if (trace.phase === 'loading') return <LoadingState label={retrying ?? 'Loading run events…'} />
 
   return (
     <div className="space-y-4 p-3">
@@ -68,13 +71,15 @@ export function RunTrace({ runId, pollMs }: RunTraceProps) {
               isLast={i === trace.events.length - 1 && trace.phase !== 'polling'}
             />
           ))}
-          {trace.phase === 'polling' && <RunningStep stage={last ? STAGE_LABEL[last.stage] : undefined} />}
+          {trace.phase === 'polling' && (
+            <RunningStep stage={last ? STAGE_LABEL[last.stage] : undefined} retrying={retrying} />
+          )}
         </ol>
       )}
 
       {trace.events.length === 0 && trace.phase === 'polling' && (
         <ol aria-label="Run trace">
-          <RunningStep />
+          <RunningStep retrying={retrying} />
         </ol>
       )}
 
@@ -116,7 +121,11 @@ function TraceStep({ event, scenario, isLast }: { event: RunEvent; scenario?: Sc
     <StepShell status={status} isLast={isLast}>
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{STAGE_LABEL[event.stage]}</p>
-        <time dateTime={event.at} className="font-mono text-xs text-muted-foreground">
+        <time
+          dateTime={event.at}
+          title="When TRACE ran this step (UTC), not simulation time"
+          className="font-mono text-xs whitespace-nowrap text-muted-foreground"
+        >
           {formatEventTime(event.at)}
         </time>
       </div>
@@ -146,11 +155,11 @@ function RejectionCard({ event, scenario }: { event: RunEvent; scenario?: Scenar
   )
 }
 
-function RunningStep({ stage }: { stage?: string }) {
+function RunningStep({ stage, retrying }: { stage?: string; retrying?: string }) {
   return (
     <StepShell status="running" isLast>
       <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-        Run in progress{stage ? ` · ${stage}` : ''}. Waiting for the next event…
+        Run in progress{stage ? ` · ${stage}` : ''}. {retrying ?? 'Waiting for the next event…'}
       </p>
     </StepShell>
   )

@@ -103,11 +103,17 @@ describe('mock mode', () => {
     expect(run.recommendation?.scenario_id).toBe('sc-03')
   })
 
-  it('filters mock events by after_seq', async () => {
-    const all = await getEvents('run-0001')
-    const later = await getEvents('run-0001', 7)
-    expect(all.map((e) => e.seq)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
-    expect(later.map((e) => e.type)).toEqual(['RECOMMENDATION_READY', 'RUN_COMPLETED'])
+  it('replays mock events gradually, 1-2 per poll, and restarts from after_seq 0', async () => {
+    const pages: number[][] = []
+    let after = 0
+    while (after < 9) {
+      const page = await getEvents('run-0001', after)
+      pages.push(page.map((e) => e.seq))
+      after = page.at(-1)?.seq ?? after
+    }
+    expect(pages).toEqual([[1], [2, 3], [4], [5, 6], [7], [8, 9]])
+    expect((await getEvents('run-0001', 9)).length).toBe(0)
+    expect((await getEvents('run-0001', 0)).map((e) => e.seq)).toEqual([1])
   })
 
   it('answers unknown ids with NOT_FOUND like the API', async () => {

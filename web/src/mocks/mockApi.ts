@@ -6,7 +6,7 @@
  * by `make contracts`): one completed T-07 run with four scenarios — no action €3,300,
  * greedy €1,660, an infeasible LLM plan (SH-21 needs a reefer, T-05 is DRY) and the compound
  * plan €65 as the recommendation. Every result carries origin "FIXTURE": hand-calculated
- * playbook values, not engine output.
+ * playbook values, not engine output. Events are replayed gradually (see replayPage).
  */
 import health from './fixtures/health.json'
 import runAccepted from './fixtures/run_accepted.json'
@@ -31,6 +31,22 @@ const scenarioDetails: Record<string, ScenarioDetail> = { [compound.summary.scen
 
 export class MockNotFound extends Error {}
 
+/**
+ * Replay: the fixture run is revealed 1-2 events per poll (alternating), so the timeline builds
+ * step by step like a real run. A request from the start (afterSeq 0) restarts the replay.
+ */
+const replay = new Map<string, { revealedSeq: number; polls: number }>()
+
+function replayPage(runId: string, afterSeq: number): RunEvent[] {
+  const state = afterSeq === 0 ? { revealedSeq: 0, polls: 0 } : (replay.get(runId) ?? { revealedSeq: 0, polls: 0 })
+  const step = state.polls % 2 === 0 ? 1 : 2
+  const maxSeq = Math.max(...events.map((e) => e.seq))
+  state.revealedSeq = Math.min(maxSeq, Math.max(state.revealedSeq, afterSeq) + step)
+  state.polls += 1
+  replay.set(runId, state)
+  return events.filter((e) => e.seq > afterSeq && e.seq <= state.revealedSeq)
+}
+
 /** Copies so callers can never mutate the shared fixtures. */
 const copy = <T>(value: T): T => structuredClone(value)
 
@@ -44,7 +60,7 @@ export const mockApi = {
   },
   getEvents(runId: string, afterSeq: number): RunEvent[] {
     if (runId !== run.run_id) throw new MockNotFound(`Run ${runId} not found`)
-    return copy(events.filter((e) => e.seq > afterSeq))
+    return copy(replayPage(runId, afterSeq))
   },
   getScenario(runId: string, scenarioId: string): ScenarioDetail {
     const detail = scenarioDetails[scenarioId]

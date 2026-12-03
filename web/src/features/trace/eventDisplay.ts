@@ -75,12 +75,16 @@ const timeFormat = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
   second: '2-digit',
   hour12: false,
+  timeZone: 'UTC',
 })
 
-/** Wall-clock time of the run step (not simulation time). */
+/**
+ * Wall-clock time of the run step in UTC, the same for every viewer. This is when TRACE ran
+ * the step, not the simulated operating-day time of the incident (e.g. 08:20).
+ */
 export function formatEventTime(iso: string): string {
   const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? iso : timeFormat.format(date)
+  return Number.isNaN(date.getTime()) ? iso : `${timeFormat.format(date)} UTC`
 }
 
 const eur = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
