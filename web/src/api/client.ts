@@ -6,12 +6,13 @@
  * labelled fixtures, so screens run one code path for fixtures and the real API.
  *
  * Every call except health and session creation sends X-Trace-Session; a session is created
- * on first use. Run events are fetched by polling `after_seq` (fetch-SSE can come later);
- * merge pages with `mergeEvents` from ./events.
+ * on first use. Run events arrive by fetch-based SSE (`streamEvents`) or by polling `after_seq`
+ * (`getEvents`, the fallback that must always work); merge them with `mergeEvents` from ./events.
  */
 import type { mockApi as MockApi } from '@/mocks/mockApi'
 import { getSessionId, setSessionId } from '@/state/session'
 import { getDataMode } from './mode'
+import { SseParser } from './sse'
 import type {
   ApiError,
   CreateRunRequest,
@@ -150,4 +151,85 @@ export async function getScenario(runId: string, scenarioId: string): Promise<Sc
   return sessionRequest<ScenarioDetail>(
     `/runs/${encodeURIComponent(runId)}/scenarios/${encodeURIComponent(scenarioId)}`,
   )
+}
+
+// ---- Live run events (FE-02b) -------------------------------------------------------------
+
+/**
+ * Streaming cannot be used for this run: mock mode, the endpoint answers an error (e.g. 501
+ * while planned) or something other than `text/event-stream`. Callers fall back to polling,
+ * which reports real errors such as NOT_FOUND.
+ */
+export class StreamUnavailableError extends Error {
+  readonly code: string
+
+  constructor(code: string, message: string) {
+    super(message)
+    this.name = 'StreamUnavailableError'
+    this.code = code
+  }
+}
+
+export interface StreamEventsOptions {
+  /** Last seq already received; sent as `Last-Event-ID` so the server replays only later events. */
+  afterSeq?: number
+  signal?: AbortSignal
+  onEvent: (event: RunEvent) => void
+}
+
+function isRunEvent(value: unknown): value is RunEvent {
+  const v = value as Partial<RunEvent> | null
+  return typeof v === 'object' && v !== null && typeof v.seq === 'number' && typeof v.run_id === 'string'
+}
+
+/**
+ * Fetch-based SSE on `GET /runs/{id}/events` with `Accept: text/event-stream` (native
+ * EventSource cannot send X-Trace-Session). Calls `onEvent` for every RunEvent and resolves when
+ * the server ends the stream (after a terminal status). Rejects with StreamUnavailableError when
+ * streaming cannot start, with NETWORK_ERROR if the connection fails or drops.
+ */
+export async function streamEvents(runId: string, options: StreamEventsOptions): Promise<void> {
+  const { afterSeq = 0, signal, onEvent } = options
+  if (isMock()) throw new StreamUnavailableError('MOCK_MODE', 'Mock mode serves run events by polling')
+  const sessionId = await ensureSession()
+  const headers: Record<string, string> = { Accept: 'text/event-stream', 'X-Trace-Session': sessionId }
+  if (afterSeq > 0) headers['Last-Event-ID'] = String(afterSeq)
+
+  let res: Response
+  try {
+    res = await fetch(`/api/runs/${encodeURIComponent(runId)}/events`, { headers, signal })
+  } catch (e) {
+    if (signal?.aborted) throw e
+    throw new ApiRequestError(0, 'NETWORK_ERROR', 'Backend unreachable')
+  }
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as ApiError | null
+    throw new StreamUnavailableError(body?.error?.code ?? 'HTTP_ERROR', body?.error?.message ?? `HTTP ${res.status}`)
+  }
+  if (!res.headers.get('Content-Type')?.includes('text/event-stream') || !res.body) {
+    throw new StreamUnavailableError('NOT_EVENT_STREAM', 'The server did not answer with an event stream')
+  }
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+  const parser = new SseParser()
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) return
+      for (const message of parser.feed(value)) {
+        let data: unknown
+        try {
+          data = JSON.parse(message.data)
+        } catch {
+          continue // not a RunEvent frame
+        }
+        if (isRunEvent(data)) onEvent(data)
+      }
+    }
+  } catch (e) {
+    if (signal?.aborted) throw e
+    throw new ApiRequestError(0, 'NETWORK_ERROR', 'Event stream interrupted')
+  } finally {
+    reader.releaseLock()
+  }
 }

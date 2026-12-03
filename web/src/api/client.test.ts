@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSessionId } from '@/state/session'
-import { ApiRequestError, createRun, getEvents, getRun, getScenario } from './client'
+import { ApiRequestError, StreamUnavailableError, createRun, getEvents, getRun, getScenario, streamEvents } from './client'
+import type { RunEvent } from './types'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -76,6 +77,79 @@ describe('api mode', () => {
     setSessionId('s_test')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
     await expect(getRun('run-9')).rejects.toMatchObject({ code: 'NETWORK_ERROR', status: 0 })
+  })
+})
+
+const sseResponse = (chunks: string[], contentType = 'text/event-stream') => {
+  const encoder = new TextEncoder()
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const c of chunks) controller.enqueue(encoder.encode(c))
+      controller.close()
+    },
+  })
+  return new Response(body, { status: 200, headers: { 'Content-Type': contentType } })
+}
+const frame = (e: Partial<RunEvent> & { seq: number }) =>
+  `id: ${e.seq}
+event: ${e.type ?? 'RUN_STARTED'}
+data: ${JSON.stringify({ run_id: 'run-9', ...e })}
+
+`
+
+describe('streamEvents (fetch-based SSE)', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
+    setSessionId('s_test')
+  })
+
+  it('sends Accept, X-Trace-Session and Last-Event-ID, and delivers each RunEvent', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      sseResponse([`: heartbeat
+
+`, frame({ seq: 4 }).slice(0, 10), frame({ seq: 4 }).slice(10), frame({ seq: 5, type: 'RUN_COMPLETED' })]),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const seen: number[] = []
+    await streamEvents('run-9', { afterSeq: 3, onEvent: (e) => seen.push(e.seq) })
+
+    expect(seen).toEqual([4, 5])
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(url).toBe('/api/runs/run-9/events')
+    expect(init.headers).toEqual({ Accept: 'text/event-stream', 'X-Trace-Session': 's_test', 'Last-Event-ID': '3' })
+  })
+
+  it('omits Last-Event-ID on the first connection', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(sseResponse([]))
+    vi.stubGlobal('fetch', fetchMock)
+    await streamEvents('run-9', { onEvent: () => {} })
+    expect(fetchMock.mock.calls[0]![1].headers).not.toHaveProperty('Last-Event-ID')
+  })
+
+  it('is unavailable while the endpoint answers 501, or answers JSON instead of a stream', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(json({ error: { code: 'NOT_IMPLEMENTED', message: 'Planned', details: {} } }, 501)),
+    )
+    await expect(streamEvents('run-9', { onEvent: () => {} })).rejects.toMatchObject({
+      name: 'StreamUnavailableError',
+      code: 'NOT_IMPLEMENTED',
+    })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json([])))
+    await expect(streamEvents('run-9', { onEvent: () => {} })).rejects.toBeInstanceOf(StreamUnavailableError)
+  })
+
+  it('reports a refused connection as NETWORK_ERROR', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
+    await expect(streamEvents('run-9', { onEvent: () => {} })).rejects.toMatchObject({ code: 'NETWORK_ERROR' })
+  })
+
+  it('is unavailable in mock mode without touching the network', async () => {
+    vi.stubEnv('VITE_TRACE_DATA_MODE', 'mock')
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(streamEvents('run-0001', { onEvent: () => {} })).rejects.toMatchObject({ code: 'MOCK_MODE' })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 

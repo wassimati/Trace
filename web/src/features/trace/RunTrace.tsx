@@ -22,7 +22,7 @@ import {
   stepStatus,
   type StepStatus,
 } from './eventDisplay'
-import { DEFAULT_RETRY_DELAYS_MS, useRunTrace } from './useRunTrace'
+import { DEFAULT_RETRY_DELAYS_MS, useRunTrace, type TraceTransport } from './useRunTrace'
 
 const STATUS_STYLE: Record<StepStatus | 'running', { icon: LucideIcon; label: string; tone: string }> = {
   done: { icon: CircleCheck, label: 'Done', tone: 'text-primary' },
@@ -38,11 +38,13 @@ interface RunTraceProps {
   onCompare?: () => void
   pollMs?: number
   retryDelaysMs?: readonly number[]
+  /** Try the live stream first (default true); polling is the fallback. */
+  streaming?: boolean
 }
 
 /** Agent execution trace: actual RunEvents only, polled until the run ends. Mount with key={runId}. */
-export function RunTrace({ runId, onCompare, pollMs, retryDelaysMs }: RunTraceProps) {
-  const trace = useRunTrace(runId, { pollMs, retryDelaysMs })
+export function RunTrace({ runId, onCompare, pollMs, retryDelaysMs, streaming }: RunTraceProps) {
+  const trace = useRunTrace(runId, { pollMs, retryDelaysMs, streaming })
   const maxRetries = (retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS).length
   const retrying = trace.retryAttempt > 0 ? `Connection problem, retrying (${trace.retryAttempt}/${maxRetries})…` : undefined
   const seq = lastSeq(trace.events)
@@ -73,18 +75,22 @@ export function RunTrace({ runId, onCompare, pollMs, retryDelaysMs }: RunTracePr
               event={event}
               scenario={scenarioForEvent(event, scenarios)}
               startAt={trace.events[0]?.at}
-              isLast={i === trace.events.length - 1 && trace.phase !== 'polling'}
+              isLast={i === trace.events.length - 1 && trace.phase !== 'running'}
             />
           ))}
-          {trace.phase === 'polling' && (
-            <RunningStep stage={last ? STAGE_LABEL[last.stage] : undefined} retrying={retrying} />
+          {trace.phase === 'running' && (
+            <RunningStep
+              stage={last ? STAGE_LABEL[last.stage] : undefined}
+              retrying={retrying}
+              transport={trace.transport}
+            />
           )}
         </ol>
       )}
 
-      {trace.events.length === 0 && trace.phase === 'polling' && (
+      {trace.events.length === 0 && trace.phase === 'running' && (
         <ol aria-label="Run trace">
-          <RunningStep retrying={retrying} />
+          <RunningStep retrying={retrying} transport={trace.transport} />
         </ol>
       )}
 
@@ -170,12 +176,18 @@ function RejectionCard({ event, scenario }: { event: RunEvent; scenario?: Scenar
   )
 }
 
-function RunningStep({ stage, retrying }: { stage?: string; retrying?: string }) {
+const TRANSPORT_LABEL: Record<TraceTransport, string> = {
+  stream: 'Live stream',
+  polling: 'Polling',
+}
+
+function RunningStep({ stage, retrying, transport }: { stage?: string; retrying?: string; transport: TraceTransport }) {
   return (
     <StepShell status="running" isLast>
-      <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+      <p className="text-sm text-muted-foreground" role="status" aria-live="polite" data-transport={transport}>
         Run in progress{stage ? ` · ${stage}` : ''}. {retrying ?? 'Waiting for the next event…'}
       </p>
+      <p className="text-xs text-muted-foreground">{TRANSPORT_LABEL[transport]}</p>
     </StepShell>
   )
 }

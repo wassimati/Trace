@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiRequestError, getEvents, getRun } from '@/api/client'
+import { ApiRequestError, StreamUnavailableError, getEvents, getRun, streamEvents } from '@/api/client'
 import type { RunEvent, RunView } from '@/api/types'
 import runEventsFixture from '@/mocks/fixtures/run_events.json'
 import runViewFixture from '@/mocks/fixtures/run_view_completed.json'
@@ -12,8 +12,10 @@ vi.mock('@/api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/client')>()),
   getEvents: vi.fn(),
   getRun: vi.fn(),
+  streamEvents: vi.fn(),
 }))
 const getEventsMock = vi.mocked(getEvents)
+const streamEventsMock = vi.mocked(streamEvents)
 const getRunMock = vi.mocked(getRun)
 
 const FIXTURE_EVENTS = runEventsFixture as RunEvent[]
@@ -40,6 +42,78 @@ beforeEach(() => {
   getEventsMock.mockReset()
   getRunMock.mockReset()
   getRunMock.mockResolvedValue(FIXTURE_RUN)
+  // Streaming unavailable (as while the endpoint answers 501): these tests cover polling.
+  streamEventsMock.mockReset()
+  streamEventsMock.mockRejectedValue(new StreamUnavailableError('NOT_IMPLEMENTED', 'Planned'))
+})
+
+type StreamImpl = Parameters<typeof streamEventsMock.mockImplementation>[0]
+/** A fake stream that delivers `events`, then closes, drops, or stays open. */
+const streamOf =
+  (events: RunEvent[], end: 'close' | 'drop' | 'open' = 'close'): StreamImpl =>
+  async (_runId, { onEvent }) => {
+    for (const e of events) onEvent(e)
+    if (end === 'drop') throw new ApiRequestError(0, 'NETWORK_ERROR', 'Event stream interrupted')
+    if (end === 'open') await new Promise(() => {})
+  }
+
+describe('RunTrace live stream (FE-02b)', () => {
+  it('streams events live and never polls', async () => {
+    streamEventsMock.mockImplementationOnce(streamOf(FIXTURE_EVENTS))
+    renderTrace()
+    expect(await screen.findByText('Run completed.')).toBeInTheDocument()
+    expect(steps()).toHaveLength(9)
+    expect(streamEventsMock).toHaveBeenCalledTimes(1)
+    expect(streamEventsMock.mock.calls[0]?.[1]).toMatchObject({ afterSeq: 0 })
+    expect(getEventsMock).not.toHaveBeenCalled()
+  })
+
+  it('says it is on the live stream while the run is in progress', async () => {
+    streamEventsMock.mockImplementationOnce(streamOf(bySeq(1, 2), 'open'))
+    const { unmount } = renderTrace()
+    expect(await screen.findByText('Live stream')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveAttribute('data-transport', 'stream')
+    unmount()
+  })
+
+  it('reconnects after a drop with the last seq (Last-Event-ID) and shows no event twice', async () => {
+    streamEventsMock
+      .mockImplementationOnce(streamOf(bySeq(1, 2, 3), 'drop'))
+      .mockImplementationOnce(streamOf(bySeq(3, 4, 5, 6, 7, 8, 9)))
+    renderTrace()
+    expect(await screen.findByText('Run completed.')).toBeInTheDocument()
+    expect(streamEventsMock.mock.calls.map(([, o]) => o.afterSeq)).toEqual([0, 3])
+    const texts = steps().map((li) => li.textContent)
+    expect(new Set(texts).size).toBe(9)
+    expect(getEventsMock).not.toHaveBeenCalled()
+  })
+
+  it('falls back to polling when the stream is unavailable', async () => {
+    getEventsMock.mockResolvedValueOnce(bySeq(1, 2)).mockResolvedValue([])
+    const { unmount } = renderTrace()
+    expect(await screen.findByText('Polling')).toBeInTheDocument()
+    expect(getEventsMock).toHaveBeenCalled()
+    unmount()
+  })
+
+  it('falls back to polling from the last seq when a reconnect cannot open', async () => {
+    streamEventsMock
+      .mockImplementationOnce(streamOf(bySeq(1, 2), 'drop'))
+      .mockRejectedValueOnce(new ApiRequestError(0, 'NETWORK_ERROR', 'Backend unreachable'))
+    getEventsMock.mockResolvedValue(bySeq(3, 4, 5, 6, 7, 8, 9))
+    renderTrace()
+    expect(await screen.findByText('Run completed.')).toBeInTheDocument()
+    expect(getEventsMock.mock.calls[0]?.[1]).toBe(2)
+    expect(steps()).toHaveLength(9)
+  })
+
+  it('falls back to polling when the stream ends before the run finished, without events', async () => {
+    streamEventsMock.mockImplementationOnce(streamOf([]))
+    getEventsMock.mockResolvedValue(FIXTURE_EVENTS)
+    renderTrace()
+    expect(await screen.findByText('Run completed.')).toBeInTheDocument()
+    expect(getEventsMock).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('RunTrace', () => {
