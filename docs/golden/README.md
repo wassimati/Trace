@@ -1,7 +1,15 @@
 # Golden oracle (QA-01)
 
 Owner: **Aya 2**. Consumer: Wassim's engine tests (`backend/tests/golden/`).
-Status: **not started** — `demo_expected.json` does not exist yet, so the golden test is skipped.
+Status: **draft written — awaiting team sign-off.** [`demo_expected.json`](demo_expected.json)
+(hand-computed) and [`demo_worked.md`](demo_worked.md) (arithmetic, assumptions OA-01…OA-10,
+sign-off table). `backend/tests/golden/` re-checks the oracle's own arithmetic now and compares
+the engine field by field as soon as `DeterministicEngine` stops raising `NotImplementedError`.
+
+Result of the independent recomputation: no action **€3,300**, greedy **€1,660** (under FX-12 /
+OA-01; €1,860 if turnaround also applies after a deadhead), compound **€65**, plus boundary
+cases (hold 10 → made exactly at cutoff, €65; hold 5 → missed, €3,065) and a negative case
+(dry truck for cold cargo → `REEFER_REQUIRED`).
 
 ## Independence rule
 

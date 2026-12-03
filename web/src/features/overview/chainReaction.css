@@ -1,0 +1,65 @@
+/*
+ * Chain-reaction illustration (Overview). One 9 s cycle: T-07 fails (amber), the delay travels
+ * along L-12 and L-30 to SH-21, then the recovery route lights up (sage) and SH-21 recovers.
+ * Colours come from design tokens. With reduced motion: no animation, final state shown.
+ */
+.cr-line,
+.cr-node {
+  animation-duration: 9s;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+.cr-line {
+  stroke: var(--trace-idle-line);
+}
+.cr-node {
+  fill: var(--trace-graphite);
+  stroke: var(--trace-idle-line);
+}
+
+.cr-disrupt.cr-line { animation-name: cr-line-amber; }
+.cr-disrupt.cr-node { animation-name: cr-node-amber; }
+.cr-recover.cr-line { animation-name: cr-line-sage; }
+.cr-recover.cr-node { animation-name: cr-node-sage; }
+.cr-late.cr-node { animation-name: cr-node-late; }
+
+@keyframes cr-line-amber {
+  0%, 8% { stroke: var(--trace-idle-line); }
+  14%, 92% { stroke: var(--trace-disruption-line); }
+  100% { stroke: var(--trace-idle-line); }
+}
+@keyframes cr-node-amber {
+  0%, 8% { stroke: var(--trace-idle-line); fill: var(--trace-graphite); }
+  14%, 92% { stroke: var(--trace-disruption-line); fill: var(--trace-disruption-line); }
+  100% { stroke: var(--trace-idle-line); fill: var(--trace-graphite); }
+}
+@keyframes cr-line-sage {
+  0%, 62% { stroke: var(--trace-idle-line); }
+  70%, 92% { stroke: var(--trace-recovery-line); }
+  100% { stroke: var(--trace-idle-line); }
+}
+@keyframes cr-node-sage {
+  0%, 62% { stroke: var(--trace-idle-line); fill: var(--trace-graphite); }
+  70%, 92% { stroke: var(--trace-recovery-line); fill: var(--trace-recovery-line); }
+  100% { stroke: var(--trace-idle-line); fill: var(--trace-graphite); }
+}
+/* SH-21: amber when the delay reaches it, sage once the recovery lands. */
+@keyframes cr-node-late {
+  0%, 30% { stroke: var(--trace-idle-line); fill: var(--trace-graphite); }
+  36%, 74% { stroke: var(--trace-disruption-line); fill: var(--trace-disruption-line); }
+  80%, 92% { stroke: var(--trace-recovery-line); fill: var(--trace-recovery-line); }
+  100% { stroke: var(--trace-idle-line); fill: var(--trace-graphite); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-line,
+  .cr-node {
+    animation: none !important;
+  }
+  .cr-disrupt.cr-line { stroke: var(--trace-disruption-line); }
+  .cr-disrupt.cr-node { stroke: var(--trace-disruption-line); fill: var(--trace-disruption-line); }
+  .cr-recover.cr-line { stroke: var(--trace-recovery-line); }
+  .cr-recover.cr-node,
+  .cr-late.cr-node { stroke: var(--trace-recovery-line); fill: var(--trace-recovery-line); }
+}

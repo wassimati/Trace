@@ -1,15 +1,22 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, type RouteObject } from 'react-router'
+import { IncidentIntake } from '@/features/incident/IncidentIntake'
+import { OverviewPage } from '@/features/overview/OverviewPage'
 import { AppShell } from './AppShell'
-import { FoundationPage } from './FoundationPage'
 import { NotFound } from './NotFound'
+import { WorkspacePage } from './WorkspacePage'
 
-/** Route table. Owner: Aya 1 (FE-01) adds overview, incident and workspace routes. */
-export const router = createBrowserRouter([
+/** Route table. */
+export const routes: RouteObject[] = [
   {
     element: <AppShell />,
     children: [
-      { index: true, element: <FoundationPage /> },
+      { index: true, element: <OverviewPage /> },
+      { path: 'incident', element: <IncidentIntake /> },
+      { path: 'workspace', element: <WorkspacePage /> },
+      { path: 'workspace/:runId', element: <WorkspacePage /> },
       { path: '*', element: <NotFound /> },
     ],
   },
-])
+]
+
+export const router = createBrowserRouter(routes)
