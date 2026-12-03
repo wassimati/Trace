@@ -99,6 +99,10 @@ cd web && npm run lint && npm run typecheck && npm test && npm run build
 * **Acceptance:** typed client for every contract route; `X-Trace-Session` handling; fetch-SSE or polling; event dedup; same code path works with fixtures and the real API; `ApiRequestError` surfaces `code`.
 * **Tests:** dedup, error envelope parsing, mock-mode switch.
 * **Fallback:** polling only.
+* **Status:** done with polling (`getEvents(runId, afterSeq)` + `mergeEvents`); SSE split into FE-02b.
+
+### FE-02b — Fetch-based SSE for run events (follow-up)
+* Fetch-based SSE for run events (`Accept: text/event-stream`, `Last-Event-ID` reconnect); polling stays as fallback.
 
 ### FE-03 — Overview & incident input (4 h)
 * **Depends on:** FE-01, FE-02; `World`, `CreateRunRequest`, `ClarificationRequest`.

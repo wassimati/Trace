@@ -1,0 +1,123 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setSessionId } from '@/state/session'
+import { ApiRequestError, createRun, getEvents, getRun, getScenario } from './client'
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+beforeEach(() => setSessionId(null))
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+})
+
+describe('api mode', () => {
+  beforeEach(() => vi.stubEnv('VITE_TRACE_DATA_MODE', 'api'))
+
+  it('creates a session once and sends X-Trace-Session with the run request', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ session_id: 's_test', world_id: 'demo-mini', world_version: 1 }))
+      .mockResolvedValueOnce(json({ run_id: 'run-9', status: 'RECEIVED' }, 202))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(createRun('T-07 broke down at 08:20')).resolves.toEqual({ run_id: 'run-9', status: 'RECEIVED' })
+
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/sessions', expect.objectContaining({ method: 'POST' }))
+    const [url, init] = fetchMock.mock.calls[1]!
+    expect(url).toBe('/api/runs')
+    expect(init.headers['X-Trace-Session']).toBe('s_test')
+    expect(JSON.parse(init.body)).toEqual({ incident_text: 'T-07 broke down at 08:20', mode: 'DETERMINISTIC' })
+  })
+
+  it('creates only one session when two calls fire at the same time on first load', async () => {
+    let releaseSession!: (r: Response) => void
+    const fetchMock = vi.fn((url: string) => {
+      if (url === '/api/sessions') return new Promise<Response>((resolve) => (releaseSession = resolve))
+      return Promise.resolve(json(url.includes('/events') ? [] : { run_id: 'run-9' }))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const both = Promise.all([getRun('run-9'), getEvents('run-9')])
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    releaseSession(json({ session_id: 's_once', world_id: 'demo-mini', world_version: 1 }))
+    await both
+
+    const sessionCalls = fetchMock.mock.calls.filter(([url]) => url === '/api/sessions')
+    expect(sessionCalls).toHaveLength(1)
+    const sent = fetchMock.mock.calls
+      .filter(([url]) => url !== '/api/sessions')
+      .map((call) => (call as unknown as [string, RequestInit])[1].headers as Record<string, string>)
+    expect(sent.map((h) => h['X-Trace-Session'])).toEqual(['s_once', 's_once'])
+  })
+
+  it('polls events with after_seq', async () => {
+    setSessionId('s_test')
+    const fetchMock = vi.fn().mockResolvedValue(json([]))
+    vi.stubGlobal('fetch', fetchMock)
+    await getEvents('run-9', 4)
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/runs/run-9/events?after_seq=4')
+  })
+
+  it('surfaces the error envelope code, message and details', async () => {
+    setSessionId('s_test')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        json({ error: { code: 'NOT_IMPLEMENTED', message: 'Planned', details: { ticket: 'SYS-05' } } }, 501),
+      ),
+    )
+    const err = await getRun('run-9').catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ApiRequestError)
+    expect(err).toMatchObject({ status: 501, code: 'NOT_IMPLEMENTED', message: 'Planned', details: { ticket: 'SYS-05' } })
+  })
+
+  it('reports a network failure as NETWORK_ERROR', async () => {
+    setSessionId('s_test')
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
+    await expect(getRun('run-9')).rejects.toMatchObject({ code: 'NETWORK_ERROR', status: 0 })
+  })
+})
+
+describe('mock mode', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_TRACE_DATA_MODE', 'mock')
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('mock mode must not call fetch')))
+  })
+
+  it('serves the completed T-07 run without touching the network', async () => {
+    const { run_id } = await createRun('T-07 failed its refrigeration check')
+    const run = await getRun(run_id)
+
+    expect(fetch).not.toHaveBeenCalled()
+    expect(run.status).toBe('COMPLETED')
+    const all = [run.baseline!, ...run.candidates!]
+    expect(all.map((s) => [s.source, s.feasible, s.metrics.objective_eur])).toEqual([
+      ['NO_ACTION', true, 3300],
+      ['SEARCH', true, 65],
+      ['GREEDY', true, 1660],
+      ['LLM', false, 40],
+    ])
+    expect(all.every((s) => s.origin === 'FIXTURE')).toBe(true)
+    expect(run.candidates!.find((s) => !s.feasible)?.rejection_reason).toMatch(/T-05 is DRY/)
+    expect(run.recommendation?.scenario_id).toBe('sc-03')
+  })
+
+  it('filters mock events by after_seq', async () => {
+    const all = await getEvents('run-0001')
+    const later = await getEvents('run-0001', 7)
+    expect(all.map((e) => e.seq)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    expect(later.map((e) => e.type)).toEqual(['RECOMMENDATION_READY', 'RUN_COMPLETED'])
+  })
+
+  it('answers unknown ids with NOT_FOUND like the API', async () => {
+    await expect(getRun('run-nope')).rejects.toMatchObject({ status: 404, code: 'NOT_FOUND' })
+    await expect(getScenario('run-0001', 'sc-99')).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
+  it('returns copies so callers cannot mutate the fixtures', async () => {
+    const first = await getRun('run-0001')
+    first.status = 'FAILED'
+    expect((await getRun('run-0001')).status).toBe('COMPLETED')
+  })
+})

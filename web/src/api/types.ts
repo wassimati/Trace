@@ -1,20 +1,47 @@
 /**
  * Friendly aliases over the generated OpenAPI types.
  * Source of truth: backend Pydantic models -> docs/contracts/openapi.json -> generated/openapi.ts
- * Regenerate with `make contracts`. Never hand-edit generated/.
+ * Regenerate with `make contracts`. Never hand-edit generated/, and never redefine these
+ * shapes by hand here: add an alias instead.
  */
 import type { components } from './generated/openapi'
 
 type S = components['schemas']
 
+// Service
 export type HealthResponse = S['HealthResponse']
 export type ApiError = S['ApiError']
 export type SessionCreated = S['SessionCreated']
+
+// Incident (playbook p.12: id, type, target_vehicle_id, at, repair_min, decision_time, source_text)
+export type Incident = S['VehicleBreakdownIncident']
+export type ClarificationRequest = S['ClarificationRequest']
+
+// Actions and plans (playbook p.27: typed union, stable id, ordered actions, source, rationale)
+export type Plan = S['RecoveryPlan']
+export type Action = Plan['actions'][number]
+export type ActionType = Action['type']
+export type PlanSource = S['PlanSource']
+
+// Scenario results (playbook p.27: scenario_id, source, feasible, violations, metrics, evidence_ids).
+// The plan's actions live on `Plan`; `ScenarioDetail` bundles summary + plan + result.
+export type ScenarioResult = S['SimulationResult']
+export type ScenarioMetrics = S['ScenarioMetrics']
+export type ConstraintViolation = S['ConstraintViolation']
+export type ScenarioSummary = S['ScenarioSummary']
+export type ScenarioDetail = S['ScenarioDetail']
+export type Recommendation = S['Recommendation']
+export type ResultOrigin = S['ResultOrigin']
+
+// Runs and events (playbook p.27: RunEvent seq, run_id, stage, type, summary, refs)
 export type CreateRunRequest = S['CreateRunRequest']
 export type RunAccepted = S['RunAccepted']
 export type RunView = S['RunView']
+export type RunStatus = S['RunStatus']
+export type RunMode = S['RunMode']
 export type RunEvent = S['RunEvent']
-export type ScenarioDetail = S['ScenarioDetail']
-export type ScenarioSummary = S['ScenarioSummary']
+export type RunEventType = S['RunEventType']
+
+// World
 export type WorldGraph = S['WorldGraph']
 export type World = S['World']

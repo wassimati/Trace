@@ -18,6 +18,24 @@ export default defineConfig([
     languageOptions: { ecmaVersion: 2023, globals: { ...globals.browser, ...globals.node } },
   },
   {
+    // Screens get mock data only through src/api/client.ts (FE-02).
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/api/client.ts', 'src/mocks/**', 'src/**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/mocks', '@/mocks/*', '**/mocks', '**/mocks/*'],
+              message: 'Import data through @/api/client; it serves mocks in mock mode.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // shadcn/ui primitives export variant helpers next to components by design.
     files: ['src/ui/primitives/**/*.tsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
