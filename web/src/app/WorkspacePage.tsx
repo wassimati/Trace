@@ -1,6 +1,7 @@
-import { FlaskConical, ListTree, Network, PanelRight } from 'lucide-react'
+import { FileCheck2, FlaskConical, ListTree, Network, PanelRight } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router'
+import { ProofCard } from '@/features/decision/ProofCard'
 import { ScenarioLab } from '@/features/scenarios/ScenarioLab'
 import { RunTrace } from '@/features/trace/RunTrace'
 import { Panel } from '@/ui/panel'
@@ -16,7 +17,7 @@ function showScenarioLab() {
 
 /**
  * Impact workspace layout (Team Playbook p.8): Trace left, Network centre, Inspector right,
- * Scenario Lab across the bottom. Trace FE-04 and Scenario Lab FE-05 (Aya 1); Network and
+ * Scenario Lab and proof card across the bottom. Trace FE-04 and Scenario Lab FE-05 (Aya 1); Network and
  * Inspector (Aya 2). The selected scenario is local to this page until the shared workspace
  * store (Aya 2, VIS-02) exists.
  */
@@ -59,22 +60,31 @@ export function WorkspacePage() {
         </Panel>
       </div>
 
-      <Panel id={LAB_ID} title="Scenario Lab" className="shrink-0 focus-visible:outline-none">
-        {runId ? (
-          <ScenarioLab
-            key={runId}
-            runId={runId}
-            selectedId={selectedId}
-            onSelect={(scenarioId) => setSelection({ runId, scenarioId })}
-          />
-        ) : (
-          <EmptyState
-            icon={FlaskConical}
-            title="No scenarios evaluated"
-            description="Recovery plans evaluated by the engine will be compared here."
-          />
-        )}
-      </Panel>
+      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(300px,380px)] items-start gap-3">
+        <Panel id={LAB_ID} title="Scenario Lab" className="focus-visible:outline-none">
+          {runId ? (
+            <ScenarioLab
+              key={runId}
+              runId={runId}
+              selectedId={selectedId}
+              onSelect={(scenarioId) => setSelection({ runId, scenarioId })}
+            />
+          ) : (
+            <EmptyState
+              icon={FlaskConical}
+              title="No scenarios evaluated"
+              description="Recovery plans evaluated by the engine will be compared here."
+            />
+          )}
+        </Panel>
+        <Panel title="Proof card">
+          {runId ? (
+            <ProofCard key={runId} runId={runId} selectedId={selectedId} />
+          ) : (
+            <EmptyState icon={FileCheck2} title="No proof card yet" description="The recommended plan and its evidence appear here." />
+          )}
+        </Panel>
+      </div>
     </div>
   )
 }

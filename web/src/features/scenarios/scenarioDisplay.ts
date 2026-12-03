@@ -1,6 +1,7 @@
-import { ApiRequestError } from '@/api/client'
+import { ApiRequestError, getScenario } from '@/api/client'
 import type { Action, Recommendation, RunView, ScenarioSummary } from '@/api/types'
 import { formatEur } from '@/features/trace/eventDisplay'
+import type { Status } from '@/ui/status-label'
 
 /** A plan action in plain words, e.g. "Transfer SH-21 from L-12 to L-14". */
 export function describeAction(action: Action): string {
@@ -27,7 +28,28 @@ export function orderScenarios(run: RunView | undefined): ScenarioSummary[] {
   return [...(run.baseline ? [run.baseline] : []), ...candidates]
 }
 
+/** The selected scenario, else the recommended one, else the first column. */
+export function resolveSelected(
+  scenarios: ScenarioSummary[],
+  selectedId: string | null,
+  recommendation: Recommendation | null | undefined,
+): ScenarioSummary | undefined {
+  return (
+    scenarios.find((s) => s.scenario_id === selectedId) ??
+    scenarios.find((s) => s.scenario_id === recommendation?.scenario_id) ??
+    scenarios[0]
+  )
+}
+
 export type VerdictKind = 'recommended' | 'baseline' | 'ranked-lower' | 'feasible' | 'infeasible'
+
+export const VERDICT_STATUS: Record<VerdictKind, Status> = {
+  recommended: 'recovered',
+  infeasible: 'disrupted',
+  baseline: 'neutral',
+  'ranked-lower': 'neutral',
+  feasible: 'neutral',
+}
 
 export interface Verdict {
   kind: VerdictKind
@@ -82,4 +104,14 @@ export function describeRunError(error: unknown): { title: string; message: stri
     default:
       return { title: 'Could not load scenarios', message: error.message, code }
   }
+}
+
+/** Query options for one scenario's details, shared by the Lab and the proof card (same cache). */
+export function scenarioDetailQuery(runId: string, scenarioId: string) {
+  return {
+    queryKey: ['scenario', runId, scenarioId],
+    queryFn: () => getScenario(runId, scenarioId),
+    retry: false,
+    staleTime: Infinity,
+  } as const
 }

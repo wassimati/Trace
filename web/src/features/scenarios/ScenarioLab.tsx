@@ -1,12 +1,12 @@
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { FlaskConical, MessageCircleQuestion, OctagonAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { ApiRequestError, getRun, getScenario } from '@/api/client'
+import { ApiRequestError, getRun } from '@/api/client'
 import type { Recommendation, ScenarioDetail, ScenarioMetrics, ScenarioSummary } from '@/api/types'
 import { SOURCE_LABEL, formatEur, splitReason } from '@/features/trace/eventDisplay'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
-import { StatusLabel, type Status } from '@/ui/status-label'
+import { StatusLabel } from '@/ui/status-label'
 import { cn } from '@/ui/utils'
 import {
   costVsNoAction,
@@ -15,18 +15,12 @@ import {
   isUnavailable,
   orderScenarios,
   rankedCount,
+  resolveSelected,
+  scenarioDetailQuery,
   verdict,
+  VERDICT_STATUS,
   type Verdict,
-  type VerdictKind,
 } from './scenarioDisplay'
-
-const VERDICT_STATUS: Record<VerdictKind, Status> = {
-  recommended: 'recovered',
-  infeasible: 'disrupted',
-  baseline: 'neutral',
-  'ranked-lower': 'neutral',
-  feasible: 'neutral',
-}
 
 const METRIC_ROWS: { key: keyof ScenarioMetrics; label: string; eur?: boolean }[] = [
   { key: 'action_cost_eur', label: 'Action cost', eur: true },
@@ -56,10 +50,7 @@ export function ScenarioLab({ runId, selectedId, onSelect }: ScenarioLabProps) {
   const scenarios = orderScenarios(run.data)
   const details = useQueries({
     queries: scenarios.map((s) => ({
-      queryKey: ['scenario', runId, s.scenario_id],
-      queryFn: () => getScenario(runId, s.scenario_id),
-      retry: false,
-      staleTime: Infinity,
+      ...scenarioDetailQuery(runId, s.scenario_id),
     })),
   })
 
@@ -98,10 +89,7 @@ export function ScenarioLab({ runId, selectedId, onSelect }: ScenarioLabProps) {
 
   const recommendation = view.recommendation
   const ranked = rankedCount(scenarios)
-  const selected =
-    scenarios.find((s) => s.scenario_id === selectedId)?.scenario_id ??
-    recommendation?.scenario_id ??
-    scenarios[0]?.scenario_id
+  const selected = resolveSelected(scenarios, selectedId, recommendation)?.scenario_id
 
   return (
     <div className="space-y-3 p-3">
