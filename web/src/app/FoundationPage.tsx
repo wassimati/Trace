@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react'
 import { getHealth } from '@/api/client'
 import { dataMode } from '@/api/mode'
+import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
 const WORKSTREAMS = [
   { area: 'Overview, incident, trace, scenarios, decision', owner: 'Aya 1', tickets: 'FE-01…FE-06' },
@@ -15,6 +16,7 @@ const WORKSTREAMS = [
  * It deliberately shows no simulation results.
  */
 export function FoundationPage() {
+  useDocumentTitle('Overview')
   const health = useQuery({ queryKey: ['health'], queryFn: getHealth, retry: false })
 
   return (

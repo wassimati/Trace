@@ -1,0 +1,52 @@
+/**
+ * Accessibility guard (FE-06): text/background token pairs used by the UI meet WCAG 2.1 AA
+ * (4.5:1 for normal text). Reads the real tokens.css, so a token change that breaks contrast fails.
+ */
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+// Read from disk: Vitest runs with `css: false`, so a `?raw` CSS import would be empty.
+const tokensCss = readFileSync(`${process.cwd()}/src/styles/tokens.css`, 'utf8')
+
+const token = (name: string): string => {
+  const match = new RegExp(String.raw`--trace-${name}:\s*(#[0-9a-fA-F]{6})`).exec(tokensCss)
+  if (!match?.[1]) throw new Error(`token --trace-${name} not found`)
+  return match[1]
+}
+
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const luminance = (hex: string) => {
+  const [r, g, b] = channels(hex).map((c) => {
+    const s = c / 255
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  }) as [number, number, number]
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+const WHITE = '#ffffff'
+const PAIRS: [string, string, string][] = [
+  ['body text on background', token('text'), token('background')],
+  ['muted text on background', token('text-muted'), token('background')],
+  ['muted text on surface', token('text-muted'), token('surface')],
+  ['muted text on primary soft (selected column, nav)', token('text-muted'), token('primary-soft')],
+  ['muted text on success soft (recommendation box)', token('text-muted'), token('success-soft')],
+  ['muted text on warning soft (clarification)', token('text-muted'), token('warning-soft')],
+  ['button text on primary', WHITE, token('primary')],
+  ['primary on primary soft (active nav)', token('primary'), token('primary-soft')],
+  ['disrupted label', token('danger'), token('danger-soft')],
+  ['at-risk label and MOCK banner', token('warning'), token('warning-soft')],
+  ['recovered label', token('success'), token('success-soft')],
+  ['info on background', token('info'), token('background')],
+  ['neutral on background', token('neutral'), token('background')],
+]
+
+describe('colour contrast (WCAG AA)', () => {
+  it.each(PAIRS)('%s ≥ 4.5:1', (_label, fg, bg) => {
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5)
+  })
+})

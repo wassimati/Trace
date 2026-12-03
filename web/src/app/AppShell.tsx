@@ -11,6 +11,12 @@ const NAV = [
 export function AppShell() {
   return (
     <div className="flex h-screen flex-col">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-card px-3 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:ring-2 focus:ring-ring"
+      >
+        Skip to main content
+      </a>
       <header className="shrink-0 border-b bg-card">
         <div className="flex h-12 items-center gap-8 px-4">
           <span className="text-sm font-semibold tracking-[0.2em]">TRACE</span>
@@ -23,7 +29,7 @@ export function AppShell() {
                     end={item.end}
                     className={({ isActive }) =>
                       cn(
-                        'rounded-md px-3 py-1.5 text-sm transition-colors',
+                        'rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                         isActive
                           ? 'bg-primary-soft font-medium text-primary'
                           : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -44,7 +50,7 @@ export function AppShell() {
           MOCK MODE — showing labelled fixtures, not engine results.
         </div>
       )}
-      <main className="min-h-0 flex-1 overflow-auto">
+      <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-auto focus:outline-none">
         <Outlet />
       </main>
     </div>

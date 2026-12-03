@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, type RouteObject } from 'react-router'
 import { IncidentIntake } from '@/features/incident/IncidentIntake'
 import { AppShell } from './AppShell'
 import { FoundationPage } from './FoundationPage'
@@ -6,7 +6,7 @@ import { NotFound } from './NotFound'
 import { WorkspacePage } from './WorkspacePage'
 
 /** Route table. `/` is the foundation page until the Overview (FE-03) replaces it. */
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     element: <AppShell />,
     children: [
@@ -17,4 +17,6 @@ export const router = createBrowserRouter([
       { path: '*', element: <NotFound /> },
     ],
   },
-])
+]
+
+export const router = createBrowserRouter(routes)

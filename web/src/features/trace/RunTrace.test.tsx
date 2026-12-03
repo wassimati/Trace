@@ -286,6 +286,22 @@ describe('RunTrace', () => {
     expect(getEventsMock).toHaveBeenCalledTimes(1)
   })
 
+  it('does not restart when re-rendered with equal retry delays in a new array', async () => {
+    getEventsMock.mockResolvedValueOnce(bySeq(1, 2)).mockResolvedValue([])
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const ui = (delays: number[]) => (
+      <QueryClientProvider client={qc}>
+        <RunTrace runId="run-0001" pollMs={POLL_MS} retryDelaysMs={delays} />
+      </QueryClientProvider>
+    )
+    const { rerender, unmount } = render(ui([5, 5, 5]))
+    await screen.findByText(/run in progress · intake/i)
+    rerender(ui([5, 5, 5]))
+    await sleep(POLL_MS * 3)
+    expect(getEventsMock.mock.calls.filter(([, after]) => after === 0)).toHaveLength(1)
+    unmount()
+  })
+
   it('stops polling on unmount', async () => {
     getEventsMock.mockResolvedValue([])
     const { unmount } = renderTrace()

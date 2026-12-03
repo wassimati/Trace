@@ -38,4 +38,14 @@ describe('AppShell', () => {
     }
     expect(screen.getByRole('link', { name: 'Workspace' })).toHaveAttribute('aria-current', 'page')
   })
+
+  it('offers a skip link to the main content as the first focusable element', async () => {
+    renderAt('/')
+    await userEvent.tab()
+    const skip = screen.getByRole('link', { name: 'Skip to main content' })
+    expect(skip).toHaveFocus()
+    expect(skip).toHaveAttribute('href', '#main')
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main')
+  })
 })
+

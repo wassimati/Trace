@@ -130,6 +130,7 @@ cd web && npm run lint && npm run typecheck && npm test && npm run build
 ### FE-06 — Frontend QA & product documentation (2 h)
 * **Acceptance:** interaction tests, error states, accessibility pass (labels, focus, contrast), production build, no mock data in production, README product section, demo prep with the team.
 * **Tests:** `make check`.
+* **Status:** interaction tests (`web/src/app/flow.test.tsx`), contrast guard, skip link, page titles, production build forced to API mode (no mock chunk in `dist/`), README product section, [demo checklist](../demo-checklist.md). `make check` not run locally (frontend checks only).
 
 ## Required tests before each PR
 `cd web && npm run lint && npm run typecheck && npm test && npm run build` (or `make check`).

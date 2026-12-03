@@ -7,6 +7,7 @@ import { ScenarioLab } from '@/features/scenarios/ScenarioLab'
 import { RunTrace } from '@/features/trace/RunTrace'
 import { Panel } from '@/ui/panel'
 import { EmptyState } from '@/ui/states'
+import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
 const LAB_ID = 'scenario-lab'
 
@@ -26,9 +27,11 @@ export function WorkspacePage() {
   const { runId } = useParams()
   const [selection, setSelection] = useState<{ runId: string; scenarioId: string } | null>(null)
   const selectedId = runId && selection?.runId === runId ? selection.scenarioId : null
+  useDocumentTitle(runId ? `Run ${runId}` : 'Workspace')
 
   return (
     <div className="flex min-h-full flex-col gap-3 p-3">
+      <h1 className="sr-only">{runId ? `Workspace for run ${runId}` : 'Workspace'}</h1>
       {runId && (
         <div className="flex h-9 shrink-0 items-center gap-2 rounded-md border bg-card px-3 text-sm">
           <span className="text-muted-foreground">Run</span>

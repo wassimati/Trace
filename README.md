@@ -7,7 +7,8 @@ Zyrelyx Global AI Hackathon 2026.
 
 > **Status: shared foundation — development in progress.**
 > The repository skeleton, shared contracts, seed fixture, CI and Docker image exist and run.
-> The simulation engine, AI agents and product UI are **not implemented yet**. Only
+> The simulation engine and AI agents are **not implemented yet**; the product UI runs only in
+> development mock mode against labelled fixtures. Only
 > `GET /api/health` works; every other endpoint answers `501 NOT_IMPLEMENTED`. No benchmark,
 > demo or deployment exists yet, so none is linked here.
 
@@ -46,6 +47,29 @@ TRACE is a decision-support sandbox for a regional cross-dock carrier. It:
    along binding constraints, with the causal path for every affected shipment.
 2. **Evidence-backed counterfactual recovery** — compare no action, greedy, search and AI plans;
    every metric comes from the engine and links to evidence events.
+
+## Product walkthrough
+
+One path from a disruption to a decision, in four screens:
+
+1. **New incident** — describe the disruption in plain English (or load the demo incident) and
+   choose Deterministic or Hybrid planning.
+2. **Clarification** — if the text is ambiguous ("the reefer at North"), TRACE asks which of the
+   real candidate vehicles is meant; the answer starts a new run.
+3. **Workspace · Trace** — the run's actual steps as they happen (live stream, polling as
+   fallback): impact computed, plans proposed, each plan validated by the engine. A plan the
+   engine rejects stays visible with its exact reason, e.g. an LLM plan that puts cold cargo
+   on a dry truck.
+4. **Scenario Lab and proof card** — no action, greedy, search and AI plans side by side:
+   cost, cost vs no action, on-time and breach counts, actions in plain words. Infeasible plans
+   show their reason and no cost. The proof card for the selected plan lists ordered actions,
+   evidence ids and assumptions, and calls the winner the best of the plans compared, never
+   "optimal".
+
+Every number on screen comes from the API and carries its origin (`ENGINE`, `FAKE_ENGINE`,
+`FIXTURE`). The frontend currently runs against labelled fixtures in development mock mode while
+the API is built; a production build cannot use mock data. Rehearsal clicks:
+[docs/demo-checklist.md](docs/demo-checklist.md).
 
 ## Architecture
 
@@ -197,7 +221,9 @@ tests and CI run fully without an API key.
 
 ## Current limitations
 
-- Engine, agents, persistence and product UI are not implemented (foundation phase).
+- Engine, agents and persistence are not implemented (foundation phase). The product UI
+  (incident, clarification, trace, Scenario Lab, proof card) runs only in development mock mode
+  against labelled fixtures until the API exists.
 - Shared contracts and the seed fixture are drafts awaiting team review; several fixture
   details are documented assumptions (FX-01…FX-12 in [docs/decisions.md](docs/decisions.md)).
 - Contract examples and UI mocks are illustrative (`origin: "FIXTURE"`), not measured results.

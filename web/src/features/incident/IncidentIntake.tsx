@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { LoaderCircle, Wand2 } from 'lucide-react'
 import { useId, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router'
+import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { createRun } from '@/api/client'
 import type { RunMode } from '@/api/types'
 import { Button } from '@/ui/primitives/button'
@@ -27,6 +28,7 @@ const MODES: { value: RunMode; label: string; description: string }[] = [
 ]
 
 export function IncidentIntake() {
+  useDocumentTitle('New incident')
   const navigate = useNavigate()
   const [text, setText] = useState('')
   const [mode, setMode] = useState<RunMode>('DETERMINISTIC')

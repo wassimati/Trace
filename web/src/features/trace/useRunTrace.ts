@@ -67,6 +67,8 @@ export function useRunTrace(runId: string, options: RunTraceOptions = {}): RunTr
   const [retryAttempt, setRetryAttempt] = useState(0)
   const [attempt, setAttempt] = useState(0)
   const eventsRef = useRef<RunEvent[]>([])
+  // Compare delays by value, so a caller passing a new array each render does not restart the run.
+  const delaysKey = retryDelaysMs.join(',')
 
   useEffect(() => {
     let cancelled = false
@@ -74,6 +76,7 @@ export function useRunTrace(runId: string, options: RunTraceOptions = {}): RunTr
     let timer: ReturnType<typeof setTimeout> | undefined
     let failures = 0
     const controller = new AbortController()
+    const delays = delaysKey ? delaysKey.split(',').map(Number) : []
 
     /** Merges new events; returns true once the run has finished. */
     function accept(page: RunEvent[]): boolean {
@@ -111,7 +114,7 @@ export function useRunTrace(runId: string, options: RunTraceOptions = {}): RunTr
         throw new Error('Stream ended before the run finished')
       } catch (e) {
         if (cancelled || finished) return
-        const delay = retryDelaysMs[failures]
+        const delay = delays[failures]
         if (received && !(e instanceof StreamUnavailableError) && delay !== undefined) {
           failures += 1
           setRetryAttempt(failures)
@@ -135,7 +138,7 @@ export function useRunTrace(runId: string, options: RunTraceOptions = {}): RunTr
         timer = setTimeout(() => void poll(), pollMs)
       } catch (e) {
         if (cancelled) return
-        const delay = retryDelaysMs[failures]
+        const delay = delays[failures]
         if (delay !== undefined && isRetryable(e)) {
           failures += 1
           setRetryAttempt(failures)
@@ -155,7 +158,7 @@ export function useRunTrace(runId: string, options: RunTraceOptions = {}): RunTr
       controller.abort()
       clearTimeout(timer)
     }
-  }, [runId, pollMs, retryDelaysMs, streaming, attempt])
+  }, [runId, pollMs, delaysKey, streaming, attempt])
 
   const retry = useCallback(() => {
     setError(null)

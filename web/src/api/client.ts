@@ -46,6 +46,8 @@ const isMock = () => getDataMode() === 'mock'
  * loaded lazily, so fixtures are split out of the main bundle and never fetched in api mode.
  */
 async function fromMock<T>(handler: (api: typeof MockApi) => T): Promise<T> {
+  // Constant-folded in production builds, so the mock module and fixtures are never bundled.
+  if (import.meta.env.PROD) throw new Error('Mock mode is not available in a production build')
   const { mockApi, MockNotFound } = await import('@/mocks/mockApi')
   try {
     return handler(mockApi)
