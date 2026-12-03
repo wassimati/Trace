@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router'
+import { IncidentIntake } from '@/features/incident/IncidentIntake'
 import { AppShell } from './AppShell'
 import { FoundationPage } from './FoundationPage'
 import { NotFound } from './NotFound'
@@ -10,7 +11,9 @@ export const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <FoundationPage /> },
+      { path: 'incident', element: <IncidentIntake /> },
       { path: 'workspace', element: <WorkspacePage /> },
+      { path: 'workspace/:runId', element: <WorkspacePage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

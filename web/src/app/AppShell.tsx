@@ -4,6 +4,7 @@ import { cn } from '@/ui/utils'
 
 const NAV = [
   { to: '/', label: 'Overview', end: true },
+  { to: '/incident', label: 'New incident', end: false },
   { to: '/workspace', label: 'Workspace', end: false },
 ]
 
