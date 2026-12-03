@@ -1,0 +1,209 @@
+{
+  "oracle": {
+    "id": "golden-demo-mini-v1",
+    "ticket": "QA-01",
+    "owner": "Aya 2",
+    "method": "Computed by hand from the fixture inputs and docs/engine-spec.md rules. Never produced by running the engine under test. Arithmetic shown in docs/golden/demo_worked.md.",
+    "status": "DRAFT: awaiting team sign-off of FX-01..FX-12 and the oracle assumptions OA-01..OA-10 below",
+    "world_file": "backend/app/data/worlds/demo_mini.json",
+    "world_id": "demo-mini",
+    "world_version": 1,
+    "incident_file": "backend/app/data/scenarios/incident_t07_breakdown.json",
+    "time_unit": "integer minutes from 00:00 of the operating day",
+    "money_unit": "EUR, synthetic cost model from world.cost_model"
+  },
+  "strict_fields": {
+    "legs": ["vehicle_id", "driver_id", "load_start", "dep", "arrival", "unload_end", "delay_min", "status"],
+    "deadheads": ["vehicle_id", "driver_id", "dep", "arrival"],
+    "shipments": ["status", "delivered_at", "late_min", "penalty_eur"],
+    "metrics": ["objective_eur", "action_cost_eur", "penalty_eur", "on_time", "late", "unfulfilled", "critical_breaches", "hard_violations"],
+    "infeasible": ["feasible", "violation_codes"],
+    "informational_only": ["binding_constraint", "transfers", "cost_breakdown"]
+  },
+  "assumptions": [
+    { "id": "OA-01", "ref": "FX-12", "text": "No vehicle turnaround after a DEADHEAD arrival; turnaround (10 min) applies after a SERVICE leg's unload end only.", "sensitivity": "If turnaround also applied after the deadhead, greedy L-25 would depart 13:20 (800), SH-50 would be 60 min late (EUR 1,700) and the greedy objective would be EUR 1,860 instead of EUR 1,660." },
+    { "id": "OA-02", "ref": "engine-spec transfer timing", "text": "A transfer is made iff ready_at (inbound unload end + 20) <= outbound load_start. Ready exactly at the cutoff counts as made." },
+    { "id": "OA-03", "ref": "FX-07", "text": "Delivery time = unload end of the shipment's final leg; on time iff delivered_at <= deadline." },
+    { "id": "OA-04", "ref": "cost model", "text": "Late penalty = base + per_min x late_min. Unfulfilled = fixed unfulfilled cost. Action costs are charged once per action (REASSIGN EUR 40, TRANSFER EUR 25, HOLD EUR 0), plus deadhead km x 1.20. Deadhead cost counts in action_cost_eur." },
+    { "id": "OA-05", "ref": "FX-09, FX-10", "text": "A deadhead is inserted only when a reassigned vehicle is needed for a later leg elsewhere. It is driven by the reassigned leg's driver, has no load/unload time, starts at max(vehicle unload end + turnaround, driver end + gap) and costs km x deadhead_per_km_eur (1.20; equals vehicle cost_per_km here, so FX-09 does not change the value)." },
+    { "id": "OA-06", "ref": "engine-spec", "text": "A vehicle with no further legs is not repositioned (T-05 stays at HUB-S in the compound plan; repaired T-07 stays idle at HUB-N)." },
+    { "id": "OA-07", "ref": "engine-spec", "text": "Leg delay_min = actual departure - planned departure. status = DELAYED iff delay_min > 0 (a deliberate HOLD counts as DELAYED), ON_TIME otherwise." },
+    { "id": "OA-08", "ref": "engine-spec", "text": "A missed connection does not delay or cancel the outbound leg: L-30 still runs at its scheduled time without SH-21 (TRANSFER is eligibility, not a forced wait)." },
+    { "id": "OA-09", "ref": "metrics", "text": "critical_breaches = number of CRITICAL shipments that are DELIVERED_LATE or UNFULFILLED." },
+    { "id": "OA-10", "ref": "playbook p.5-7", "text": "A broken vehicle's leg is delayed to the repair end (not cancelled) when no action is taken; reassigned legs keep their id and planned times." }
+  ],
+  "scenarios": [
+    {
+      "key": "no_action",
+      "plan_file": "backend/app/data/scenarios/plan_no_action.json",
+      "plan": { "id": "P-NOACTION", "source": "NO_ACTION", "actions": [{ "type": "NO_ACTION" }], "rationale": "Apply the incident only." },
+      "playbook_expectation_eur": 3300,
+      "feasible": true,
+      "violation_codes": [],
+      "legs": [
+        { "leg_id": "L-12", "vehicle_id": "T-07", "driver_id": "D-03", "load_start": 590, "dep": 600, "arrival": 720, "unload_end": 740, "delay_min": 90, "status": "DELAYED", "binding_constraint": "INCIDENT_REPAIR" },
+        { "leg_id": "L-14", "vehicle_id": "T-03", "driver_id": "D-04", "load_start": 520, "dep": 530, "arrival": 650, "unload_end": 670, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null },
+        { "leg_id": "L-25", "vehicle_id": "T-02", "driver_id": "D-02", "load_start": 710, "dep": 720, "arrival": 810, "unload_end": 820, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null },
+        { "leg_id": "L-30", "vehicle_id": "T-09", "driver_id": "D-05", "load_start": 680, "dep": 690, "arrival": 770, "unload_end": 780, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null }
+      ],
+      "deadheads": [],
+      "transfers": [
+        { "shipment_id": "SH-21", "from_leg": "L-12", "to_leg": "L-30", "inbound_unload_end": 740, "ready_at": 760, "outbound_load_start": 680, "made": false, "slack_min": -80 }
+      ],
+      "shipments": [
+        { "shipment_id": "SH-21", "priority": "CRITICAL", "status": "UNFULFILLED", "deadline": 810, "delivered_at": null, "late_min": 0, "penalty_eur": 3000, "missed_connection_leg_id": "L-30" },
+        { "shipment_id": "SH-22", "priority": "STANDARD", "status": "DELIVERED_LATE", "deadline": 690, "delivered_at": 740, "late_min": 50, "penalty_eur": 150, "missed_connection_leg_id": null },
+        { "shipment_id": "SH-23", "priority": "STANDARD", "status": "DELIVERED_LATE", "deadline": 690, "delivered_at": 740, "late_min": 50, "penalty_eur": 150, "missed_connection_leg_id": null },
+        { "shipment_id": "SH-50", "priority": "CRITICAL", "status": "DELIVERED_ON_TIME", "deadline": 840, "delivered_at": 820, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null }
+      ],
+      "cost_breakdown": [
+        { "item": "SH-21 critical unfulfilled", "eur": 3000 },
+        { "item": "SH-22 standard late 50 min (50 + 2x50)", "eur": 150 },
+        { "item": "SH-23 standard late 50 min (50 + 2x50)", "eur": 150 }
+      ],
+      "metrics": { "objective_eur": 3300, "action_cost_eur": 0, "penalty_eur": 3300, "on_time": 1, "late": 2, "unfulfilled": 1, "critical_breaches": 1, "hard_violations": 0 }
+    },
+    {
+      "key": "greedy",
+      "plan_file": "backend/app/data/scenarios/plan_greedy.json",
+      "plan": { "id": "P-GREEDY", "source": "GREEDY", "actions": [{ "type": "REASSIGN_LEGS", "leg_ids": ["L-12"], "vehicle_id": "T-02", "driver_id": "D-03" }], "rationale": "Nearest idle reefer at North replaces T-07 on L-12 (playbook p.7 greedy dispatcher)." },
+      "playbook_expectation_eur": 1660,
+      "feasible": true,
+      "violation_codes": [],
+      "legs": [
+        { "leg_id": "L-12", "vehicle_id": "T-02", "driver_id": "D-03", "load_start": 500, "dep": 510, "arrival": 630, "unload_end": 650, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null },
+        { "leg_id": "L-14", "vehicle_id": "T-03", "driver_id": "D-04", "load_start": 520, "dep": 530, "arrival": 650, "unload_end": 670, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null },
+        { "leg_id": "L-25", "vehicle_id": "T-02", "driver_id": "D-02", "load_start": 780, "dep": 790, "arrival": 880, "unload_end": 890, "delay_min": 70, "status": "DELAYED", "binding_constraint": "VEHICLE_SEQUENCE" },
+        { "leg_id": "L-30", "vehicle_id": "T-09", "driver_id": "D-05", "load_start": 680, "dep": 690, "arrival": 770, "unload_end": 780, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null }
+      ],
+      "deadheads": [
+        { "vehicle_id": "T-02", "driver_id": "D-03", "origin": "HUB-S", "destination": "HUB-N", "dep": 660, "arrival": 780, "travel_min": 120, "distance_km": 100, "cost_eur": 120 }
+      ],
+      "transfers": [
+        { "shipment_id": "SH-21", "from_leg": "L-12", "to_leg": "L-30", "inbound_unload_end": 650, "ready_at": 670, "outbound_load_start": 680, "made": true, "slack_min": 10 }
+      ],
+      "shipments": [
+        { "shipment_id": "SH-21", "priority": "CRITICAL", "status": "DELIVERED_ON_TIME", "deadline": 810, "delivered_at": 780, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null },
+        { "shipment_id": "SH-22", "priority": "STANDARD", "status": "DELIVERED_ON_TIME", "deadline": 690, "delivered_at": 650, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null },
+        { "shipment_id": "SH-23", "priority": "STANDARD", "status": "DELIVERED_ON_TIME", "deadline": 690, "delivered_at": 650, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null },
+        { "shipment_id": "SH-50", "priority": "CRITICAL", "status": "DELIVERED_LATE", "deadline": 840, "delivered_at": 890, "late_min": 50, "penalty_eur": 1500, "missed_connection_leg_id": null }
+      ],
+      "cost_breakdown": [
+        { "item": "REASSIGN_LEGS L-12 -> T-02/D-03", "eur": 40 },
+        { "item": "Deadhead T-02 HUB-S -> HUB-N 100 km x 1.20", "eur": 120 },
+        { "item": "SH-50 critical late 50 min (500 + 20x50)", "eur": 1500 }
+      ],
+      "metrics": { "objective_eur": 1660, "action_cost_eur": 160, "penalty_eur": 1500, "on_time": 3, "late": 1, "unfulfilled": 0, "critical_breaches": 1, "hard_violations": 0 }
+    },
+    {
+      "key": "compound",
+      "plan_file": "backend/app/data/scenarios/plan_compound.json",
+      "plan": { "id": "P-COMPOUND", "source": "SEARCH", "actions": [
+        { "type": "TRANSFER_SHIPMENT", "shipment_id": "SH-21", "from_leg": "L-12", "to_leg": "L-14" },
+        { "type": "HOLD_DEPARTURE", "leg_id": "L-30", "minutes": 15 },
+        { "type": "REASSIGN_LEGS", "leg_ids": ["L-12"], "vehicle_id": "T-05", "driver_id": "D-03" }
+      ], "rationale": "Move cold SH-21 to reefer L-14, hold L-30 15 min, run dry L-12 cargo on T-05 (playbook p.7)." },
+      "playbook_expectation_eur": 65,
+      "feasible": true,
+      "violation_codes": [],
+      "legs": [
+        { "leg_id": "L-12", "vehicle_id": "T-05", "driver_id": "D-03", "load_start": 500, "dep": 510, "arrival": 630, "unload_end": 650, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null },
+        { "leg_id": "L-14", "vehicle_id": "T-03", "driver_id": "D-04", "load_start": 520, "dep": 530, "arrival": 650, "unload_end": 670, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null },
+        { "leg_id": "L-25", "vehicle_id": "T-02", "driver_id": "D-02", "load_start": 710, "dep": 720, "arrival": 810, "unload_end": 820, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null },
+        { "leg_id": "L-30", "vehicle_id": "T-09", "driver_id": "D-05", "load_start": 695, "dep": 705, "arrival": 785, "unload_end": 795, "delay_min": 15, "status": "DELAYED", "binding_constraint": "HOLD" }
+      ],
+      "deadheads": [],
+      "transfers": [
+        { "shipment_id": "SH-21", "from_leg": "L-14", "to_leg": "L-30", "inbound_unload_end": 670, "ready_at": 690, "outbound_load_start": 695, "made": true, "slack_min": 5 }
+      ],
+      "shipments": [
+        { "shipment_id": "SH-21", "priority": "CRITICAL", "status": "DELIVERED_ON_TIME", "deadline": 810, "delivered_at": 795, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null },
+        { "shipment_id": "SH-22", "priority": "STANDARD", "status": "DELIVERED_ON_TIME", "deadline": 690, "delivered_at": 650, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null },
+        { "shipment_id": "SH-23", "priority": "STANDARD", "status": "DELIVERED_ON_TIME", "deadline": 690, "delivered_at": 650, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null },
+        { "shipment_id": "SH-50", "priority": "CRITICAL", "status": "DELIVERED_ON_TIME", "deadline": 840, "delivered_at": 820, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null }
+      ],
+      "cost_breakdown": [
+        { "item": "TRANSFER_SHIPMENT SH-21 L-12 -> L-14", "eur": 25 },
+        { "item": "HOLD_DEPARTURE L-30 15 min", "eur": 0 },
+        { "item": "REASSIGN_LEGS L-12 -> T-05/D-03", "eur": 40 }
+      ],
+      "metrics": { "objective_eur": 65, "action_cost_eur": 65, "penalty_eur": 0, "on_time": 4, "late": 0, "unfulfilled": 0, "critical_breaches": 0, "hard_violations": 0 }
+    },
+    {
+      "key": "boundary_hold_10_exact_cutoff",
+      "note": "Not in the playbook. Same rules; transfer ready exactly at the outbound loading start (OA-02).",
+      "plan": { "id": "P-GOLD-HOLD10", "source": "SEARCH", "actions": [
+        { "type": "TRANSFER_SHIPMENT", "shipment_id": "SH-21", "from_leg": "L-12", "to_leg": "L-14" },
+        { "type": "HOLD_DEPARTURE", "leg_id": "L-30", "minutes": 10 },
+        { "type": "REASSIGN_LEGS", "leg_ids": ["L-12"], "vehicle_id": "T-05", "driver_id": "D-03" }
+      ], "rationale": "Golden boundary case: connection made exactly at cutoff." },
+      "feasible": true,
+      "violation_codes": [],
+      "legs": [
+        { "leg_id": "L-12", "vehicle_id": "T-05", "driver_id": "D-03", "load_start": 500, "dep": 510, "arrival": 630, "unload_end": 650, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null },
+        { "leg_id": "L-14", "vehicle_id": "T-03", "driver_id": "D-04", "load_start": 520, "dep": 530, "arrival": 650, "unload_end": 670, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null },
+        { "leg_id": "L-25", "vehicle_id": "T-02", "driver_id": "D-02", "load_start": 710, "dep": 720, "arrival": 810, "unload_end": 820, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null },
+        { "leg_id": "L-30", "vehicle_id": "T-09", "driver_id": "D-05", "load_start": 690, "dep": 700, "arrival": 780, "unload_end": 790, "delay_min": 10, "status": "DELAYED", "binding_constraint": "HOLD" }
+      ],
+      "deadheads": [],
+      "transfers": [
+        { "shipment_id": "SH-21", "from_leg": "L-14", "to_leg": "L-30", "inbound_unload_end": 670, "ready_at": 690, "outbound_load_start": 690, "made": true, "slack_min": 0 }
+      ],
+      "shipments": [
+        { "shipment_id": "SH-21", "priority": "CRITICAL", "status": "DELIVERED_ON_TIME", "deadline": 810, "delivered_at": 790, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null },
+        { "shipment_id": "SH-22", "priority": "STANDARD", "status": "DELIVERED_ON_TIME", "deadline": 690, "delivered_at": 650, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null },
+        { "shipment_id": "SH-23", "priority": "STANDARD", "status": "DELIVERED_ON_TIME", "deadline": 690, "delivered_at": 650, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null },
+        { "shipment_id": "SH-50", "priority": "CRITICAL", "status": "DELIVERED_ON_TIME", "deadline": 840, "delivered_at": 820, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null }
+      ],
+      "cost_breakdown": [
+        { "item": "TRANSFER_SHIPMENT SH-21 L-12 -> L-14", "eur": 25 },
+        { "item": "HOLD_DEPARTURE L-30 10 min", "eur": 0 },
+        { "item": "REASSIGN_LEGS L-12 -> T-05/D-03", "eur": 40 }
+      ],
+      "metrics": { "objective_eur": 65, "action_cost_eur": 65, "penalty_eur": 0, "on_time": 4, "late": 0, "unfulfilled": 0, "critical_breaches": 0, "hard_violations": 0 }
+    },
+    {
+      "key": "boundary_hold_5_missed",
+      "note": "Not in the playbook. Same rules; loading starts 5 min before SH-21 is ready, so the connection is missed (OA-02, OA-08).",
+      "plan": { "id": "P-GOLD-HOLD5", "source": "SEARCH", "actions": [
+        { "type": "TRANSFER_SHIPMENT", "shipment_id": "SH-21", "from_leg": "L-12", "to_leg": "L-14" },
+        { "type": "HOLD_DEPARTURE", "leg_id": "L-30", "minutes": 5 },
+        { "type": "REASSIGN_LEGS", "leg_ids": ["L-12"], "vehicle_id": "T-05", "driver_id": "D-03" }
+      ], "rationale": "Golden boundary case: connection missed by 5 minutes." },
+      "feasible": true,
+      "violation_codes": [],
+      "legs": [
+        { "leg_id": "L-12", "vehicle_id": "T-05", "driver_id": "D-03", "load_start": 500, "dep": 510, "arrival": 630, "unload_end": 650, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null },
+        { "leg_id": "L-14", "vehicle_id": "T-03", "driver_id": "D-04", "load_start": 520, "dep": 530, "arrival": 650, "unload_end": 670, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null },
+        { "leg_id": "L-25", "vehicle_id": "T-02", "driver_id": "D-02", "load_start": 710, "dep": 720, "arrival": 810, "unload_end": 820, "delay_min": 0, "status": "ON_TIME", "binding_constraint": null },
+        { "leg_id": "L-30", "vehicle_id": "T-09", "driver_id": "D-05", "load_start": 685, "dep": 695, "arrival": 775, "unload_end": 785, "delay_min": 5, "status": "DELAYED", "binding_constraint": "HOLD" }
+      ],
+      "deadheads": [],
+      "transfers": [
+        { "shipment_id": "SH-21", "from_leg": "L-14", "to_leg": "L-30", "inbound_unload_end": 670, "ready_at": 690, "outbound_load_start": 685, "made": false, "slack_min": -5 }
+      ],
+      "shipments": [
+        { "shipment_id": "SH-21", "priority": "CRITICAL", "status": "UNFULFILLED", "deadline": 810, "delivered_at": null, "late_min": 0, "penalty_eur": 3000, "missed_connection_leg_id": "L-30" },
+        { "shipment_id": "SH-22", "priority": "STANDARD", "status": "DELIVERED_ON_TIME", "deadline": 690, "delivered_at": 650, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null },
+        { "shipment_id": "SH-23", "priority": "STANDARD", "status": "DELIVERED_ON_TIME", "deadline": 690, "delivered_at": 650, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null },
+        { "shipment_id": "SH-50", "priority": "CRITICAL", "status": "DELIVERED_ON_TIME", "deadline": 840, "delivered_at": 820, "late_min": 0, "penalty_eur": 0, "missed_connection_leg_id": null }
+      ],
+      "cost_breakdown": [
+        { "item": "TRANSFER_SHIPMENT SH-21 L-12 -> L-14", "eur": 25 },
+        { "item": "HOLD_DEPARTURE L-30 5 min", "eur": 0 },
+        { "item": "REASSIGN_LEGS L-12 -> T-05/D-03", "eur": 40 },
+        { "item": "SH-21 critical unfulfilled", "eur": 3000 }
+      ],
+      "metrics": { "objective_eur": 3065, "action_cost_eur": 65, "penalty_eur": 3000, "on_time": 3, "late": 0, "unfulfilled": 1, "critical_breaches": 1, "hard_violations": 0 }
+    },
+    {
+      "key": "negative_dry_truck_cold_cargo",
+      "note": "Not in the playbook. T-05 is DRY but L-12 still carries SH-21 (requires_reefer=true) -> hard violation; the plan is not ranked.",
+      "plan": { "id": "P-GOLD-DRYCOLD", "source": "SEARCH", "actions": [
+        { "type": "REASSIGN_LEGS", "leg_ids": ["L-12"], "vehicle_id": "T-05", "driver_id": "D-03" }
+      ], "rationale": "Golden negative case: dry truck for cold cargo." },
+      "feasible": false,
+      "violation_codes": ["REEFER_REQUIRED"]
+    }
+  ]
+}
