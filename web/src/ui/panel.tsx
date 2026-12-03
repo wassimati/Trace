@@ -3,6 +3,8 @@ import { cn } from '@/ui/utils'
 
 interface PanelProps {
   title: string
+  /** Optional anchor id, e.g. a scroll target. */
+  id?: string
   /** Optional controls shown at the right of the panel header. */
   actions?: ReactNode
   children?: ReactNode
@@ -10,10 +12,12 @@ interface PanelProps {
 }
 
 /** Bordered workspace region with a labelled header. Thin border, no shadow. */
-export function Panel({ title, actions, children, className }: PanelProps) {
+export function Panel({ title, id, actions, children, className }: PanelProps) {
   const headingId = useId()
   return (
     <section
+      id={id}
+      tabIndex={id ? -1 : undefined}
       aria-labelledby={headingId}
       className={cn('flex min-h-0 flex-col overflow-hidden rounded-md border bg-card', className)}
     >

@@ -23,11 +23,11 @@ const RETRY_DELAYS = [5, 5, 5] as const
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const bySeq = (...seqs: number[]) => FIXTURE_EVENTS.filter((e) => seqs.includes(e.seq))
 
-function renderTrace(runId = 'run-0001', retryDelaysMs: readonly number[] = RETRY_DELAYS) {
+function renderTrace(runId = 'run-0001', retryDelaysMs: readonly number[] = RETRY_DELAYS, onCompare?: () => void) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={qc}>
-      <RunTrace runId={runId} pollMs={POLL_MS} retryDelaysMs={retryDelaysMs} />
+      <RunTrace runId={runId} pollMs={POLL_MS} retryDelaysMs={retryDelaysMs} onCompare={onCompare} />
     </QueryClientProvider>,
   )
 }
@@ -112,6 +112,14 @@ describe('RunTrace', () => {
       expect.stringMatching(/LLM: T-05.*Infeasible/),
     ])
     expect(within(list).getAllByText('FIXTURE')).toHaveLength(4)
+  })
+
+  it('offers "Compare in Scenario Lab" under the evaluated scenarios once finished', async () => {
+    getEventsMock.mockResolvedValue(FIXTURE_EVENTS)
+    const onCompare = vi.fn()
+    renderTrace('run-0001', RETRY_DELAYS, onCompare)
+    await userEvent.click(await screen.findByRole('button', { name: 'Compare in Scenario Lab' }))
+    expect(onCompare).toHaveBeenCalledOnce()
   })
 
   it('retries a failed poll automatically and recovers without showing an error', async () => {

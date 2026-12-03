@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react'
 import { getRun } from '@/api/client'
 import { lastSeq } from '@/api/events'
 import type { RunEvent, RunView, ScenarioSummary } from '@/api/types'
+import { Button } from '@/ui/primitives/button'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { StatusLabel } from '@/ui/status-label'
 import { cn } from '@/ui/utils'
@@ -33,12 +34,14 @@ const STATUS_STYLE: Record<StepStatus | 'running', { icon: LucideIcon; label: st
 
 interface RunTraceProps {
   runId: string
+  /** Shown as "Compare in Scenario Lab" under the evaluated scenarios once the run has finished. */
+  onCompare?: () => void
   pollMs?: number
   retryDelaysMs?: readonly number[]
 }
 
 /** Agent execution trace: actual RunEvents only, polled until the run ends. Mount with key={runId}. */
-export function RunTrace({ runId, pollMs, retryDelaysMs }: RunTraceProps) {
+export function RunTrace({ runId, onCompare, pollMs, retryDelaysMs }: RunTraceProps) {
   const trace = useRunTrace(runId, { pollMs, retryDelaysMs })
   const maxRetries = (retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS).length
   const retrying = trace.retryAttempt > 0 ? `Connection problem, retrying (${trace.retryAttempt}/${maxRetries})…` : undefined
@@ -89,7 +92,7 @@ export function RunTrace({ runId, pollMs, retryDelaysMs }: RunTraceProps) {
         <ErrorState {...describeTraceError(trace.error)} onRetry={trace.retry} />
       )}
 
-      {trace.phase === 'finished' && <ScenarioList run={run.data} scenarios={scenarios} />}
+      {trace.phase === 'finished' && <ScenarioList run={run.data} scenarios={scenarios} onCompare={onCompare} />}
     </div>
   )
 }
@@ -178,7 +181,15 @@ function RunningStep({ stage, retrying }: { stage?: string; retrying?: string })
 }
 
 /** Plain list of evaluated scenarios and their cost. The comparison itself is the Scenario Lab. */
-function ScenarioList({ run, scenarios }: { run?: RunView; scenarios: ScenarioSummary[] }) {
+function ScenarioList({
+  run,
+  scenarios,
+  onCompare,
+}: {
+  run?: RunView
+  scenarios: ScenarioSummary[]
+  onCompare?: () => void
+}) {
   if (scenarios.length === 0) return null
   const recommended = run?.recommendation?.scenario_id
   return (
@@ -207,6 +218,11 @@ function ScenarioList({ run, scenarios }: { run?: RunView; scenarios: ScenarioSu
           </li>
         ))}
       </ul>
+      {onCompare && (
+        <Button variant="outline" size="sm" className="mt-2 w-full" onClick={onCompare}>
+          Compare in Scenario Lab
+        </Button>
+      )}
     </section>
   )
 }
