@@ -41,7 +41,11 @@ At 08:20 refrigerated truck T-07 fails its pre-departure check (repair 90 min). 
 local replacement (reserved reefer T-02) saves one shipment but makes critical SH-50 late
 later in the day. A compound plan (transfer SH-21 to reefer leg L-14, hold L-30 by 15 min,
 move the dry cargo to dry truck T-05) avoids both. Exact timings: [engine-spec.md](engine-spec.md#reference-fixture).
-The figures in the playbook are hand calculations, **not yet verified** by the engine.
+The playbook's figures are hand calculations; the engine reproduces them (golden oracle,
+`backend/tests/golden/`). The engine's own search recommends the same plan with a **10-minute**
+hold: same €65 and same metrics, but SH-21 makes L-30 at the exact cutoff with no buffer, where
+the 15-minute hold leaves 5 minutes ([decisions.md](decisions.md), hold findings). The fixtures
+and the golden oracle keep the playbook's 15 minutes; the live demo shows the engine's plan.
 
 ## Scope
 
