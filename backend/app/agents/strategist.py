@@ -26,6 +26,15 @@ SYSTEM = (
 )
 
 
+SYSTEM += (
+    " Each action must be exactly one of these shapes: "
+    '{"type": "TRANSFER_SHIPMENT", "shipment_id": ..., "from_leg": ..., "to_leg": ...}; '
+    '{"type": "HOLD_DEPARTURE", "leg_id": ..., "minutes": 0-60}; '
+    '{"type": "REASSIGN_LEGS", "leg_ids": [...], "vehicle_id": ..., "driver_id": ...}. '
+    "No other type names exist."
+)
+
+
 class Idea(BaseModel):
     actions: list[RecoveryAction] = Field(min_length=1, max_length=4)
     rationale: str = Field(default="", max_length=500)

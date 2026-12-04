@@ -18,3 +18,12 @@ fixtures, FakeEngine output or playbook expectations.
 - Run AI cases only within the measured free quota; record model id and date.
 
 Results feed `GET /api/benchmarks/latest` (planned) and the evidence table (Aya 2).
+
+## Findings, 2026-12-04 (results/20261204T231419Z.json)
+Real engine (origin ENGINE), synthetic data, gemini-3.1-flash-lite, one run per case.
+- Deterministic search beat the best AI plan in 13 of 14 cases and tied in 1.
+- Greedy beat the AI in 11 of the 12 cases where greedy found a plan.
+- The AI plan was worse than no action in 3 cases. The recommendation ranks all plans together.
+- Expanded search beat normal search in 2 cases (EUR 75 vs 160): the bounded search is not optimal.
+- Held-out cases had already been run once with the AI before the action-format fix.
+- The status line "no benchmark results exist yet" above is superseded by this section.
