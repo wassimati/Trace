@@ -12,7 +12,7 @@ EXAMPLES = REPO_ROOT / "docs/contracts/examples"
 WEB_FIXTURES = REPO_ROOT / "web/src/mocks/fixtures"
 MANIFEST = {
     k: v
-    for k, v in json.loads((EXAMPLES / "manifest.json").read_text()).items()
+    for k, v in json.loads((EXAMPLES / "manifest.json").read_text(encoding="utf-8")).items()
     if not k.startswith("_")
 }
 
@@ -35,7 +35,7 @@ def test_every_example_is_listed():
 
 @pytest.mark.parametrize("name", sorted(MANIFEST))
 def test_example_validates(name):
-    _adapter(MANIFEST[name]).validate_json((EXAMPLES / name).read_text())
+    _adapter(MANIFEST[name]).validate_json((EXAMPLES / name).read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("name", sorted(MANIFEST))
@@ -47,10 +47,10 @@ def test_web_fixture_in_sync(name):
 
 def test_examples_never_claim_engine_origin():
     for name in MANIFEST:
-        assert '"ENGINE"' not in (EXAMPLES / name).read_text(), name
+        assert '"ENGINE"' not in (EXAMPLES / name).read_text(encoding="utf-8"), name
 
 
 def test_openapi_is_up_to_date():
-    committed = (REPO_ROOT / "docs/contracts/openapi.json").read_text()
+    committed = (REPO_ROOT / "docs/contracts/openapi.json").read_text(encoding="utf-8")
     current = json.dumps(create_app().openapi(), indent=2, sort_keys=True) + "\n"
     assert committed == current, "Run `make contracts` and commit docs/contracts/openapi.json"

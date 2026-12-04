@@ -25,11 +25,13 @@ from .stub_engine import StubEngine
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA = ROOT / "backend/app/data"
-WORLD = World.model_validate_json((DATA / "worlds/demo_mini.json").read_text())
+WORLD = World.model_validate_json((DATA / "worlds/demo_mini.json").read_text(encoding="utf-8"))
 INCIDENT = VehicleBreakdownIncident.model_validate_json(
-    (DATA / "scenarios/incident_t07_breakdown.json").read_text()
+    (DATA / "scenarios/incident_t07_breakdown.json").read_text(encoding="utf-8")
 )
-ORACLE = json.loads((ROOT / "docs/golden/demo_expected.json").read_text())["scenarios"]
+ORACLE = json.loads((ROOT / "docs/golden/demo_expected.json").read_text(encoding="utf-8"))[
+    "scenarios"
+]
 
 
 def ask(text, llm=None):

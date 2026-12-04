@@ -18,7 +18,9 @@ def test_fake_engine_satisfies_port():
 
 def test_fake_results_are_labelled_and_deterministic(world, incident):
     engine = FakeEngine()
-    plan = RecoveryPlan.model_validate_json((DATA / "scenarios/plan_compound.json").read_text())
+    plan = RecoveryPlan.model_validate_json(
+        (DATA / "scenarios/plan_compound.json").read_text(encoding="utf-8")
+    )
     a = engine.evaluate(world, incident, plan)
     b = engine.evaluate(world, incident, plan)
     assert a.origin == ResultOrigin.FAKE_ENGINE

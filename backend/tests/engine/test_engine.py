@@ -43,9 +43,9 @@ from app.recovery.search import search_plans
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA = ROOT / "backend/app/data"
-WORLD = World.model_validate_json((DATA / "worlds/demo_mini.json").read_text())
+WORLD = World.model_validate_json((DATA / "worlds/demo_mini.json").read_text(encoding="utf-8"))
 INCIDENT = VehicleBreakdownIncident.model_validate_json(
-    (DATA / "scenarios/incident_t07_breakdown.json").read_text()
+    (DATA / "scenarios/incident_t07_breakdown.json").read_text(encoding="utf-8")
 )
 ENGINE = DeterministicEngine()
 
@@ -105,7 +105,9 @@ def test_parallel_constraints_on_one_leg_pair_are_all_kept():
 
 def test_base_graph_matches_the_contract_fixture_the_frontend_uses():
     built = world_graph(WORLD).model_dump(mode="json")
-    fixture = json.loads((ROOT / "docs/contracts/examples/world_graph.json").read_text())
+    fixture = json.loads(
+        (ROOT / "docs/contracts/examples/world_graph.json").read_text(encoding="utf-8")
+    )
     for part in ("nodes", "edges"):
         assert sorted(built[part], key=lambda x: x["id"]) == sorted(
             fixture[part], key=lambda x: x["id"]

@@ -21,15 +21,17 @@ from app.recovery.search import search_plans
 from .stub_engine import StubEngine
 
 DATA = Path(__file__).resolve().parents[2] / "app/data"
-WORLD = World.model_validate_json((DATA / "worlds/demo_mini.json").read_text())
+WORLD = World.model_validate_json((DATA / "worlds/demo_mini.json").read_text(encoding="utf-8"))
 INCIDENT = VehicleBreakdownIncident.model_validate_json(
-    (DATA / "scenarios/incident_t07_breakdown.json").read_text()
+    (DATA / "scenarios/incident_t07_breakdown.json").read_text(encoding="utf-8")
 )
 ENGINE = StubEngine()
 
 
 def plan(name):
-    return RecoveryPlan.model_validate_json((DATA / f"scenarios/plan_{name}.json").read_text())
+    return RecoveryPlan.model_validate_json(
+        (DATA / f"scenarios/plan_{name}.json").read_text(encoding="utf-8")
+    )
 
 
 def llm(*replies, **kw):

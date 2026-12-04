@@ -17,7 +17,7 @@ adapter = TypeAdapter(RecoveryAction)
 
 @pytest.mark.parametrize("name", ["plan_no_action", "plan_greedy", "plan_compound"])
 def test_reference_plans_validate(name):
-    RecoveryPlan.model_validate_json((DATA / f"scenarios/{name}.json").read_text())
+    RecoveryPlan.model_validate_json((DATA / f"scenarios/{name}.json").read_text(encoding="utf-8"))
 
 
 def test_discriminated_union_picks_type():
@@ -75,7 +75,7 @@ def test_plan_action_limit():
 
 
 def test_plan_json_roundtrip_is_stable():
-    raw = (DATA / "scenarios/plan_compound.json").read_text()
+    raw = (DATA / "scenarios/plan_compound.json").read_text(encoding="utf-8")
     plan = RecoveryPlan.model_validate_json(raw)
     again = RecoveryPlan.model_validate_json(plan.model_dump_json())
     assert again == plan

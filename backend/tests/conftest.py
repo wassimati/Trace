@@ -33,7 +33,7 @@ def client(settings: Settings) -> Iterator[TestClient]:
 
 @pytest.fixture
 def world_json() -> dict:
-    return json.loads((DATA / "worlds/demo_mini.json").read_text())
+    return json.loads((DATA / "worlds/demo_mini.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture
@@ -44,5 +44,5 @@ def world(world_json: dict) -> World:
 @pytest.fixture
 def incident() -> VehicleBreakdownIncident:
     return VehicleBreakdownIncident.model_validate_json(
-        (DATA / "scenarios/incident_t07_breakdown.json").read_text()
+        (DATA / "scenarios/incident_t07_breakdown.json").read_text(encoding="utf-8")
     )
