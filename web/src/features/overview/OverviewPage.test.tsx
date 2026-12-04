@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { StrictMode } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -6,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/router'
 import health from '@/mocks/fixtures/health.json'
 import runView from '@/mocks/fixtures/run_view_completed.json'
+import world from '@/mocks/local/world_demo_mini.json'
 import type { RunView, ScenarioSummary } from '@/api/types'
 import { getSessionId, setSessionId } from '@/state/session'
 import { formatEur } from '@/features/trace/eventDisplay'
@@ -17,14 +19,15 @@ class ResizeObserverStub {
   disconnect() {}
 }
 
-function renderAt(path = '/') {
+function renderAt(path = '/', { strict = false } = {}) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  const app = (
     <QueryClientProvider client={qc}>
       <RouterProvider router={router} />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
+  render(strict ? <StrictMode>{app}</StrictMode> : app)
   return router
 }
 
@@ -40,11 +43,17 @@ const engineRun = (status = 'COMPLETED') => {
   return { ...run, status, baseline: asEngine(run.baseline!), candidates: run.candidates.map(asEngine) }
 }
 
-/** A backend for the Overview: health, the demo session and run (running once, then completed). */
+const HEADLINE = 'TRACE watches a delivery network (trucks, routes and shipments) and finds the best fix when something breaks.'
+
+/** A backend for the Overview: health, the world, the demo session and run (running once, then completed). */
 function liveBackend() {
   let polls = 0
   return vi.fn(async (url: string, init: RequestInit = {}) => {
+    // Like the real fetch: a request takes a moment, and an aborted one rejects.
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    if (init.signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError')
     if (url === '/api/health') return healthResponse()
+    if (url === '/api/world') return json(world)
     if (url === '/api/sessions') return json({ session_id: 's_demo', world_id: 'demo-mini', world_version: 1 }, 201)
     if (url === '/api/runs') return json({ run_id: 'run-demo', status: 'RECEIVED' }, 202)
     if (url === '/api/runs/run-demo') return json(engineRun(polls++ === 0 ? 'EVALUATING' : 'COMPLETED'))
@@ -68,7 +77,7 @@ describe('Overview', () => {
     const fetchMock = liveBackend()
     vi.stubGlobal('fetch', fetchMock)
     renderAt()
-    expect(screen.getByRole('heading', { level: 1, name: 'See the chain reaction. Stop it before it spreads.' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: HEADLINE })).toBeInTheDocument()
     expect(await screen.findByText('Running the demo incident on the engine…')).toBeInTheDocument()
 
     expect(await screen.findByText('€3,300')).toBeInTheDocument() // no action
@@ -77,7 +86,15 @@ describe('Overview', () => {
     expect(screen.getByText('ENGINE')).toBeInTheDocument()
     expect(screen.getByText('Computed by the deterministic engine for this incident.')).toBeInTheDocument()
     expect(screen.queryByText(/not engine output/)).not.toBeInTheDocument()
-    expect(screen.getByText(/Reefer truck/)).toHaveTextContent('Reefer truck T-07 fails its refrigeration check at 08:20')
+    expect(screen.getByText(/Refrigerated truck/)).toHaveTextContent('Refrigerated truck T-07 failed its cooling check at 08:20')
+    // The fleet counted from the world, read with the demo session as well.
+    const fleet = screen.getByRole('list', { name: "Today's network" })
+    expect(fleet).toHaveTextContent('5 trucks (4 refrigerated, 1 dry)')
+    expect(fleet).toHaveTextContent('4 routes')
+    expect(fleet).toHaveTextContent('4 shipments today, 2 critical')
+    const worldRead = fetchMock.mock.calls.find(([url]) => url === '/api/world')!
+    expect((worldRead[1]!.headers as Record<string, string>)['X-Trace-Session']).toBe('s_demo')
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/sessions')).toHaveLength(1)
     expect(document.title).toBe('Overview · TRACE')
 
     // Its own session (never the user's), a structured DETERMINISTIC run, one key for every visit.
@@ -89,6 +106,18 @@ describe('Overview', () => {
       idempotency_key: 'overview-demo-run',
     })
     expect(getSessionId()).toBeNull()
+  })
+
+  it('shows the numbers and the fleet under StrictMode, with one demo session for both', async () => {
+    // StrictMode (as in dev) mounts twice: the first mount's cancelled queries must not fail the
+    // shared demo-session request the story and the world wait on.
+    vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
+    const fetchMock = liveBackend()
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/', { strict: true })
+    expect(await screen.findByText('€65', {}, { timeout: 5000 })).toBeInTheDocument()
+    expect(await screen.findByRole('list', { name: "Today's network" })).toHaveTextContent('5 trucks')
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/sessions')).toHaveLength(1)
   })
 
   it('reuses the stored demo session on a later visit', async () => {
@@ -127,7 +156,7 @@ describe('Overview', () => {
 
   it('shows one system status line from /api/health', async () => {
     vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(healthResponse()))
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url === '/api/health' ? healthResponse() : notImplemented())))
     renderAt()
     const status = screen.getByRole('region', { name: 'System status' })
     expect(await screen.findByText('Engine not ready')).toBeInTheDocument()
@@ -145,21 +174,31 @@ describe('Overview', () => {
     expect(document.querySelector('main')!.textContent).not.toMatch(/€/)
   })
 
-  it('"Try the demo incident" opens New incident with the demo loaded and Hybrid selected', async () => {
-    vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(healthResponse()))
+  it('"See what happens" opens the guided step 1 with the demo breakdown and AI ideas on', async () => {
+    vi.stubEnv('VITE_TRACE_DATA_MODE', 'mock')
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('mock mode must not call fetch')))
     const router = renderAt()
-    await userEvent.click(screen.getByRole('link', { name: /Try the demo incident/ }))
-    expect(router.state.location.pathname).toBe('/incident')
-    expect(screen.getByRole('textbox', { name: 'Incident description' })).toHaveValue(
-      'T-07 failed its pre-departure refrigeration check at 08:20. Repair needs about 90 minutes.',
-    )
-    expect(screen.getByRole('radio', { name: /hybrid/i })).toBeChecked()
+    await userEvent.click(screen.getByRole('link', { name: /See what happens/ }))
+    expect(router.state.location.pathname).toBe('/guided')
+    // The sentence names the truck's type and place once the world has loaded.
+    expect(
+      await screen.findByText('Truck T-07 (refrigerated, at North Hub) breaks down at 08:20; the repair takes 1 h 30 min.'),
+    ).toHaveAttribute('data-testid', 'incident-sentence')
+    expect(screen.getByRole('checkbox', { name: /Also ask the AI for ideas/ })).toBeChecked()
+  })
+
+  it('"Report another breakdown" opens step 1 with AI ideas off', async () => {
+    vi.stubEnv('VITE_TRACE_DATA_MODE', 'mock')
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('mock mode must not call fetch')))
+    const router = renderAt()
+    await userEvent.click(screen.getByRole('link', { name: 'Report another breakdown' }))
+    expect(router.state.location.pathname).toBe('/guided')
+    expect(screen.getByRole('checkbox', { name: /Also ask the AI for ideas/ })).not.toBeChecked()
   })
 
   it('has a reduced-motion-safe illustration with a text alternative', () => {
     vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(healthResponse()))
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url === '/api/health' ? healthResponse() : notImplemented())))
     renderAt()
     expect(screen.getByRole('img', { name: /truck T-07 fails/ })).toBeInTheDocument()
   })

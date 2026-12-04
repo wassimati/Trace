@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockReactFlowDom } from '@/features/graph/testing/reactFlowMock'
 import type { RunTraceOptions } from '@/features/trace/useRunTrace'
 import { setSessionId } from '@/state/session'
@@ -24,6 +24,12 @@ vi.mock('@/features/trace/useRunTrace', async (importOriginal) => {
 })
 
 mockReactFlowDom()
+
+// The graph is a lazy chunk in the app. Load it once up front: these tests are about the flow,
+// not about how fast a cold worker can import react-flow under parallel load.
+beforeAll(async () => {
+  await import('@/features/graph/DependencyGraph')
+})
 
 class ResizeObserverStub {
   observe() {}

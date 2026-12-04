@@ -10,6 +10,9 @@
  *
  * A second run needs clarification: the generated `run_view_clarification.json` (run-0002)
  * with mock-only events in ./local (not part of docs/contracts).
+ *
+ * The world itself (GET /api/world) has no contract example: ./local/world_demo_mini.json is a
+ * byte-identical copy of the backend seed world, mock-only.
  */
 import clarificationEvents from './local/run_events_clarification.json'
 import health from './fixtures/health.json'
@@ -20,6 +23,7 @@ import runViewCompleted from './fixtures/run_view_completed.json'
 import scenarioDetailCompound from './fixtures/scenario_detail_compound.json'
 import sessionCreated from './fixtures/session_created.json'
 import worldGraph from './fixtures/world_graph.json'
+import seedWorld from './local/world_demo_mini.json'
 import type {
   CreateRunRequest,
   HealthResponse,
@@ -28,6 +32,7 @@ import type {
   RunView,
   ScenarioDetail,
   SessionCreated,
+  World,
   WorldGraph,
 } from '@/api/types'
 
@@ -131,6 +136,8 @@ export const mockApi = {
     return copy(replayPage(runId, afterSeq))
   },
   worldGraph: (): WorldGraph => copy(worldGraph as unknown as WorldGraph),
+  /** The seed world (copy of backend/app/data/worlds/demo_mini.json), for labels in mock mode. */
+  world: (): World => copy(seedWorld as unknown as World),
   /** The completed T-07 fixture run, whole, for the Overview story (labelled FIXTURE there). */
   demoRun: (): RunView => copy(COMPLETED.view),
   getScenario(runId: string, scenarioId: string): ScenarioDetail {

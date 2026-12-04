@@ -5,15 +5,20 @@ import {
   Cpu,
   FileText,
   GitCompareArrows,
+  MapPin,
   Network,
+  Package,
+  Route,
   ShieldCheck,
   Snowflake,
+  TriangleAlert,
   Truck,
   type LucideIcon,
 } from 'lucide-react'
 import { Link } from 'react-router'
-import { getDemoStory, getHealth, type DemoStory } from '@/api/client'
+import { getDemoStory, getDemoWorld, getHealth, type DemoStory } from '@/api/client'
 import type { ResultOrigin } from '@/api/types'
+import { fleetSummary } from '@/features/guided/labels'
 import { formatEur } from '@/features/trace/eventDisplay'
 import { Button } from '@/ui/primitives/button'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
@@ -24,18 +29,18 @@ import { DEMO_INCIDENT, DEMO_STATE, formatSimTime } from './demo'
 const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: FileText,
-    title: 'Describe',
-    text: 'Type the disruption in plain English. If it is ambiguous, TRACE asks which vehicle you mean.',
+    title: 'Say what broke',
+    text: 'Pick the truck that broke down, or describe it in your own words. If something is unclear, TRACE asks.',
   },
   {
     icon: Network,
     title: 'See the impact',
-    text: 'The engine replays the day: which legs slip, which connections break, which deliveries miss their window.',
+    text: 'TRACE replays the day to show which routes slip and which deliveries arrive late or not at all.',
   },
   {
     icon: GitCompareArrows,
-    title: 'Compare & choose',
-    text: 'No action, greedy, search and AI plans side by side, with cost, breaches and the exact reason a plan fails.',
+    title: 'Pick the fix',
+    text: 'Every fix is tested on the whole network. You see what each one costs and why TRACE recommends one.',
   },
 ]
 
@@ -64,23 +69,25 @@ function Hero({ story, loading }: { story: DemoStory | null; loading: boolean })
   return (
     <section aria-labelledby="hero-h" className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <div>
-        <p className="text-xs font-semibold tracking-wider text-recovery uppercase">Disruption intelligence for logistics</p>
-        <h1 id="hero-h" className="mt-3 text-4xl leading-tight font-semibold tracking-tight text-balance">
-          See the chain reaction. Stop it before it spreads.
-        </h1>
-        <p className="mt-4 max-w-xl text-lg text-muted-foreground">
-          TRACE simulates how one failure cascades through your network, then tests every recovery plan
-          with the same deterministic engine and shows you the best one it found, with the evidence.
+        <p className="text-xs font-semibold tracking-wider text-recovery uppercase">
+          Semicolon Logistics (fictional) · you are the dispatcher
         </p>
+        <h1 id="hero-h" className="mt-3 text-3xl leading-tight font-semibold tracking-tight text-balance">
+          TRACE watches a delivery network (trucks, routes and shipments) and finds the best fix when something breaks.
+        </h1>
+        <FleetSummary />
 
-        <div className="mt-6 rounded-md border border-border-strong bg-card">
-          <div className="flex items-center gap-2 border-b border-border-strong bg-panel-header px-4 py-2 text-xs font-semibold tracking-wider uppercase">
-            <Truck className="size-4 text-disruption" aria-hidden /> The demo incident
-          </div>
+        <section aria-labelledby="alert-h" className="mt-6 rounded-md border-2 border-danger/50 bg-card">
+          <h2
+            id="alert-h"
+            className="flex items-center gap-2 border-b border-danger/30 bg-danger-soft px-4 py-2 text-sm font-semibold text-danger"
+          >
+            <TriangleAlert className="size-4" aria-hidden /> Alert: a truck is down
+          </h2>
           <div className="space-y-4 p-4">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg">
               <Snowflake className="size-4 text-info" aria-hidden />
-              Reefer truck <span className="font-mono font-medium">{vehicle}</span> fails its refrigeration check at{' '}
+              Refrigerated truck <span className="font-mono font-medium">{vehicle}</span> failed its cooling check at{' '}
               <span className="inline-flex items-center gap-1 font-mono font-medium">
                 <Clock className="size-4 text-muted-foreground" aria-hidden />
                 {time}
@@ -95,22 +102,48 @@ function Hero({ story, loading }: { story: DemoStory | null; loading: boolean })
             ) : (
               <StoryWithoutNumbers />
             )}
+            <div className="flex flex-wrap items-center gap-3">
+              <Button asChild size="lg">
+                <Link to="/guided" state={DEMO_STATE}>
+                  See what happens <ArrowRight aria-hidden />
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link to="/guided">Report another breakdown</Link>
+              </Button>
+            </div>
           </div>
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Button asChild size="lg">
-            <Link to="/incident" state={DEMO_STATE}>
-              Try the demo incident <ArrowRight aria-hidden />
-            </Link>
-          </Button>
-          <Button asChild size="lg" variant="outline">
-            <Link to="/incident">Describe your own</Link>
-          </Button>
-        </div>
+        </section>
       </div>
       <ChainReaction />
     </section>
+  )
+}
+
+/** The fleet in one line, counted from the world the engine uses (GET /api/world). */
+function FleetSummary() {
+  const { data } = useQuery({
+    queryKey: ['demo-world'],
+    queryFn: ({ signal }) => getDemoWorld({ signal }),
+    retry: false,
+    staleTime: Infinity,
+  })
+  if (!data) return null
+  const f = fleetSummary(data)
+  const items: { icon: LucideIcon; text: string }[] = [
+    { icon: Truck, text: `${f.trucks} trucks (${f.refrigerated} refrigerated, ${f.dry} dry)` },
+    { icon: Route, text: `${f.routes} routes` },
+    { icon: Package, text: `${f.shipments} shipments today, ${f.critical} critical` },
+    { icon: MapPin, text: `${f.sites} sites` },
+  ]
+  return (
+    <ul aria-label="Today's network" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+      {items.map((i) => (
+        <li key={i.text} className="inline-flex items-center gap-1.5">
+          <i.icon className="size-4" aria-hidden /> {i.text}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -127,17 +160,17 @@ function StoryNumbers({ story }: { story: DemoStory }) {
     <>
       <dl className={cn('grid gap-3', greedy ? 'sm:grid-cols-3' : 'grid-cols-2')}>
         <div className="rounded-md border border-disruption/40 bg-disruption-soft p-3">
-          <dt className="text-sm font-medium text-disruption">Doing nothing costs</dt>
+          <dt className="text-sm font-medium text-disruption">At risk if nothing is done</dt>
           <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(baseline.metrics.objective_eur)}</dd>
         </div>
         {greedy && (
           <div className="rounded-md border border-border-strong bg-card p-3">
-            <dt className="text-sm font-medium text-muted-foreground">A quick reassignment costs</dt>
+            <dt className="text-sm font-medium text-muted-foreground">A quick fix costs</dt>
             <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(greedy.metrics.objective_eur)}</dd>
           </div>
         )}
         <div className="rounded-md border border-recovery/40 bg-recovery-soft p-3">
-          <dt className="text-sm font-medium text-recovery">TRACE finds a recovery for</dt>
+          <dt className="text-sm font-medium text-recovery">TRACE's fix costs</dt>
           <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(recommended.metrics.objective_eur)}</dd>
         </div>
       </dl>

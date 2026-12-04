@@ -25,6 +25,7 @@ import type {
   RunView,
   ScenarioDetail,
   SessionCreated,
+  World,
   WorldGraph,
 } from './types'
 
@@ -131,9 +132,13 @@ export interface CreateRunOptions {
   idempotencyKey?: string
 }
 
-/** Starts a run from free-text incident input. Returns 202 {run_id, status}. */
-export async function createRun(incidentText: string, options: CreateRunOptions = {}): Promise<RunAccepted> {
-  const body: CreateRunRequest = { incident_text: incidentText, mode: options.mode ?? 'DETERMINISTIC' }
+/**
+ * Starts a run from free-text incident input, or from a structured incident (the contract
+ * accepts either). Returns 202 {run_id, status}.
+ */
+export async function createRun(input: string | Incident, options: CreateRunOptions = {}): Promise<RunAccepted> {
+  const mode = options.mode ?? 'DETERMINISTIC'
+  const body: CreateRunRequest = typeof input === 'string' ? { incident_text: input, mode } : { incident: input, mode }
   if (options.idempotencyKey) body.idempotency_key = options.idempotencyKey
   if (isMock()) {
     await ensureSession()
@@ -156,6 +161,12 @@ export async function getRun(runId: string, { signal }: RequestOptions = {}): Pr
 export async function getEvents(runId: string, afterSeq = 0, { signal }: RequestOptions = {}): Promise<RunEvent[]> {
   if (isMock()) return fromMock((m) => m.getEvents(runId, afterSeq))
   return sessionRequest<RunEvent[]>(`/runs/${encodeURIComponent(runId)}/events?after_seq=${afterSeq}`, { signal })
+}
+
+/** The session's world: locations, trucks, drivers, routes (legs) and shipments, for readable labels. */
+export async function getWorld(): Promise<World> {
+  if (isMock()) return fromMock((m) => m.world())
+  return sessionRequest<World>('/world')
 }
 
 /** Dependency graph of the session's world (nodes and typed edges), for the network view. */
@@ -292,12 +303,24 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
-async function demoSession(signal?: AbortSignal): Promise<string> {
+let demoSessionPending: Promise<string> | null = null
+/**
+ * The demo session; concurrent callers (story and world) share one creation request. That request
+ * carries no caller's abort signal: one caller cancelling (e.g. a StrictMode remount) must not
+ * fail the others.
+ */
+async function demoSession(): Promise<string> {
   const stored = sessionStorage.getItem(DEMO_SESSION_KEY)
   if (stored) return stored
-  const created = await request<SessionCreated>('/sessions', { method: 'POST', signal })
-  sessionStorage.setItem(DEMO_SESSION_KEY, created.session_id)
-  return created.session_id
+  demoSessionPending ??= request<SessionCreated>('/sessions', { method: 'POST' })
+    .then((created) => {
+      sessionStorage.setItem(DEMO_SESSION_KEY, created.session_id)
+      return created.session_id
+    })
+    .finally(() => {
+      demoSessionPending = null
+    })
+  return demoSessionPending
 }
 
 async function runDemo(sessionId: string, incident: Incident, signal?: AbortSignal): Promise<DemoStory | null> {
@@ -320,14 +343,31 @@ async function runDemo(sessionId: string, incident: Incident, signal?: AbortSign
  *   Overview's own session, reused on later visits. Values carry the run's own origin (ENGINE).
  * Rejects if the backend is unreachable; resolves null if the run gives nothing to show.
  */
+/**
+ * The world as the Overview sees it, read with the demo session so that visiting the Overview
+ * never creates the user's session (same world as GET /world for any session of this world).
+ */
+export async function getDemoWorld({ signal }: RequestOptions = {}): Promise<World> {
+  if (isMock()) return fromMock((m) => m.world())
+  const read = async () =>
+    request<World>('/world', { signal, headers: { 'X-Trace-Session': await demoSession() } })
+  try {
+    return await read()
+  } catch (e) {
+    if (!(e instanceof ApiRequestError && e.code === 'NOT_FOUND')) throw e
+    sessionStorage.removeItem(DEMO_SESSION_KEY)
+    return read()
+  }
+}
+
 export async function getDemoStory(incident: Incident, { signal }: RequestOptions = {}): Promise<DemoStory | null> {
   if (isMock()) return demoStoryFrom(await fromMock((m) => m.demoRun()))
   try {
-    return await runDemo(await demoSession(signal), incident, signal)
+    return await runDemo(await demoSession(), incident, signal)
   } catch (e) {
     // The backend forgot the stored session (e.g. a fresh database): start once more with a new one.
     if (!(e instanceof ApiRequestError && e.code === 'NOT_FOUND')) throw e
     sessionStorage.removeItem(DEMO_SESSION_KEY)
-    return runDemo(await demoSession(signal), incident, signal)
+    return runDemo(await demoSession(), incident, signal)
   }
 }
