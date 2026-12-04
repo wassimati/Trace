@@ -20,6 +20,6 @@ def health(settings: Annotated[Settings, Depends(get_settings)]) -> HealthRespon
         phase=PHASE,
         environment=settings.trace_env,
         llm_enabled=settings.llm_enabled,
-        engine_ready=False,
-        agents_ready=False,
+        engine_ready=True,
+        agents_ready=True,
     )

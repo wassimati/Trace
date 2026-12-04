@@ -82,7 +82,8 @@ class EventLog:
         cause: str | None = None,
         **detail: DetailValue,
     ) -> str:
-        self.raw[key] = _Raw(key, t, type_, entity_id, cause, dict(sorted(detail.items())))
+        facts = {k: v for k, v in sorted(detail.items()) if v is not None}
+        self.raw[key] = _Raw(key, t, type_, entity_id, cause, facts)
         return key
 
     def finalize(self) -> tuple[SimulationEvent, ...]:

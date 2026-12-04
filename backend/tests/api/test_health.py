@@ -4,17 +4,17 @@ from app.config import Settings, get_settings
 from app.main import create_app
 
 
-def test_health_reports_foundation_honestly(client):
+def test_health_reports_integration_phase_honestly(client):
     r = client.get("/api/health")
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok"
     assert body["version"] == "0.1.0"
-    assert body["phase"] == "foundation"
+    assert body["phase"] == "integration"
     assert body["llm_enabled"] is False
-    # Must not claim engine/agents work before they exist.
-    assert body["engine_ready"] is False
-    assert body["agents_ready"] is False
+    # Engine (SYS-03) and orchestrator (AI-05) serve the API.
+    assert body["engine_ready"] is True
+    assert body["agents_ready"] is True
 
 
 def test_llm_needs_flag_key_and_model():

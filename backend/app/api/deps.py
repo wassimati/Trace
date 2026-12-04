@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import Header
+from fastapi import Depends, Header, Request
 
 from app.api.errors import ApiError
 from app.api.schemas import SESSION_HEADER
+from app.api.service import TraceService
+from app.config import Settings, get_settings
 
 SessionHeader = Annotated[
     str,
@@ -24,3 +26,17 @@ COMMON_ERRORS = {
     404: {"model": ApiError, "description": "Unknown or foreign resource"},
     422: {"model": ApiError, "description": "Validation error"},
 }
+
+
+def get_service(
+    request: Request, settings: Annotated[Settings, Depends(get_settings)]
+) -> TraceService:
+    """One TraceService per app and database path (tests override settings per case)."""
+    services: dict = request.app.state.__dict__.setdefault("trace_services", {})
+    key = str(settings.db_path)
+    if key not in services:
+        services[key] = TraceService(settings)
+    return services[key]
+
+
+Service = Annotated[TraceService, Depends(get_service)]

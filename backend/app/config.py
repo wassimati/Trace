@@ -19,7 +19,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = BACKEND_DIR.parent
 APP_VERSION = "0.1.0"
-PHASE = "foundation"
+PHASE = "integration"
 
 
 class Settings(BaseSettings):

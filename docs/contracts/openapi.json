@@ -526,12 +526,12 @@
         "additionalProperties": false,
         "properties": {
           "agents_ready": {
-            "description": "False until the orchestrator (AI-05) is wired into the API.",
+            "description": "True when the recovery orchestrator (AI-05) serves POST /api/runs.",
             "title": "Agents Ready",
             "type": "boolean"
           },
           "engine_ready": {
-            "description": "False until the deterministic engine (SYS-03) is wired into the API.",
+            "description": "True when the deterministic engine (SYS-03) serves the API.",
             "title": "Engine Ready",
             "type": "boolean"
           },
@@ -2405,7 +2405,7 @@
     }
   },
   "info": {
-    "description": "TRACE \u2014 agentic disruption intelligence for logistics. Phase: shared foundation. Only /api/health is implemented; endpoints marked PLANNED return 501 NOT_IMPLEMENTED. All data is synthetic.",
+    "description": "TRACE \u2014 agentic disruption intelligence for logistics. Phase: integration. Sessions, world, graph, runs, events (JSON polling and fetch-SSE) and scenarios run on the deterministic engine; endpoints marked PLANNED return 501 NOT_IMPLEMENTED. All data is synthetic.",
     "title": "TRACE API",
     "version": "0.1.0"
   },
@@ -2524,7 +2524,7 @@
             },
             "description": "Validation error"
           },
-          "501": {
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2532,10 +2532,10 @@
                 }
               }
             },
-            "description": "Planned endpoint, not implemented yet"
+            "description": "Run caps reached (RATE_LIMITED)"
           }
         },
-        "summary": "PLANNED: start a run from a structured incident or free text",
+        "summary": "Start a run from a structured incident or free text",
         "tags": [
           "runs"
         ]
@@ -2598,19 +2598,9 @@
               }
             },
             "description": "Validation error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned endpoint, not implemented yet"
           }
         },
-        "summary": "PLANNED: run status, baseline, candidates and recommendation",
+        "summary": "Run status, baseline, candidates and recommendation",
         "tags": [
           "runs"
         ]
@@ -2652,6 +2642,22 @@
               "title": "X-Trace-Session",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "Last-Event-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
           }
         ],
         "responses": {
@@ -2688,19 +2694,9 @@
               }
             },
             "description": "Validation error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned endpoint, not implemented yet"
           }
         },
-        "summary": "PLANNED: run events (JSON polling with after_seq, or SSE)",
+        "summary": "Run events (JSON polling with after_seq, or SSE with Accept: text/event-stream)",
         "tags": [
           "runs"
         ]
@@ -2772,19 +2768,9 @@
               }
             },
             "description": "Validation error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned endpoint, not implemented yet"
           }
         },
-        "summary": "PLANNED: one scenario's timings, outcomes, overlay, evidence and violations",
+        "summary": "One scenario's timings, outcomes, overlay, evidence and violations",
         "tags": [
           "runs"
         ]
@@ -2803,19 +2789,9 @@
               }
             },
             "description": "Successful Response"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned endpoint, not implemented yet"
           }
         },
-        "summary": "PLANNED: create an isolated sandbox session with the seed world",
+        "summary": "Create an isolated sandbox session with the seed world",
         "tags": [
           "sessions"
         ]
@@ -2878,19 +2854,9 @@
               }
             },
             "description": "Validation error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned endpoint, not implemented yet"
           }
         },
-        "summary": "PLANNED: reset only this session's sandbox",
+        "summary": "Reset only this session's sandbox (cancels and removes its runs)",
         "tags": [
           "sessions"
         ]
@@ -2944,19 +2910,9 @@
               }
             },
             "description": "Validation error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned endpoint, not implemented yet"
           }
         },
-        "summary": "PLANNED: current session world snapshot",
+        "summary": "Current session world snapshot (synthetic)",
         "tags": [
           "world"
         ]
@@ -3010,19 +2966,9 @@
               }
             },
             "description": "Validation error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned endpoint, not implemented yet"
           }
         },
-        "summary": "PLANNED: dependency graph nodes and typed edges",
+        "summary": "Dependency graph: nodes and typed edges (all constraints per leg pair)",
         "tags": [
           "world"
         ]

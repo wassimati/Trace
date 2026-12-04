@@ -31,9 +31,9 @@ class HealthResponse(ApiModel):
     llm_enabled: bool
     """True only if TRACE_LLM_ENABLED=true AND a key AND a model are configured."""
     engine_ready: bool
-    """False until the deterministic engine (SYS-03) is wired into the API."""
+    """True when the deterministic engine (SYS-03) serves the API."""
     agents_ready: bool
-    """False until the orchestrator (AI-05) is wired into the API."""
+    """True when the recovery orchestrator (AI-05) serves POST /api/runs."""
 
 
 class SessionCreated(ApiModel):
