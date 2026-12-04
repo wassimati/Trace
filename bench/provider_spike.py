@@ -68,7 +68,11 @@ async def main() -> None:
             report["plans"] = {
                 "seconds": round(time.time() - start, 1),
                 "items": [
-                    {"feasible": i.result.feasible, "plan": i.plan.model_dump(mode="json")}
+                    {
+                        "feasible": i.result.feasible,
+                        "stub_metrics": i.result.metrics.model_dump(),
+                        "plan": i.plan.model_dump(mode="json"),
+                    }
                     for i in ideas
                 ],
             }
