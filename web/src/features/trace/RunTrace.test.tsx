@@ -356,6 +356,25 @@ describe('RunTrace', () => {
     expect(getEventsMock.mock.calls.length).toBe(calls)
   })
 
+  it('reveals a burst of steps one by one, keeping each real elapsed time', async () => {
+    getEventsMock.mockResolvedValue(FIXTURE_EVENTS) // the whole run arrives in one page
+    const qc = newClient()
+    render(
+      <QueryClientProvider client={qc}>
+        <RunTrace runId="run-0001" pollMs={POLL_MS} retryDelaysMs={RETRY_DELAYS} revealStepMs={40} />
+      </QueryClientProvider>,
+    )
+    const list = await screen.findByRole('list', { name: 'Run trace' })
+    expect(within(list).getAllByRole('listitem').length).toBeLessThan(9)
+    expect(screen.queryByRole('region', { name: 'Evaluated scenarios' })).not.toBeInTheDocument()
+
+    await screen.findByRole('region', { name: 'Evaluated scenarios' }) // only once all are shown
+    expect(steps()).toHaveLength(9)
+    expect(screen.getAllByRole('time').map((t) => t.textContent)).toEqual([
+      '+0.0 s', '+2.0 s', '+2.0 s', '+2.0 s', '+3.0 s', '+3.0 s', '+6.0 s', '+7.0 s', '+7.0 s',
+    ])
+  })
+
   it('shows a loading state before the first response', () => {
     getEventsMock.mockReturnValue(new Promise(() => {}))
     renderTrace()

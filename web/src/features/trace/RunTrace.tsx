@@ -23,6 +23,7 @@ import {
   type StepStatus,
 } from './eventDisplay'
 import { DEFAULT_RETRY_DELAYS_MS, useRunTrace, type TraceTransport } from './useRunTrace'
+import { useStaggeredReveal } from './useStaggeredReveal'
 
 const STATUS_STYLE: Record<StepStatus | 'running', { icon: LucideIcon; label: string; tone: string }> = {
   done: { icon: CircleCheck, label: 'Done', tone: 'text-primary' },
@@ -40,10 +41,12 @@ interface RunTraceProps {
   retryDelaysMs?: readonly number[]
   /** Try the live stream first (default true); polling is the fallback. */
   streaming?: boolean
+  /** Pause between steps that arrive in a burst (default 350 ms, 0 in unit tests). */
+  revealStepMs?: number
 }
 
 /** Agent execution trace: actual RunEvents only, polled until the run ends. Mount with key={runId}. */
-export function RunTrace({ runId, onCompare, pollMs, retryDelaysMs, streaming }: RunTraceProps) {
+export function RunTrace({ runId, onCompare, pollMs, retryDelaysMs, streaming, revealStepMs }: RunTraceProps) {
   const trace = useRunTrace(runId, { pollMs, retryDelaysMs, streaming })
   const maxRetries = (retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS).length
   const retrying = trace.retryAttempt > 0 ? `Connection problem, retrying (${trace.retryAttempt}/${maxRetries})…` : undefined
@@ -69,7 +72,12 @@ export function RunTrace({ runId, onCompare, pollMs, retryDelaysMs, streaming }:
   }, [seq, refetch])
 
   const scenarios = runScenarios(run.data)
-  const last = trace.events.at(-1)
+  // A whole run can arrive in under a second: show its steps one by one so people can follow.
+  // Only the display is paced; each step keeps its real elapsed time.
+  const shown = useStaggeredReveal(trace.events.length, revealStepMs)
+  const events = trace.events.slice(0, shown)
+  const revealing = shown < trace.events.length
+  const last = events.at(-1)
 
   if (trace.phase === 'loading') return <LoadingState label={retrying ?? 'Loading run events…'} />
 
@@ -79,15 +87,15 @@ export function RunTrace({ runId, onCompare, pollMs, retryDelaysMs, streaming }:
         <EmptyState icon={ListTree} title="No events yet" description="The run has not reported a step yet." />
       )}
 
-      {trace.events.length > 0 && (
+      {events.length > 0 && (
         <ol aria-label="Run trace" className="relative">
-          {trace.events.map((event, i) => (
+          {events.map((event, i) => (
             <TraceStep
               key={`${event.run_id}:${event.seq}`}
               event={event}
               scenario={scenarioForEvent(event, scenarios)}
               startAt={trace.events[0]?.at}
-              isLast={i === trace.events.length - 1 && trace.phase !== 'running'}
+              isLast={i === events.length - 1 && trace.phase !== 'running' && !revealing}
             />
           ))}
           {trace.phase === 'running' && (
@@ -110,7 +118,9 @@ export function RunTrace({ runId, onCompare, pollMs, retryDelaysMs, streaming }:
         <ErrorState {...describeTraceError(trace.error)} onRetry={trace.retry} />
       )}
 
-      {trace.phase === 'finished' && <ScenarioList run={run.data} scenarios={scenarios} onCompare={onCompare} />}
+      {trace.phase === 'finished' && !revealing && (
+        <ScenarioList run={run.data} scenarios={scenarios} onCompare={onCompare} />
+      )}
     </div>
   )
 }
