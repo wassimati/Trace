@@ -258,19 +258,76 @@ export async function streamEvents(runId: string, options: StreamEventsOptions):
 export interface DemoStory {
   incident: Incident
   baseline: ScenarioSummary
+  /** The feasible greedy plan, if the run evaluated one. */
+  greedy: ScenarioSummary | null
   recommended: ScenarioSummary
 }
 
-/**
- * The Overview's demo numbers. Mock mode only: read from the completed T-07 fixture run (every
- * value carries origin FIXTURE). The contract has no endpoint for a reference run, so in api mode
- * (and in every production build) this returns null and the Overview tells the story without
- * numbers until a real ENGINE run provides them.
- */
-export async function getDemoStory(): Promise<DemoStory | null> {
-  if (!isMock()) return null
-  const run = await fromMock((m) => m.demoRun())
+/** Shapes a finished run into the Overview's numbers; null if the run has none to show. */
+function demoStoryFrom(run: RunView): DemoStory | null {
   const recommended = run.candidates.find((s) => s.scenario_id === run.recommendation?.scenario_id)
-  if (!run.incident || !run.baseline || !recommended) return null
-  return { incident: run.incident, baseline: run.baseline, recommended }
+  if (run.status !== 'COMPLETED' || !run.incident || !run.baseline || !recommended) return null
+  const greedy = run.candidates.find((s) => s.source === 'GREEDY' && s.feasible) ?? null
+  return { incident: run.incident, baseline: run.baseline, greedy, recommended }
+}
+
+/** The Overview's own session: its run never counts against the user's one-run-per-session cap. */
+const DEMO_SESSION_KEY = 'trace.demoSessionId'
+/** Same key every time: the backend returns the session's existing run instead of a new one. */
+const DEMO_IDEMPOTENCY_KEY = 'overview-demo-run'
+const DEMO_POLL_MS = 500
+const DEMO_TIMEOUT_MS = 20_000
+const TERMINAL_STATUSES: ReadonlySet<RunView['status']> = new Set([
+  'COMPLETED',
+  'FAILED',
+  'CANCELLED',
+  'NEEDS_CLARIFICATION',
+])
+
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason)
+    const timer = setTimeout(resolve, ms)
+    signal?.addEventListener('abort', () => (clearTimeout(timer), reject(signal.reason)), { once: true })
+  })
+}
+
+async function demoSession(signal?: AbortSignal): Promise<string> {
+  const stored = sessionStorage.getItem(DEMO_SESSION_KEY)
+  if (stored) return stored
+  const created = await request<SessionCreated>('/sessions', { method: 'POST', signal })
+  sessionStorage.setItem(DEMO_SESSION_KEY, created.session_id)
+  return created.session_id
+}
+
+async function runDemo(sessionId: string, incident: Incident, signal?: AbortSignal): Promise<DemoStory | null> {
+  const headers = { 'X-Trace-Session': sessionId }
+  const body: CreateRunRequest = { incident, mode: 'DETERMINISTIC', idempotency_key: DEMO_IDEMPOTENCY_KEY }
+  const { run_id } = await request<RunAccepted>('/runs', { method: 'POST', body: JSON.stringify(body), headers, signal })
+  const deadline = Date.now() + DEMO_TIMEOUT_MS
+  for (;;) {
+    const run = await request<RunView>(`/runs/${encodeURIComponent(run_id)}`, { headers, signal })
+    if (TERMINAL_STATUSES.has(run.status)) return demoStoryFrom(run)
+    if (Date.now() >= deadline) throw new ApiRequestError(0, 'TIMEOUT', 'The demo run did not finish in time')
+    await wait(DEMO_POLL_MS, signal)
+  }
+}
+
+/**
+ * The Overview's demo numbers: no action, greedy and the recommended plan for `incident`.
+ * - Mock mode: the completed T-07 fixture run (every value carries origin FIXTURE).
+ * - API mode: a real run of `incident` on the engine, DETERMINISTIC (no LLM quota used), in the
+ *   Overview's own session, reused on later visits. Values carry the run's own origin (ENGINE).
+ * Rejects if the backend is unreachable; resolves null if the run gives nothing to show.
+ */
+export async function getDemoStory(incident: Incident, { signal }: RequestOptions = {}): Promise<DemoStory | null> {
+  if (isMock()) return demoStoryFrom(await fromMock((m) => m.demoRun()))
+  try {
+    return await runDemo(await demoSession(signal), incident, signal)
+  } catch (e) {
+    // The backend forgot the stored session (e.g. a fresh database): start once more with a new one.
+    if (!(e instanceof ApiRequestError && e.code === 'NOT_FOUND')) throw e
+    sessionStorage.removeItem(DEMO_SESSION_KEY)
+    return runDemo(await demoSession(signal), incident, signal)
+  }
 }

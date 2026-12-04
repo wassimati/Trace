@@ -6,9 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/router'
 import health from '@/mocks/fixtures/health.json'
 import runView from '@/mocks/fixtures/run_view_completed.json'
-import { setSessionId } from '@/state/session'
+import type { RunView, ScenarioSummary } from '@/api/types'
+import { getSessionId, setSessionId } from '@/state/session'
 import { formatEur } from '@/features/trace/eventDisplay'
-import { formatSimTime } from './demo'
+import { DEMO_INCIDENT, formatSimTime } from './demo'
 
 class ResizeObserverStub {
   observe() {}
@@ -27,10 +28,33 @@ function renderAt(path = '/') {
   return router
 }
 
-const healthResponse = () => new Response(JSON.stringify(health), { status: 200, headers: { 'Content-Type': 'application/json' } })
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+const healthResponse = () => json(health)
+const notImplemented = () => json({ error: { code: 'NOT_IMPLEMENTED', message: 'Planned', details: {} } }, 501)
+
+/** The completed fixture run as the live engine would return it (test data only). */
+const engineRun = (status = 'COMPLETED') => {
+  const run = structuredClone(runView) as unknown as RunView
+  const asEngine = (s: ScenarioSummary) => ({ ...s, origin: 'ENGINE' as const })
+  return { ...run, status, baseline: asEngine(run.baseline!), candidates: run.candidates.map(asEngine) }
+}
+
+/** A backend for the Overview: health, the demo session and run (running once, then completed). */
+function liveBackend() {
+  let polls = 0
+  return vi.fn(async (url: string, init: RequestInit = {}) => {
+    if (url === '/api/health') return healthResponse()
+    if (url === '/api/sessions') return json({ session_id: 's_demo', world_id: 'demo-mini', world_version: 1 }, 201)
+    if (url === '/api/runs') return json({ run_id: 'run-demo', status: 'RECEIVED' }, 202)
+    if (url === '/api/runs/run-demo') return json(engineRun(polls++ === 0 ? 'EVALUATING' : 'COMPLETED'))
+    throw new Error(`unexpected ${init.method ?? 'GET'} ${url}`)
+  })
+}
 
 beforeEach(() => {
   setSessionId(null)
+  sessionStorage.clear()
   vi.stubGlobal('ResizeObserver', ResizeObserverStub)
 })
 afterEach(() => {
@@ -39,15 +63,52 @@ afterEach(() => {
 })
 
 describe('Overview', () => {
-  it('tells the story without numbers in api mode, where no engine run provides them', async () => {
+  it('shows the demo costs from a live engine run in api mode, labelled ENGINE', async () => {
     vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(healthResponse()))
+    const fetchMock = liveBackend()
+    vi.stubGlobal('fetch', fetchMock)
     renderAt()
     expect(screen.getByRole('heading', { level: 1, name: 'See the chain reaction. Stop it before it spreads.' })).toBeInTheDocument()
+    expect(await screen.findByText('Running the demo incident on the engine…')).toBeInTheDocument()
+
+    expect(await screen.findByText('€3,300')).toBeInTheDocument() // no action
+    expect(screen.getByText('€1,660')).toBeInTheDocument() // greedy
+    expect(screen.getByText('€65')).toBeInTheDocument() // recommended
+    expect(screen.getByText('ENGINE')).toBeInTheDocument()
+    expect(screen.getByText('Computed by the deterministic engine for this incident.')).toBeInTheDocument()
+    expect(screen.queryByText(/not engine output/)).not.toBeInTheDocument()
     expect(screen.getByText(/Reefer truck/)).toHaveTextContent('Reefer truck T-07 fails its refrigeration check at 08:20')
+    expect(document.title).toBe('Overview · TRACE')
+
+    // Its own session (never the user's), a structured DETERMINISTIC run, one key for every visit.
+    const create = fetchMock.mock.calls.find(([url]) => url === '/api/runs')!
+    expect((create[1]!.headers as Record<string, string>)['X-Trace-Session']).toBe('s_demo')
+    expect(JSON.parse(create[1]!.body as string)).toEqual({
+      incident: DEMO_INCIDENT,
+      mode: 'DETERMINISTIC',
+      idempotency_key: 'overview-demo-run',
+    })
+    expect(getSessionId()).toBeNull()
+  })
+
+  it('reuses the stored demo session on a later visit', async () => {
+    vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
+    sessionStorage.setItem('trace.demoSessionId', 's_earlier')
+    const fetchMock = liveBackend()
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt()
+    expect(await screen.findByText('€65')).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/sessions')).toBe(false)
+    const create = fetchMock.mock.calls.find(([url]) => url === '/api/runs')!
+    expect((create[1]!.headers as Record<string, string>)['X-Trace-Session']).toBe('s_earlier')
+  })
+
+  it('tells the story without numbers when the demo run cannot be started', async () => {
+    vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url === '/api/health' ? healthResponse() : notImplemented())))
+    renderAt()
     expect(await screen.findByText(/Doing nothing makes a critical cold shipment miss its delivery/)).toBeInTheDocument()
     expect(document.querySelector('main')!.textContent).not.toMatch(/€/)
-    expect(document.title).toBe('Overview · TRACE')
   })
 
   it('shows the demo costs from the fixture run in mock mode, labelled FIXTURE', async () => {
@@ -59,6 +120,7 @@ describe('Overview', () => {
     expect(await screen.findByText(baseline, {}, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByText(recommended)).toBeInTheDocument()
     expect([baseline, recommended]).toEqual(['€3,300', '€65'])
+    expect(screen.getByText('€1,660')).toBeInTheDocument() // greedy
     expect(screen.getByText('FIXTURE')).toBeInTheDocument()
     expect(screen.getByText(/not engine output/)).toBeInTheDocument()
   })
@@ -79,6 +141,8 @@ describe('Overview', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
     renderAt()
     expect(await screen.findByText('Backend unreachable')).toBeInTheDocument()
+    expect(await screen.findByText(/Doing nothing makes a critical cold shipment miss its delivery/)).toBeInTheDocument()
+    expect(document.querySelector('main')!.textContent).not.toMatch(/€/)
   })
 
   it('"Try the demo incident" opens New incident with the demo loaded and Hybrid selected', async () => {

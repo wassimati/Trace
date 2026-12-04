@@ -1,3 +1,19 @@
+import type { Incident } from '@/api/types'
+
+/**
+ * The demo incident, structured: T-07 breaks down at 08:20 (minute 500), repair 90 min. Same
+ * values as the demo text and as docs/contracts/examples/create_run_structured.json.
+ */
+export const DEMO_INCIDENT: Incident = {
+  id: 'INC-T07',
+  type: 'VEHICLE_BREAKDOWN',
+  target_vehicle_id: 'T-07',
+  at: 500,
+  repair_min: 90,
+  decision_time: 500,
+  source_text: null,
+}
+
 /** Route state that opens New incident with the demo incident loaded (and Hybrid selected). */
 export const DEMO_STATE = { demo: true } as const
 

@@ -13,12 +13,13 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router'
 import { getDemoStory, getHealth, type DemoStory } from '@/api/client'
+import type { ResultOrigin } from '@/api/types'
 import { formatEur } from '@/features/trace/eventDisplay'
 import { Button } from '@/ui/primitives/button'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
 import { ChainReaction } from './ChainReaction'
-import { DEMO_STATE, formatSimTime } from './demo'
+import { DEMO_INCIDENT, DEMO_STATE, formatSimTime } from './demo'
 
 const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
   {
@@ -40,11 +41,16 @@ const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
 
 export function OverviewPage() {
   useDocumentTitle('Overview')
-  const story = useQuery({ queryKey: ['demo-story'], queryFn: getDemoStory, retry: false, staleTime: Infinity })
+  const story = useQuery({
+    queryKey: ['demo-story'],
+    queryFn: ({ signal }) => getDemoStory(DEMO_INCIDENT, { signal }),
+    retry: false,
+    staleTime: Infinity,
+  })
 
   return (
     <div className="mx-auto max-w-6xl space-y-12 px-6 py-10">
-      <Hero story={story.data ?? null} />
+      <Hero story={story.data ?? null} loading={story.isPending} />
       <HowItWorks />
       <AiAndEngine />
       <SystemStatus />
@@ -52,7 +58,7 @@ export function OverviewPage() {
   )
 }
 
-function Hero({ story }: { story: DemoStory | null }) {
+function Hero({ story, loading }: { story: DemoStory | null; loading: boolean }) {
   const vehicle = story?.incident.target_vehicle_id ?? 'T-07'
   const time = story ? formatSimTime(story.incident.at) : '08:20'
   return (
@@ -80,7 +86,15 @@ function Hero({ story }: { story: DemoStory | null }) {
                 {time}
               </span>
             </p>
-            {story ? <StoryNumbers story={story} /> : <StoryWithoutNumbers />}
+            {story ? (
+              <StoryNumbers story={story} />
+            ) : loading ? (
+              <p className="text-sm text-muted-foreground" role="status">
+                Running the demo incident on the engine…
+              </p>
+            ) : (
+              <StoryWithoutNumbers />
+            )}
           </div>
         </div>
 
@@ -100,22 +114,36 @@ function Hero({ story }: { story: DemoStory | null }) {
   )
 }
 
+/** What each origin means for the numbers above it (CLAUDE.md honesty rules). */
+const ORIGIN_NOTE: Record<ResultOrigin, string> = {
+  ENGINE: 'Computed by the deterministic engine for this incident.',
+  FAKE_ENGINE: 'Placeholder values from the fake engine, not engine output.',
+  FIXTURE: "Illustrative values from the playbook's hand calculation, not engine output.",
+}
+
 function StoryNumbers({ story }: { story: DemoStory }) {
+  const { baseline, greedy, recommended } = story
   return (
     <>
-      <dl className="grid grid-cols-2 gap-3">
+      <dl className={cn('grid gap-3', greedy ? 'sm:grid-cols-3' : 'grid-cols-2')}>
         <div className="rounded-md border border-disruption/40 bg-disruption-soft p-3">
           <dt className="text-sm font-medium text-disruption">Doing nothing costs</dt>
-          <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(story.baseline.metrics.objective_eur)}</dd>
+          <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(baseline.metrics.objective_eur)}</dd>
         </div>
+        {greedy && (
+          <div className="rounded-md border border-border-strong bg-card p-3">
+            <dt className="text-sm font-medium text-muted-foreground">A quick reassignment costs</dt>
+            <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(greedy.metrics.objective_eur)}</dd>
+          </div>
+        )}
         <div className="rounded-md border border-recovery/40 bg-recovery-soft p-3">
           <dt className="text-sm font-medium text-recovery">TRACE finds a recovery for</dt>
-          <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(story.recommended.metrics.objective_eur)}</dd>
+          <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(recommended.metrics.objective_eur)}</dd>
         </div>
       </dl>
       <p className="text-xs text-muted-foreground">
-        <span className="mr-1 rounded-sm bg-muted px-1 font-mono">{story.recommended.origin}</span>
-        Illustrative values from the playbook&apos;s hand calculation, not engine output.
+        <span className="mr-1 rounded-sm bg-muted px-1 font-mono">{recommended.origin}</span>
+        {ORIGIN_NOTE[recommended.origin]}
       </p>
     </>
   )
