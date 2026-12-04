@@ -26,5 +26,8 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    // GitHub's 2-vCPU Linux runners render the first jsdom test of a file far slower than a
+    // laptop; the 5 s default timed out tests whose own waits are 5 s (see docs/decisions.md).
+    testTimeout: 15_000,
   },
 })
