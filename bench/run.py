@@ -17,9 +17,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "backend")]
 
+from app.agents.intake import investigate  # noqa: E402
 from app.agents.orchestrator import run_recovery  # noqa: E402
 from app.domain.actions import PlanSource  # noqa: E402
-from app.domain.incident import VehicleBreakdownIncident  # noqa: E402
+from app.domain.incident import ClarificationRequest, VehicleBreakdownIncident  # noqa: E402
 from app.domain.world import World  # noqa: E402
 from app.engine.simulator import DeterministicEngine  # noqa: E402
 from app.recovery.greedy import greedy_plan  # noqa: E402
@@ -63,6 +64,22 @@ def cases():
         for s in world["shipments"]:
             s["deadline"] = 1200
 
+    def slow_transfer(ix, world):
+        world["rules"]["transfer_processing_min"] = 35
+
+    def d02_short(ix, world):
+        ix["drivers"]["D-02"]["shift_end"] = 860
+
+    def all_critical(ix, world):
+        for s in world["shipments"]:
+            s["priority"] = "CRITICAL"
+
+    held_out = [  # frozen 2026-12-04: do not tune search or prompts against these
+        case("heldout_repair_120", 120),
+        case("heldout_slow_transfer", edit=slow_transfer),
+        case("heldout_d02_short", edit=d02_short),
+        case("heldout_all_critical", edit=all_critical),
+    ]
     return [
         case("demo"),
         case("repair_10_slack", 10),
@@ -74,7 +91,28 @@ def cases():
         case("small_dry_truck", edit=small_dry),
         case("short_driver_shift", edit=short_shift),
         case("loose_deadlines", edit=loose),
+        *held_out,
     ]
+
+
+# (name, report, should ask for clarification) - run with the no-key parser
+TEXT_CASES = (
+    ("clear_report", "T-07 cooling failed at 08:20, repair 90 minutes", False),
+    ("ambiguous_vehicle", "The reefer at North broke down at 08:20", True),
+    ("two_vehicles", "T-07 or T-03 failed at 08:20, repair 90 minutes", True),
+    ("missing_repair", "T-07 cooling failed at 08:20", True),
+    ("unknown_vehicle", "T-99 failed at 08:20, repair 90 minutes", True),
+)
+
+
+def intake_report() -> dict:
+    world = cases()[0][1]
+    out = {}
+    for name, text, expect in TEXT_CASES:
+        got = asyncio.run(investigate(world, text))
+        asked = isinstance(got, ClarificationRequest)
+        out[name] = {"expected_clarification": expect, "asked": asked, "ok": asked == expect}
+    return out
 
 
 def row(item, simulations=None, ms=None):
@@ -151,9 +189,15 @@ def main() -> int:
     except NotImplementedError:
         print("The real engine is not implemented yet (SYS-03). Use --stub for a dry run.")
         return 1
+    intake = intake_report()
+    print("intake", f"{sum(v['ok'] for v in intake.values())}/{len(intake)} as expected")
     if not stub:
         out = ROOT / "bench/results" / f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}.json"
-        out.write_text(json.dumps({"origin": "ENGINE", "model": model, "cases": report}, indent=2))
+        out.write_text(
+            json.dumps(
+                {"origin": "ENGINE", "model": model, "cases": report, "intake": intake}, indent=2
+            )
+        )
         print(out)
     return 0
 
