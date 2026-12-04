@@ -2,11 +2,12 @@
 
     cd backend && uv run python ../bench/run.py            # real engine
     cd backend && uv run python ../bench/run.py --stub     # dry run, prints only
-Deterministic methods only; the hybrid comparison is added after the AI-01 spike.
+Add --hybrid to compare Gemini plans (needs <repo>/.env).
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import sys
 import time
@@ -16,10 +17,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "backend")]
 
-from app.domain.incident import VehicleBreakdownIncident  # noqa: E402
+from app.agents.intake import investigate  # noqa: E402
+from app.agents.orchestrator import run_recovery  # noqa: E402
+from app.domain.actions import PlanSource  # noqa: E402
+from app.domain.incident import ClarificationRequest, VehicleBreakdownIncident  # noqa: E402
 from app.domain.world import World  # noqa: E402
 from app.engine.simulator import DeterministicEngine  # noqa: E402
 from app.recovery.greedy import greedy_plan  # noqa: E402
+from app.recovery.scoring import rank  # noqa: E402
 from app.recovery.search import search_plans  # noqa: E402
 
 DATA = ROOT / "backend/app/data"
@@ -59,6 +64,22 @@ def cases():
         for s in world["shipments"]:
             s["deadline"] = 1200
 
+    def slow_transfer(ix, world):
+        world["rules"]["transfer_processing_min"] = 35
+
+    def d02_short(ix, world):
+        ix["drivers"]["D-02"]["shift_end"] = 860
+
+    def all_critical(ix, world):
+        for s in world["shipments"]:
+            s["priority"] = "CRITICAL"
+
+    held_out = [  # frozen 2026-12-04: do not tune search or prompts against these
+        case("heldout_repair_120", 120),
+        case("heldout_slow_transfer", edit=slow_transfer),
+        case("heldout_d02_short", edit=d02_short),
+        case("heldout_all_critical", edit=all_critical),
+    ]
     return [
         case("demo"),
         case("repair_10_slack", 10),
@@ -70,7 +91,28 @@ def cases():
         case("small_dry_truck", edit=small_dry),
         case("short_driver_shift", edit=short_shift),
         case("loose_deadlines", edit=loose),
+        *held_out,
     ]
+
+
+# (name, report, should ask for clarification) - run with the no-key parser
+TEXT_CASES = (
+    ("clear_report", "T-07 cooling failed at 08:20, repair 90 minutes", False),
+    ("ambiguous_vehicle", "The reefer at North broke down at 08:20", True),
+    ("two_vehicles", "T-07 or T-03 failed at 08:20, repair 90 minutes", True),
+    ("missing_repair", "T-07 cooling failed at 08:20", True),
+    ("unknown_vehicle", "T-99 failed at 08:20, repair 90 minutes", True),
+)
+
+
+def intake_report() -> dict:
+    world = cases()[0][1]
+    out = {}
+    for name, text, expect in TEXT_CASES:
+        got = asyncio.run(investigate(world, text))
+        asked = isinstance(got, ClarificationRequest)
+        out[name] = {"expected_clarification": expect, "asked": asked, "ok": asked == expect}
+    return out
 
 
 def row(item, simulations=None, ms=None):
@@ -85,6 +127,36 @@ def row(item, simulations=None, ms=None):
     }
 
 
+async def hybrid_row(engine, world, incident, llm):
+    """AI plans only. A degraded run is not a result."""
+    out = await run_recovery(engine, world, incident=incident, llm=llm, hybrid_requested=True)
+    plans = [c for c in out.candidates if c.plan.source == PlanSource.LLM]
+    ranked = rank(plans)
+    entry = {
+        "degraded": out.llm_degraded,
+        "llm_plans": len(plans),
+        "llm_infeasible": len(plans) - len(ranked),
+        "llm_calls": out.llm_calls,
+        "input_tokens": out.input_tokens,
+        "output_tokens": out.output_tokens,
+    }
+    if ranked:
+        entry.update(ranked[0].result.metrics.model_dump())
+    return entry
+
+
+def llm_factory():
+    from app.agents.budget import DailyLimit
+    from app.agents.gemini_adapter import build_llm
+    from app.config import get_settings
+
+    settings = get_settings()
+    daily = DailyLimit(settings.trace_daily_llm_call_limit)
+    if build_llm(settings, daily) is None:
+        raise SystemExit("--hybrid needs the Gemini settings in <repo>/.env")
+    return settings.gemini_model, lambda: build_llm(settings, daily)
+
+
 def main() -> int:
     stub = "--stub" in sys.argv
     if stub:
@@ -96,6 +168,7 @@ def main() -> int:
     else:
         engine = DeterministicEngine()
     report = {}
+    model, new_llm = llm_factory() if "--hybrid" in sys.argv else (None, None)
     try:
         for name, world, incident in cases():
             entry = report[name] = {"no_action": row(engine.impact(world, incident), 1)}
@@ -105,6 +178,10 @@ def main() -> int:
                 found, used = search_plans(engine, world, incident, budget, beam_width=width)
                 ms = round((time.perf_counter() - start) * 1000, 2)
                 entry[label] = row(found[0] if found else None, used, ms)
+            if new_llm:
+                if len(report) > 1:
+                    time.sleep(10)  # stay under the free-tier requests per minute
+                entry["llm"] = asyncio.run(hybrid_row(engine, world, incident, new_llm()))
             print(
                 f"{name:20}",
                 "  ".join(f"{k}={v.get('objective_eur', '-')}" for k, v in entry.items()),
@@ -112,9 +189,15 @@ def main() -> int:
     except NotImplementedError:
         print("The real engine is not implemented yet (SYS-03). Use --stub for a dry run.")
         return 1
+    intake = intake_report()
+    print("intake", f"{sum(v['ok'] for v in intake.values())}/{len(intake)} as expected")
     if not stub:
         out = ROOT / "bench/results" / f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}.json"
-        out.write_text(json.dumps({"origin": "ENGINE", "llm_calls": 0, "cases": report}, indent=2))
+        out.write_text(
+            json.dumps(
+                {"origin": "ENGINE", "model": model, "cases": report, "intake": intake}, indent=2
+            )
+        )
         print(out)
     return 0
 

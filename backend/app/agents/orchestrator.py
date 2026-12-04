@@ -108,22 +108,24 @@ async def run_recovery(
 
     def record(item: Evaluated) -> None:
         run.candidates.append(item)
-        r = item.result
+        r, pid = item.result, item.plan.id
+        refs = [r.scenario_id, pid]
+        emit(
+            RunStatus.PROPOSING,
+            RunEventType.PLAN_PROPOSED,
+            f"{item.plan.source.value.title()} proposed {pid}.",
+            [pid],
+        )
         if r.feasible:
             emit(
                 RunStatus.EVALUATING,
                 RunEventType.PLAN_EVALUATED,
-                f"{item.plan.source.value}: EUR {r.metrics.objective_eur:g}",
-                [r.scenario_id],
+                f"{pid} feasible: EUR {r.metrics.objective_eur:g}.",
+                refs,
             )
         else:
             why = r.violations[0].code.value if r.violations else "infeasible"
-            emit(
-                RunStatus.EVALUATING,
-                RunEventType.PLAN_REJECTED,
-                f"{item.plan.source.value} rejected: {why}",
-                [r.scenario_id],
-            )
+            emit(RunStatus.EVALUATING, RunEventType.PLAN_REJECTED, f"{pid} rejected: {why}.", refs)
 
     try:
         emit(RunStatus.RECEIVED, RunEventType.RUN_STARTED, "Run started")
