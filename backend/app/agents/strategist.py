@@ -19,7 +19,10 @@ from app.recovery.tools import Toolbox
 SYSTEM = (
     "Propose 1 to 3 recovery plans of at most 4 actions for a vehicle breakdown. Times are "
     "minutes from midnight. A DRY vehicle cannot carry cold cargo. Use only ids present in the "
-    "data. Do not state costs or outcomes: a separate engine computes them."
+    "data. A shipment makes its connection only if the previous leg's unload end plus "
+    "transfer_processing_min is no later than the next leg's load start "
+    "(planned_dep - load_min); after moving cargo, check this and hold the onward leg "
+    "if needed. Do not state costs or outcomes: a separate engine computes them."
 )
 
 
