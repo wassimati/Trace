@@ -12,14 +12,6 @@ RUN = {"incident_text": "T-07 broke at 08:20"}
 @pytest.mark.parametrize(
     ("method", "path", "body"),
     [
-        ("POST", "/api/sessions", None),
-        ("POST", "/api/sessions/s1/reset", None),
-        ("GET", "/api/world", None),
-        ("GET", "/api/world/graph", None),
-        ("POST", "/api/runs", RUN),
-        ("GET", "/api/runs/run-1", None),
-        ("GET", "/api/runs/run-1/events", None),
-        ("GET", "/api/runs/run-1/scenarios/sc-1", None),
         ("GET", "/api/benchmarks/latest", None),
     ],
 )

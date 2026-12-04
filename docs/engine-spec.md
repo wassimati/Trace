@@ -1,7 +1,16 @@
 # Engine specification (deterministic core)
 
 Owner: Wassim (SYS-02, SYS-03, SYS-04). Verification: Aya 2 (QA-01).
-Status: **not implemented.** Contract: `backend/app/recovery/ports.py` (EnginePort, frozen v1).
+Status: **implemented** (`backend/app/engine/`, 2026-12-04). Passes all six engine-vs-oracle
+comparisons in `backend/tests/golden` and `backend/tests/engine`. Contract:
+`backend/app/recovery/ports.py` (EnginePort, frozen v1).
+
+Implementation notes: a leg counts as departed when `planned_dep <= decision_time`; inserted
+deadheads appear in `leg_timings` as `DH-<next leg>` (kind DEADHEAD, no load/unload); a repair
+of unknown duration cancels the broken vehicle's remaining legs; a cancelled leg leaves its
+shipments UNFULFILLED. `DeterministicEngine(turnaround_after_deadhead=True)` evaluates the
+FX-12 alternative. Infeasible plans still return timings and outcomes as evidence, with
+`feasible=false` and every violation listed.
 Correctness before optimisation. No dock queues, implicit rebooking or in-transit failure in P0.
 
 ## Time and data semantics

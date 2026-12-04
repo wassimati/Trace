@@ -1,15 +1,14 @@
-"""Sandbox sessions. Status: PLANNED (SYS-05, Wassim) — returns 501 until implemented.
+"""Sandbox sessions. Ticket SYS-05.
 
-Strategy: POST /api/sessions returns a random token. Clients send it as X-Trace-Session.
-Every run, event stream, scenario and reset must verify the session owns the resource.
+POST /api/sessions returns a random token. Clients send it as X-Trace-Session. Every run,
+event stream, scenario and reset verifies that the session owns the resource (else 404).
 """
 
 from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api.deps import COMMON_ERRORS, PLANNED, SessionHeader
-from app.api.errors import not_implemented
+from app.api.deps import COMMON_ERRORS, Service, SessionHeader
 from app.api.schemas import SessionCreated, SessionReset
 
 router = APIRouter(tags=["sessions"])
@@ -19,18 +18,24 @@ router = APIRouter(tags=["sessions"])
     "/sessions",
     response_model=SessionCreated,
     status_code=201,
-    responses=PLANNED,
-    summary="PLANNED: create an isolated sandbox session with the seed world",
+    summary="Create an isolated sandbox session with the seed world",
 )
-def create_session() -> SessionCreated:
-    raise not_implemented("SYS-05", "wassim")
+def create_session(service: Service) -> SessionCreated:
+    return SessionCreated(
+        session_id=service.create_session(),
+        world_id=service.world.world_id,
+        world_version=service.world.version,
+    )
 
 
 @router.post(
     "/sessions/{session_id}/reset",
     response_model=SessionReset,
-    responses={**PLANNED, **COMMON_ERRORS},
-    summary="PLANNED: reset only this session's sandbox",
+    responses=COMMON_ERRORS,
+    summary="Reset only this session's sandbox (cancels and removes its runs)",
 )
-def reset_session(session_id: str, x_trace_session: SessionHeader) -> SessionReset:
-    raise not_implemented("SYS-05", "wassim")
+async def reset_session(
+    session_id: str, x_trace_session: SessionHeader, service: Service
+) -> SessionReset:
+    await service.reset_session(x_trace_session, session_id)
+    return SessionReset(session_id=session_id, world_version=service.world.version)

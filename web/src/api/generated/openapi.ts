@@ -47,7 +47,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** PLANNED: start a run from a structured incident or free text */
+        /** Start a run from a structured incident or free text */
         post: operations["create_run_api_runs_post"];
         delete?: never;
         options?: never;
@@ -62,7 +62,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** PLANNED: run status, baseline, candidates and recommendation */
+        /** Run status, baseline, candidates and recommendation */
         get: operations["get_run_api_runs__run_id__get"];
         put?: never;
         post?: never;
@@ -79,7 +79,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** PLANNED: run events (JSON polling with after_seq, or SSE) */
+        /** Run events (JSON polling with after_seq, or SSE with Accept: text/event-stream) */
         get: operations["get_run_events_api_runs__run_id__events_get"];
         put?: never;
         post?: never;
@@ -96,7 +96,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** PLANNED: one scenario's timings, outcomes, overlay, evidence and violations */
+        /** One scenario's timings, outcomes, overlay, evidence and violations */
         get: operations["get_scenario_api_runs__run_id__scenarios__scenario_id__get"];
         put?: never;
         post?: never;
@@ -115,7 +115,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** PLANNED: create an isolated sandbox session with the seed world */
+        /** Create an isolated sandbox session with the seed world */
         post: operations["create_session_api_sessions_post"];
         delete?: never;
         options?: never;
@@ -132,7 +132,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** PLANNED: reset only this session's sandbox */
+        /** Reset only this session's sandbox (cancels and removes its runs) */
         post: operations["reset_session_api_sessions__session_id__reset_post"];
         delete?: never;
         options?: never;
@@ -147,7 +147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** PLANNED: current session world snapshot */
+        /** Current session world snapshot (synthetic) */
         get: operations["get_world_api_world_get"];
         put?: never;
         post?: never;
@@ -164,7 +164,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** PLANNED: dependency graph nodes and typed edges */
+        /** Dependency graph: nodes and typed edges (all constraints per leg pair) */
         get: operations["get_world_graph_api_world_graph_get"];
         put?: never;
         post?: never;
@@ -434,12 +434,12 @@ export interface components {
         HealthResponse: {
             /**
              * Agents Ready
-             * @description False until the orchestrator (AI-05) is wired into the API.
+             * @description True when the recovery orchestrator (AI-05) serves POST /api/runs.
              */
             agents_ready: boolean;
             /**
              * Engine Ready
-             * @description False until the deterministic engine (SYS-03) is wired into the API.
+             * @description True when the deterministic engine (SYS-03) serves the API.
              */
             engine_ready: boolean;
             /** Environment */
@@ -1384,8 +1384,8 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned endpoint, not implemented yet */
-            501: {
+            /** @description Run caps reached (RATE_LIMITED) */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1436,15 +1436,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned endpoint, not implemented yet */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
         };
     };
     get_run_events_api_runs__run_id__events_get: {
@@ -1455,6 +1446,7 @@ export interface operations {
             header: {
                 /** @description Sandbox session token from POST /api/sessions. */
                 "X-Trace-Session": string;
+                "Last-Event-ID"?: string | null;
             };
             path: {
                 run_id: string;
@@ -1483,15 +1475,6 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Planned endpoint, not implemented yet */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1543,15 +1526,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned endpoint, not implemented yet */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
         };
     };
     create_session_api_sessions_post: {
@@ -1570,15 +1544,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionCreated"];
-                };
-            };
-            /** @description Planned endpoint, not implemented yet */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -1617,15 +1582,6 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Planned endpoint, not implemented yet */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1674,15 +1630,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned endpoint, not implemented yet */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
         };
     };
     get_world_graph_api_world_graph_get: {
@@ -1717,15 +1664,6 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Planned endpoint, not implemented yet */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };

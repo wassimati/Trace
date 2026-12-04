@@ -5,12 +5,12 @@
 Agentic disruption intelligence for logistics — built by **The Semicolons** for the
 Zyrelyx Global AI Hackathon 2026.
 
-> **Status: shared foundation — development in progress.**
-> The repository skeleton, shared contracts, seed fixture, CI and Docker image exist and run.
-> The simulation engine and AI agents are **not implemented yet**; the product UI runs only in
-> development mock mode against labelled fixtures. Only
-> `GET /api/health` works; every other endpoint answers `501 NOT_IMPLEMENTED`. No benchmark,
-> demo or deployment exists yet, so none is linked here.
+> **Status: integration — development in progress.**
+> The deterministic engine, sessions/runs API (JSON polling and fetch-SSE), SQLite run history
+> and the recovery orchestrator run end to end without an API key: the UI shows `ENGINE`
+> results for the demo incident. Hybrid (Gemini) runs are implemented but not yet verified
+> live in this repository's CI. No benchmark results, demo video or deployment exist yet, so
+> none is linked here.
 
 ---
 
@@ -102,11 +102,11 @@ FastAPI serves the built SPA and the API on the same origin. See
 ```text
 backend/            FastAPI app (uv project)
   app/domain/       shared Pydantic contracts (world, incident, actions, events, results)
-  app/engine/       deterministic simulator            — not implemented yet
-  app/recovery/     EnginePort (frozen), FakeEngine, greedy/search/scoring — partly stubbed
-  app/agents/       LLMPort, Gemini adapter, intake, strategist, orchestrator — stubs
+  app/engine/       deterministic simulator, dependency graph, causal evidence
+  app/recovery/     EnginePort (frozen), FakeEngine (tests only), greedy/search/scoring
+  app/agents/       LLMPort, Gemini adapter, intake, strategist, orchestrator
   app/api/          routes, error envelope, HTTP schemas (health implemented)
-  app/persistence/  SQLite sessions/runs             — not implemented yet
+  app/persistence/  SQLite sessions, runs, events, scenarios
   app/data/         synthetic seed world + reference incident/plans
   tests/            contracts, api, agents, engine, golden
 web/                React app (npm project)
@@ -221,9 +221,8 @@ tests and CI run fully without an API key.
 
 ## Current limitations
 
-- Engine, agents and persistence are not implemented (foundation phase). The product UI
-  (incident, clarification, trace, Scenario Lab, proof card) runs only in development mock mode
-  against labelled fixtures until the API exists.
+- One synthetic world (the corrected mini fixture); one incident type (pre-departure vehicle
+  breakdown). Several fixture details are assumptions awaiting sign-off (see below).
 - Shared contracts and the seed fixture are drafts awaiting team review; several fixture
   details are documented assumptions (FX-01…FX-12 in [docs/decisions.md](docs/decisions.md)).
 - Contract examples and UI mocks are illustrative (`origin: "FIXTURE"`), not measured results.

@@ -22,14 +22,14 @@ types in `web/src/api/generated/openapi.ts` are generated from it. Examples:
 | Method & path | Request | Success | Status |
 |---|---|---|---|
 | `GET /health` | — | `200 HealthResponse` | **Implemented** |
-| `POST /sessions` | — | `201 SessionCreated` | Planned → `501` |
-| `GET /world` | header | `200 World` | Planned → `501` |
-| `GET /world/graph` | header | `200 WorldGraph` | Planned → `501` |
-| `POST /runs` | header, `CreateRunRequest` | `202 RunAccepted` | Planned → `501` |
-| `GET /runs/{id}` | header | `200 RunView` | Planned → `501` |
-| `GET /runs/{id}/events` | header, `?after_seq=` or `Accept: text/event-stream` | `200 RunEvent[]` / SSE | Planned → `501` |
-| `GET /runs/{id}/scenarios/{sid}` | header | `200 ScenarioDetail` | Planned → `501` |
-| `POST /sessions/{id}/reset` | header | `200 SessionReset` | Planned → `501` |
+| `POST /sessions` | — | `201 SessionCreated` | **Implemented** (SYS-05) |
+| `GET /world` | header | `200 World` | **Implemented** (SYS-05) |
+| `GET /world/graph` | header | `200 WorldGraph` | **Implemented** (SYS-05) |
+| `POST /runs` | header, `CreateRunRequest` | `202 RunAccepted` | **Implemented** (SYS-05) |
+| `GET /runs/{id}` | header | `200 RunView` | **Implemented** (SYS-05) |
+| `GET /runs/{id}/events` | header, `?after_seq=` or `Accept: text/event-stream` | `200 RunEvent[]` / SSE | **Implemented** (SYS-05) |
+| `GET /runs/{id}/scenarios/{sid}` | header | `200 ScenarioDetail` | **Implemented** (SYS-05) |
+| `POST /sessions/{id}/reset` | header | `200 SessionReset` | **Implemented** (SYS-05) |
 | `GET /benchmarks/latest` | — | `200` benchmark report JSON (schema TBD in AI-05) | Planned → `501` |
 | `POST /runs/{id}/approve` | `base_version`, `scenario_id` | `200` / `409` if stale | **P1**, not registered |
 
@@ -57,6 +57,19 @@ Every error uses one envelope and never includes stack traces:
 
 Planned (AI-02/AI-05, to be confirmed): `LLM_UNAVAILABLE`, `LLM_BUDGET_EXHAUSTED` — used in
 run events / `RunView.error`; a degraded LLM does not fail a run.
+
+## Conventions (2026-12-04)
+
+- `ConstraintViolation.action_index` is **0-based** (0 = first action of the plan); `null`
+  for plan-level violations or violations not attributable to one action (e.g. a cycle).
+- `scenario_id` is derived from (world, incident, plan) and the plan id includes its source,
+  so every Scenario Lab row has its own id. Identical inputs give identical ids.
+- Runs: one active run per session and at most 8 globally (`429 RATE_LIMITED`). An unknown
+  session token answers `404 NOT_FOUND`. Terminal run events (`RUN_COMPLETED`, `RUN_FAILED`,
+  `RUN_CANCELLED`, `CLARIFICATION_REQUESTED`) are stored only after the final `RunView` and
+  every `ScenarioDetail`, so a client that sees one can read complete results.
+- `POST /sessions/{id}/reset` cancels the session's running runs and removes its runs,
+  events and scenarios; the seed world is immutable, so `world_version` stays the same.
 
 ## Sessions
 

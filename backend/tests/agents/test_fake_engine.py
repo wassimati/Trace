@@ -39,6 +39,6 @@ def test_fake_engine_unknown_ids(world):
         FakeEngine().alternatives(world, "SH-99")
 
 
-def test_production_engine_is_not_implemented_yet(world, incident):
-    with pytest.raises(NotImplementedError):
-        DeterministicEngine().impact(world, incident)
+def test_production_engine_is_labelled_engine(world, incident):
+    """The real engine (SYS-03) exists; only it may label results ENGINE."""
+    assert DeterministicEngine().impact(world, incident).origin.value == "ENGINE"

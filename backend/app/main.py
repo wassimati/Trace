@@ -25,7 +25,8 @@ def create_app() -> FastAPI:
         version=APP_VERSION,
         description=(
             "TRACE — agentic disruption intelligence for logistics. "
-            "Phase: shared foundation. Only /api/health is implemented; endpoints marked "
+            "Phase: integration. Sessions, world, graph, runs, events (JSON polling and "
+            "fetch-SSE) and scenarios run on the deterministic engine; endpoints marked "
             "PLANNED return 501 NOT_IMPLEMENTED. All data is synthetic."
         ),
         separate_input_output_schemas=False,

@@ -18,9 +18,9 @@ DATA = BACKEND / "app/data"
 
 
 @pytest.fixture
-def settings() -> Settings:
-    # Never read the developer's real .env in tests.
-    return Settings(_env_file=None, trace_env="test")
+def settings(tmp_path: Path) -> Settings:
+    # Never read the developer's real .env in tests; one throwaway SQLite file per test.
+    return Settings(_env_file=None, trace_env="test", trace_db_path=str(tmp_path / "t.sqlite3"))
 
 
 @pytest.fixture
