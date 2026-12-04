@@ -82,7 +82,7 @@ function RunWorkspace({ runId }: { runId: string }) {
   const resetWorkspace = useWorkspace((s) => s.reset)
 
   // Same query keys as the trace and the Lab: one cache, no extra requests.
-  const run = useQuery({ queryKey: ['run', runId], queryFn: () => getRun(runId), retry: false })
+  const run = useQuery({ queryKey: ['run', runId], queryFn: ({ signal }) => getRun(runId, { signal }), retry: false })
   const recommendedId = run.data?.recommendation?.scenario_id ?? null
   const activeSummary = orderScenarios(run.data).find((s) => s.scenario_id === activeScenarioId)
   const detail = useQuery({

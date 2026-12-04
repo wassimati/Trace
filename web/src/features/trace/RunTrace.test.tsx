@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, StreamUnavailableError, getEvents, getRun, streamEvents } from '@/api/client'
 import type { RunEvent, RunView } from '@/api/types'
 import runEventsFixture from '@/mocks/fixtures/run_events.json'
@@ -25,8 +25,16 @@ const RETRY_DELAYS = [5, 5, 5] as const
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const bySeq = (...seqs: number[]) => FIXTURE_EVENTS.filter((e) => seqs.includes(e.seq))
 
-function renderTrace(runId = 'run-0001', retryDelaysMs: readonly number[] = RETRY_DELAYS, onCompare?: () => void) {
+// Every client a test creates is cleared afterwards, so no query outlives its test.
+const clients: QueryClient[] = []
+function newClient() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  clients.push(qc)
+  return qc
+}
+
+function renderTrace(runId = 'run-0001', retryDelaysMs: readonly number[] = RETRY_DELAYS, onCompare?: () => void) {
+  const qc = newClient()
   return render(
     <QueryClientProvider client={qc}>
       <RunTrace runId={runId} pollMs={POLL_MS} retryDelaysMs={retryDelaysMs} onCompare={onCompare} />
@@ -45,6 +53,10 @@ beforeEach(() => {
   // Streaming unavailable (as while the endpoint answers 501): these tests cover polling.
   streamEventsMock.mockReset()
   streamEventsMock.mockRejectedValue(new StreamUnavailableError('NOT_IMPLEMENTED', 'Planned'))
+})
+
+afterEach(() => {
+  for (const qc of clients.splice(0)) qc.clear()
 })
 
 type StreamImpl = Parameters<typeof streamEventsMock.mockImplementation>[0]
@@ -158,11 +170,43 @@ describe('RunTrace', () => {
 
     const rejected = (await screen.findByText('Plan rejected')).closest('li')!
     expect(rejected).toHaveAttribute('data-status', 'rejected')
-    const card = await within(rejected).findByRole('note')
-    expect(card).toHaveTextContent('Proposed by the LLM · rejected by the engine')
-    expect(card).toHaveTextContent('LLM: T-05 replaces T-07 on L-12')
-    expect(card).toHaveTextContent('SH-21 requires a reefer; T-05 is DRY.')
-    expect(card).toHaveTextContent('REEFER_REQUIRED')
+    // The card first shows the event summary; the label and exact reason come with the run view,
+    // which arrives in a later request. Wait for that final state. toHaveTextContent reads the
+    // card's whole text, so the reason matches even though it spans several elements.
+    await waitFor(() => {
+      const card = within(rejected).getByRole('note')
+      expect(card).toHaveTextContent('Proposed by the LLM · rejected by the engine')
+      expect(card).toHaveTextContent('LLM: T-05 replaces T-07 on L-12')
+      expect(card).toHaveTextContent('SH-21 requires a reefer; T-05 is DRY.')
+      expect(card).toHaveTextContent('REEFER_REQUIRED')
+    })
+  })
+
+  it('fetches the run view once when the first events arrive, with an abort signal', async () => {
+    getEventsMock.mockResolvedValue(FIXTURE_EVENTS)
+    renderTrace()
+    await screen.findByRole('region', { name: 'Evaluated scenarios' })
+    await sleep(POLL_MS * 5)
+    expect(getRunMock).toHaveBeenCalledTimes(1)
+    expect(getRunMock.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal)
+    expect(getEventsMock.mock.calls[0]?.[2]?.signal).toBeInstanceOf(AbortSignal)
+  })
+
+  it('fetches the run view again for each later event', async () => {
+    getEventsMock.mockResolvedValueOnce(bySeq(1, 2)).mockResolvedValueOnce(bySeq(3, 4, 5, 6, 7, 8, 9))
+    renderTrace()
+    await screen.findByText('Run completed.')
+    await waitFor(() => expect(getRunMock).toHaveBeenCalledTimes(2))
+  })
+
+  it('aborts the trace request on unmount', async () => {
+    getEventsMock.mockReturnValue(new Promise(() => {}))
+    const { unmount } = renderTrace()
+    await waitFor(() => expect(getEventsMock).toHaveBeenCalled())
+    const signal = getEventsMock.mock.calls[0]?.[2]?.signal
+    expect(signal?.aborted).toBe(false)
+    unmount()
+    expect(signal?.aborted).toBe(true)
   })
 
   it('falls back to the event summary when the run view is unavailable', async () => {
@@ -288,7 +332,7 @@ describe('RunTrace', () => {
 
   it('does not restart when re-rendered with equal retry delays in a new array', async () => {
     getEventsMock.mockResolvedValueOnce(bySeq(1, 2)).mockResolvedValue([])
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const qc = newClient()
     const ui = (delays: number[]) => (
       <QueryClientProvider client={qc}>
         <RunTrace runId="run-0001" pollMs={POLL_MS} retryDelaysMs={delays} />

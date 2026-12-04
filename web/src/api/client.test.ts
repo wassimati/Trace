@@ -87,6 +87,23 @@ describe('api mode', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
     await expect(getRun('run-9')).rejects.toMatchObject({ code: 'NETWORK_ERROR', status: 0 })
   })
+
+  it('passes the abort signal to fetch, and a cancelled request is an abort, not NETWORK_ERROR', async () => {
+    setSessionId('s_test')
+    const fetchMock = vi.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) =>
+          init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))),
+        ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const controller = new AbortController()
+    const pending = getRun('run-9', { signal: controller.signal })
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(fetchMock.mock.calls[0]?.[1].signal).toBe(controller.signal)
+    controller.abort()
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+  })
 })
 
 const sseResponse = (chunks: string[], contentType = 'text/event-stream') => {

@@ -20,7 +20,7 @@ import { clarifiedText, recallIncidentText, rememberIncidentText } from './incid
  */
 export function Clarification({ runId }: { runId: string }) {
   // Same query key as the trace, which refetches it as events arrive.
-  const run = useQuery({ queryKey: ['run', runId], queryFn: () => getRun(runId), retry: false })
+  const run = useQuery({ queryKey: ['run', runId], queryFn: ({ signal }) => getRun(runId, { signal }), retry: false })
   const view = run.data
   if (view?.status !== 'NEEDS_CLARIFICATION' || !view.clarification) return null
   return <ClarificationForm runId={runId} clarification={view.clarification} mode={view.mode} />

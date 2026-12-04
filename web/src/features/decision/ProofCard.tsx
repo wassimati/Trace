@@ -32,7 +32,7 @@ interface ProofCardProps {
  */
 export function ProofCard({ runId, selectedId }: ProofCardProps) {
   // Same query keys as the trace and the Lab: one cache, no extra requests.
-  const run = useQuery({ queryKey: ['run', runId], queryFn: () => getRun(runId), retry: false })
+  const run = useQuery({ queryKey: ['run', runId], queryFn: ({ signal }) => getRun(runId, { signal }), retry: false })
   const scenarios = orderScenarios(run.data)
   const recommendation = run.data?.recommendation
   const scenario = resolveSelected(scenarios, selectedId, recommendation)

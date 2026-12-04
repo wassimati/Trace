@@ -71,7 +71,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
         ...init.headers,
       },
     })
-  } catch {
+  } catch (e) {
+    // A request the caller cancelled is not a backend failure: let the abort through.
+    if (init.signal?.aborted) throw e
     throw new ApiRequestError(0, 'NETWORK_ERROR', 'Backend unreachable')
   }
   const body: unknown = await res.json().catch(() => null)
@@ -140,15 +142,20 @@ export async function createRun(incidentText: string, options: CreateRunOptions 
   return sessionRequest<RunAccepted>('/runs', { method: 'POST', body: JSON.stringify(body) })
 }
 
-export async function getRun(runId: string): Promise<RunView> {
+/** Abort a request whose answer is no longer wanted (unmount, superseded query). */
+export interface RequestOptions {
+  signal?: AbortSignal
+}
+
+export async function getRun(runId: string, { signal }: RequestOptions = {}): Promise<RunView> {
   if (isMock()) return fromMock((m) => m.getRun(runId))
-  return sessionRequest<RunView>(`/runs/${encodeURIComponent(runId)}`)
+  return sessionRequest<RunView>(`/runs/${encodeURIComponent(runId)}`, { signal })
 }
 
 /** Events with seq > afterSeq, in order. Poll with the last seen seq. */
-export async function getEvents(runId: string, afterSeq = 0): Promise<RunEvent[]> {
+export async function getEvents(runId: string, afterSeq = 0, { signal }: RequestOptions = {}): Promise<RunEvent[]> {
   if (isMock()) return fromMock((m) => m.getEvents(runId, afterSeq))
-  return sessionRequest<RunEvent[]>(`/runs/${encodeURIComponent(runId)}/events?after_seq=${afterSeq}`)
+  return sessionRequest<RunEvent[]>(`/runs/${encodeURIComponent(runId)}/events?after_seq=${afterSeq}`, { signal })
 }
 
 /** Dependency graph of the session's world (nodes and typed edges), for the network view. */

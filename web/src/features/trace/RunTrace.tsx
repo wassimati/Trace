@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { CircleCheck, CircleX, ListTree, LoaderCircle, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { getRun } from '@/api/client'
 import { lastSeq } from '@/api/events'
 import type { RunEvent, RunView, ScenarioSummary } from '@/api/types'
@@ -50,10 +50,22 @@ export function RunTrace({ runId, onCompare, pollMs, retryDelaysMs, streaming }:
   const seq = lastSeq(trace.events)
 
   // The run view carries scenario labels and exact rejection reasons for event refs.
-  const run = useQuery({ queryKey: ['run', runId], queryFn: () => getRun(runId), enabled: seq > 0, retry: false })
+  const run = useQuery({
+    queryKey: ['run', runId],
+    queryFn: ({ signal }) => getRun(runId, { signal }),
+    enabled: seq > 0,
+    retry: false,
+  })
+  // Follow the trace: fetch the run view again after each new event. The first event enables
+  // the query, which fetches on its own; refetching then as well would cancel that request and
+  // send a second one, so the labels and reasons would arrive one round trip late.
   const { refetch } = run
+  const followedSeq = useRef(0)
   useEffect(() => {
-    if (seq > 0) void refetch()
+    if (seq === 0) return
+    const previous = followedSeq.current
+    followedSeq.current = seq
+    if (previous > 0) void refetch()
   }, [seq, refetch])
 
   const scenarios = runScenarios(run.data)

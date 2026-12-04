@@ -130,7 +130,7 @@ export function useRunTrace(runId: string, options: RunTraceOptions = {}): RunTr
     async function poll() {
       setTransport('polling')
       try {
-        const page = await getEvents(runId, lastSeq(eventsRef.current))
+        const page = await getEvents(runId, lastSeq(eventsRef.current), { signal: controller.signal })
         if (cancelled) return
         failures = 0
         setRetryAttempt(0)

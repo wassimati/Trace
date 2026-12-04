@@ -46,7 +46,7 @@ interface ScenarioLabProps {
  */
 export function ScenarioLab({ runId, selectedId, onSelect }: ScenarioLabProps) {
   // Same query key as the trace, which refetches it as events arrive.
-  const run = useQuery({ queryKey: ['run', runId], queryFn: () => getRun(runId), retry: false })
+  const run = useQuery({ queryKey: ['run', runId], queryFn: ({ signal }) => getRun(runId, { signal }), retry: false })
   const scenarios = orderScenarios(run.data)
   const details = useQueries({
     queries: scenarios.map((s) => ({
