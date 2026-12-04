@@ -20,6 +20,21 @@ export default defineConfig({
     },
   },
   preview: { port: 4173, strictPort: true },
+  build: {
+    rollupOptions: {
+      output: {
+        // Long-lived vendor code in its own chunks: React (every page), React Flow (graph only).
+        // A chunk also takes in its package's dependencies. React Flow depends on zustand, which
+        // the workspace store uses on every page, so zustand goes with React; otherwise every page
+        // would have to load the React Flow chunk.
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler|zustand|use-sync-external-store)[\\/]/.test(id))
+            return 'react'
+          if (/[\\/]node_modules[\\/]@xyflow[\\/]/.test(id)) return 'react-flow'
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

@@ -1,17 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, FileCheck2, FlaskConical, ListTree, Network, PanelRight, Truck } from 'lucide-react'
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiRequestError, getRun, getWorldGraph } from '@/api/client'
 import type { ScenarioDetail } from '@/api/types'
 import { ProofCard } from '@/features/decision/ProofCard'
 import { EvidenceTable } from '@/features/evidence/EvidenceTable'
-import { DependencyGraph } from '@/features/graph/DependencyGraph'
 import { OriginBadge } from '@/features/graph/OriginBadge'
 import { Clarification } from '@/features/incident/Clarification'
 import { DEMO_STATE } from '@/features/overview/demo'
 import { CausalInspector } from '@/features/inspector/CausalInspector'
-import { ScenarioLab } from '@/features/scenarios/ScenarioLab'
 import { orderScenarios, scenarioDetailQuery } from '@/features/scenarios/scenarioDisplay'
 import { EventTimeline } from '@/features/timeline/EventTimeline'
 import { RunTrace } from '@/features/trace/RunTrace'
@@ -22,6 +20,13 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { useWorkspace } from '@/state/workspace'
 
 const LAB_ID = 'scenario-lab'
+
+// The two heavy screens load on demand, in their own chunks: the graph brings React Flow and
+// dagre, the Lab its comparison table. The page around them renders at once.
+const DependencyGraph = lazy(() =>
+  import('@/features/graph/DependencyGraph').then((m) => ({ default: m.DependencyGraph })),
+)
+const ScenarioLab = lazy(() => import('@/features/scenarios/ScenarioLab').then((m) => ({ default: m.ScenarioLab })))
 
 function showScenarioLab() {
   const lab = document.getElementById(LAB_ID)
@@ -129,7 +134,15 @@ function RunWorkspace({ runId }: { runId: string }) {
         {/* Network and inspector: Aya 2's components (VIS-01…04), fed through the API client. */}
         <div className="flex min-h-0 flex-col [&>section]:flex-1">
           {graph.isSuccess ? (
-            <DependencyGraph graph={graph.data} scenario={activeDetail} height={540} />
+            <Suspense
+              fallback={
+                <Panel title="Network" icon={Network} className="flex-1">
+                  <LoadingState label="Loading the network view…" />
+                </Panel>
+              }
+            >
+              <DependencyGraph graph={graph.data} scenario={activeDetail} height={540} />
+            </Suspense>
           ) : (
             <Panel title="Network" icon={Network} className="flex-1">
               <GraphState query={graph} />
@@ -154,7 +167,9 @@ function RunWorkspace({ runId }: { runId: string }) {
 
       <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(300px,380px)] items-start gap-3">
         <Panel id={LAB_ID} title="Scenario Lab" icon={FlaskConical} className="focus-visible:outline-none">
-          <ScenarioLab key={runId} runId={runId} selectedId={activeScenarioId} onSelect={selectScenario} />
+          <Suspense fallback={<LoadingState label="Loading the Scenario Lab…" />}>
+            <ScenarioLab key={runId} runId={runId} selectedId={activeScenarioId} onSelect={selectScenario} />
+          </Suspense>
         </Panel>
         <Panel title="Proof card" icon={FileCheck2}>
           <ProofCard key={runId} runId={runId} selectedId={activeScenarioId} />
