@@ -38,6 +38,11 @@ def test_v2_health_lists_every_endpoint_and_is_honest(tmp_path):
     implemented = [e for e in body["endpoints"] if e["status"] == "IMPLEMENTED"]
     assert sorted(e["path"] for e in implemented) == [
         "/api/v2/health",
+        "/api/v2/orgs/{org_id}/analyses",
+        "/api/v2/orgs/{org_id}/analyses/{analysis_id}",
+        "/api/v2/orgs/{org_id}/analyses/{analysis_id}/scenarios/{scenario_id}",
+        "/api/v2/orgs/{org_id}/incidents",
+        "/api/v2/orgs/{org_id}/incidents",
         "/api/v2/orgs/{org_id}/jobs",
         "/api/v2/orgs/{org_id}/jobs/{job_id}",
         "/api/v2/orgs/{org_id}/jobs/{job_id}/cancel",

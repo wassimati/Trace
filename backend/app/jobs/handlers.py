@@ -135,7 +135,17 @@ class JobContext:
         return snapshot
 
 
-Handler = Callable[[JobContext, Any], dict[str, Any]]
+@dataclass(frozen=True)
+class Finalize:
+    """What a handler returns when it also persists domain rows: `write(conn)` runs in the
+    worker's fenced success transaction (JobStore.succeed), so the rows, the job result and the
+    terminal event commit together, and a worker that lost its lease writes nothing."""
+
+    result: dict[str, Any]
+    write: Callable[[Any], None]
+
+
+Handler = Callable[[JobContext, Any], "dict[str, Any] | Finalize"]
 
 
 @dataclass(frozen=True)
@@ -148,6 +158,9 @@ class JobSpec:
     timeout_s: float = 600
     environments: frozenset[str] | None = None
     """Restrict to these TRACE_ENV values (None = everywhere)."""
+    direct: bool = True
+    """False: created only by its own endpoint (e.g. POST /analyses creates the analysis row
+    and its job together), never through the generic POST /jobs."""
 
     def allowed_in(self, environment: str) -> bool:
         return self.environments is None or environment in self.environments
@@ -220,7 +233,10 @@ register(
 
 
 def _register_platform_handlers() -> None:
-    from app.jobs import snapshot_compile  # noqa: F401  (registers snapshot.compile)
+    from app.jobs import (
+        analysis_recover,  # noqa: F401  (registers analysis.recover)
+        snapshot_compile,  # noqa: F401  (registers snapshot.compile)
+    )
 
 
 _register_platform_handlers()

@@ -40,6 +40,7 @@ from app.domain.v2.jobs import JobKind, JobQueue, JobStatus
 from app.jobs.handlers import (
     REGISTRY,
     Cancelled,
+    Finalize,
     JobContext,
     PermanentError,
     RetryableError,
@@ -166,7 +167,10 @@ def _execute(store: JobStore, claim: Claim, cfg: WorkerConfig) -> str:
         finally:
             beat.done.set()
             beat.join(timeout=5)
-        store.succeed(claim, result)  # fenced: raises LeaseLost if the lease was lost
+        if isinstance(result, Finalize):  # domain rows commit with the result, fenced
+            store.succeed(claim, result.result, result.write)
+        else:
+            store.succeed(claim, result)  # fenced: raises LeaseLost if the lease was lost
         return "succeeded"
     except Cancelled:
         try:
@@ -180,7 +184,8 @@ def _execute(store: JobStore, claim: Claim, cfg: WorkerConfig) -> str:
     except PermanentError as exc:
         return _fail(store, claim, exc.code, exc.message, retryable=False)
     except (RetryableError, OperationalError, TimeoutError, ConnectionError) as exc:
-        code = getattr(exc, "code", "TRANSIENT")
+        # only our RetryableError carries a TRACE code (SQLAlchemy's `.code` is a doc link id)
+        code = exc.code if isinstance(exc, RetryableError) else "TRANSIENT"
         return _fail(store, claim, code, type(exc).__name__, retryable=True)
     except Exception as exc:  # never persist stack traces or provider text
         log.exception("handler error in job %s", claim.job_id)
