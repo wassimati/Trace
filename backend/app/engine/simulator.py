@@ -27,7 +27,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 
 from app.domain.actions import NoAction, PlanSource, RecoveryPlan
 from app.domain.events import SimulationEventType as E
@@ -48,7 +49,9 @@ from app.domain.results import (
 from app.domain.world import LegKind, Priority, VehicleType, World
 from app.engine.causal import EventLog, causal_paths, hhmm
 from app.engine.graph import build_dependency_graph, find_cycle, schedule_order
-from app.engine.interventions import WorkingLeg, WorkingState, apply_actions
+from app.engine.interventions import WorkingLeg, WorkingState, apply_actions, tariff_of
+from app.engine.money import Amount
+from app.engine.snapshot_input import SnapshotWorld
 from app.engine.validator import validate_static
 from app.recovery.ports import EngineInputError, UnknownEntityError
 
@@ -86,6 +89,25 @@ class Scheduled:
 
 
 @dataclass
+class _Outcome:
+    """A shipment outcome before money is expressed in a result unit."""
+
+    fields: dict
+    penalty: Amount
+    cause_key: str | None
+
+
+@dataclass
+class _Run:
+    """Everything one evaluation computed, before it is shaped into a result."""
+
+    state: WorkingState
+    log: EventLog
+    schedule: list[Scheduled] = field(default_factory=list)
+    outcomes: list[_Outcome] = field(default_factory=list)
+
+
+@dataclass
 class _Resource:
     location: str
     end: int | None = None
@@ -110,6 +132,11 @@ class DeterministicEngine:
         return self.evaluate(world, incident, plan)
 
     def evaluate(self, world: World, incident: Incident, plan: RecoveryPlan) -> SimulationResult:
+        run = self._run(world, incident, plan)
+        return self._result(world, incident, plan, run)
+
+    def _run(self, world, incident: Incident, plan: RecoveryPlan) -> _Run:
+        """The scheduling core, shared by v1 worlds and v2 snapshots (app.engine.snapshot)."""
         self._check_incident(world, incident)
         state = apply_actions(world, incident, plan)
         state.violations += validate_static(world, state)
@@ -124,11 +151,11 @@ class DeterministicEngine:
                 f"Dependency cycle: {' -> '.join(cycle)}.",
                 tuple(cycle),
             )
-            return self._result(world, incident, plan, state, log, [], [])
+            return _Run(state, log)
 
         schedule = self._schedule(world, incident, state, log, schedule_order(graph))
         outcomes = self._outcomes(world, state, schedule, log)
-        return self._result(world, incident, plan, state, log, schedule, outcomes)
+        return _Run(state, log, schedule, outcomes)
 
     def options_for_leg(self, world: World, leg_id: str) -> list[VehicleOption]:
         leg = self._leg(world, leg_id)
@@ -226,11 +253,18 @@ class DeterministicEngine:
         return world.leg(leg_id)
 
     @staticmethod
-    def _check_incident(world: World, incident: Incident) -> None:
+    def _check_incident(world, incident: Incident) -> None:
         if incident.target_vehicle_id not in {v.id for v in world.vehicles}:
             raise UnknownEntityError("vehicle", incident.target_vehicle_id)
-        if incident.at >= 1440 or incident.decision_time >= 1440:
-            raise EngineInputError("incident must happen within the operating day (< 24:00)")
+        if not isinstance(world, SnapshotWorld):  # v1 World: one operating day
+            if incident.at >= 1440 or incident.decision_time >= 1440:
+                raise EngineInputError("incident must happen within the operating day (< 24:00)")
+            return
+        horizon = world.horizon_min
+        if incident.at >= horizon or incident.decision_time >= horizon:
+            raise EngineInputError(
+                f"incident must happen within the snapshot horizon (< {horizon} min)"
+            )
 
     @staticmethod
     def _log_roots(world: World, incident: Incident, state: WorkingState, log: EventLog) -> None:
@@ -458,7 +492,7 @@ class DeterministicEngine:
                 (driver_id, dh_id),
                 blame,
             )
-        state.action_cost_eur += link.distance_km * world.cost_model.deadhead_per_km_eur
+        state.action_cost += tariff_of(world).deadhead(link.distance_km)
         vs.location, vs.end, vs.end_key, vs.after_deadhead = (
             leg.origin,
             arrival,
@@ -483,8 +517,8 @@ class DeterministicEngine:
         return used
 
     @staticmethod
-    def _outcomes(world, state, schedule, log) -> list[ShipmentOutcome]:
-        rules, cm = world.rules, world.cost_model
+    def _outcomes(world, state, schedule, log) -> list[_Outcome]:
+        rules, tariff = world.rules, tariff_of(world)
         by_leg = {s.leg.id: s for s in schedule}
         out = []
         for ship in sorted(world.shipments, key=lambda s: s.id):
@@ -534,7 +568,7 @@ class DeterministicEngine:
                 or cause is not None
                 or any(s is None or s.cancelled for s in route)
             ):
-                fee = cm.critical_unfulfilled_eur if critical else cm.standard_unfulfilled_eur
+                fee = tariff.unfulfilled(critical)
                 key = log.add(
                     f"unfulfilled-{ship.id}",
                     t_fail if t_fail is not None else 0,
@@ -544,28 +578,27 @@ class DeterministicEngine:
                     deadline=ship.deadline,
                 )
                 out.append(
-                    ShipmentOutcome(
-                        shipment_id=ship.id,
-                        priority=ship.priority,
-                        status=ShipmentStatus.UNFULFILLED,
-                        deadline=ship.deadline,
-                        delivered_at=None,
-                        penalty_eur=fee,
-                        missed_connection_leg_id=missed_leg,
-                        cause_event_id=key,
+                    _Outcome(
+                        {
+                            "shipment_id": ship.id,
+                            "priority": ship.priority,
+                            "status": ShipmentStatus.UNFULFILLED,
+                            "deadline": ship.deadline,
+                            "delivered_at": None,
+                            "missed_connection_leg_id": missed_leg,
+                        },
+                        fee,
+                        key,
                     )
                 )
                 continue
             last = route[-1]
             late = max(0, last.unload_end - ship.deadline)
             if late == 0:
-                status, fee = ShipmentStatus.DELIVERED_ON_TIME, 0.0
-            elif critical:
-                status = ShipmentStatus.DELIVERED_LATE
-                fee = cm.critical_late_base_eur + cm.critical_late_per_min_eur * late
+                status, fee = ShipmentStatus.DELIVERED_ON_TIME, tariff.zero()
             else:
                 status = ShipmentStatus.DELIVERED_LATE
-                fee = cm.standard_late_base_eur + cm.standard_late_per_min_eur * late
+                fee = tariff.late(critical, late)
             key = log.add(
                 f"delivered-{ship.id}",
                 last.unload_end,
@@ -576,20 +609,37 @@ class DeterministicEngine:
                 late_min=late,
             )
             out.append(
-                ShipmentOutcome(
-                    shipment_id=ship.id,
-                    priority=ship.priority,
-                    status=status,
-                    deadline=ship.deadline,
-                    delivered_at=last.unload_end,
-                    late_min=late,
-                    penalty_eur=fee,
-                    cause_event_id=key,
+                _Outcome(
+                    {
+                        "shipment_id": ship.id,
+                        "priority": ship.priority,
+                        "status": status,
+                        "deadline": ship.deadline,
+                        "delivered_at": last.unload_end,
+                        "late_min": late,
+                    },
+                    fee,
+                    key,
                 )
             )
         return out
 
-    def _result(self, world, incident, plan, state, log, schedule, outcomes) -> SimulationResult:
+    def _result(
+        self,
+        world,
+        incident: Incident,
+        plan: RecoveryPlan,
+        run: _Run,
+        *,
+        identity: list | None = None,
+        to_eur: Callable[[Amount], float] | None = None,
+    ) -> SimulationResult:
+        """Shape a run as the v1 SimulationResult. `identity` names the input in the scenario
+        id and state hash (v1: world id + version). `to_eur` converts the tariff's amounts to
+        euros for display (v1: the amounts already are euros)."""
+        state, log, schedule = run.state, run.log, run.schedule
+        identity = identity if identity is not None else [world.world_id, world.version]
+        eur = to_eur or (lambda amount: amount)
         events = log.finalize()
         timings = tuple(
             LegTiming(
@@ -616,11 +666,15 @@ class DeterministicEngine:
             for s in sorted(schedule, key=lambda s: s.leg.id)
         )
         outcomes = tuple(
+            ShipmentOutcome(**o.fields, penalty_eur=eur(o.penalty), cause_event_id=o.cause_key)
+            for o in run.outcomes
+        )
+        outcomes = tuple(
             o.model_copy(update={"cause_event_id": log.id_of(o.cause_event_id)}) for o in outcomes
         )
         violations = tuple(_unique(state.violations))
         penalty = sum(o.penalty_eur for o in outcomes)
-        action_cost = round(state.action_cost_eur, 2)
+        action_cost = eur(tariff_of(world).settle(state.action_cost))
         count = {s: sum(o.status == s for o in outcomes) for s in ShipmentStatus}
         metrics = ScenarioMetrics(
             objective_eur=round(action_cost + penalty, 2),
@@ -680,7 +734,7 @@ class DeterministicEngine:
 
         canonical = json.dumps(
             {
-                "world": [world.world_id, world.version],
+                "world": identity,
                 "incident": incident.model_dump(mode="json", exclude={"source_text"}),
                 "plan": plan.model_dump(mode="json"),
                 "engine": {"turnaround_after_deadhead": self.turnaround_after_deadhead},
@@ -696,8 +750,7 @@ class DeterministicEngine:
         digest = hashlib.sha256(canonical.encode()).hexdigest()
         scenario_key = json.dumps(
             [
-                world.world_id,
-                world.version,
+                *identity,
                 incident.model_dump(mode="json", exclude={"source_text"}),
                 plan.model_dump(mode="json"),
                 self.turnaround_after_deadhead,
