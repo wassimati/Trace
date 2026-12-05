@@ -3,7 +3,14 @@
 The demo, "Report a breakdown" and the workspace need no account. Accounts are for the team
 platform: your own organization, its members and what each member may do.
 
-## What you need
+## Just want to see it? Practice mode
+
+Open "Your team" and click **Try it with sample data**. Sign-in, creating a team and adding
+people are already filled in with sample data (Semicolon Logistics, Dana, Omar, Sam, Lea), so
+each step is one click. It is labelled "Practice" on every screen, lives only in that browser
+tab and is never sent to the server. Nothing below is needed for it.
+
+## What you need (real accounts)
 
 - Docker (for PostgreSQL and the local Keycloak).
 - The backend and frontend as usual (`make dev`).

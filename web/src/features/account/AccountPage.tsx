@@ -1,21 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, LogIn, LogOut, UserRound } from 'lucide-react'
+import { Building2, FlaskConical, LogIn, LogOut, UserRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { ApiRequestError } from '@/api/client'
+import { isPractice, SAMPLE } from '@/api/practice'
 import type { Me, Organization } from '@/api/types'
 import { createOrg, getMe, listOrgs, LOGIN_URL, logout } from '@/api/v2'
 import { Button, buttonVariants } from '@/ui/primitives/button'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { ME_KEY, ORGS_KEY } from './keys'
+import { PracticeBanner } from './PracticeBanner'
 import { roleName } from './roles'
-
 
 /**
  * "Your team" (TEN-01, TEN-03, Aya 1): sign in, see who you are, your organizations, create one.
- * Every state is the server's real answer: not signed in (401), sign-in not set up (503), or the
- * signed-in user. Nothing here is a fixture; the demo itself needs no account.
+ * Outside practice mode every state is the server's real answer: not signed in (401), sign-in
+ * not switched on (503), or the signed-in user. Practice mode (sample data, chosen by the
+ * visitor) is always shown with a banner.
  */
 export function AccountPage() {
   useDocumentTitle('Your team')
@@ -25,16 +27,25 @@ export function AccountPage() {
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Your team</h1>
         <p className="mt-2 max-w-3xl text-lg text-muted-foreground">
-          Sign in to work with your own organization: your people, your network, your decisions. The demo and
-          "Report a breakdown" work without an account.
+          Sign in, create your team and choose what each person can do. The demo and "Report a breakdown" work
+          without an account.
         </p>
       </div>
+      {me.data && isPractice() && (
+        <PracticeBanner>Try it: create the team, then click "Manage members" and add a person.</PracticeBanner>
+      )}
       {me.isPending && <LoadingState label="Checking whether you are signed in…" />}
       {me.isError && <SignedOut error={me.error} onRetry={() => void me.refetch()} />}
       {me.data && <SignedIn me={me.data} />}
     </div>
   )
 }
+
+const TRY_LINK = (
+  <Link to="/account/try" className={buttonVariants({ variant: 'outline' })}>
+    <FlaskConical aria-hidden /> Try it with sample data
+  </Link>
+)
 
 function SignedOut({ error, onRetry }: { error: Error; onRetry: () => void }) {
   const status = error instanceof ApiRequestError ? error.status : 0
@@ -44,12 +55,13 @@ function SignedOut({ error, onRetry }: { error: Error; onRetry: () => void }) {
         <h2 id="signin-h" className="text-xl font-semibold">
           You are not signed in
         </h2>
-        <p className="mt-2 text-muted-foreground">
-          You will be sent to your organization's login page, then straight back here.
-        </p>
-        <a href={LOGIN_URL} className={buttonVariants({ className: 'mt-4' })}>
-          <LogIn aria-hidden /> Sign in
-        </a>
+        <p className="mt-2 text-muted-foreground">Sign in with your account, or try it first with sample data.</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a href={LOGIN_URL} className={buttonVariants()}>
+            <LogIn aria-hidden /> Sign in
+          </a>
+          {TRY_LINK}
+        </div>
       </section>
     )
   }
@@ -57,17 +69,22 @@ function SignedOut({ error, onRetry }: { error: Error; onRetry: () => void }) {
     return (
       <section aria-labelledby="off-h" className="rounded-md border border-border-strong bg-card p-6">
         <h2 id="off-h" className="text-xl font-semibold">
-          Sign-in is not set up on this server
+          Real accounts are not switched on here yet
         </h2>
-        <p className="mt-2">{error.message}</p>
         <p className="mt-2 text-muted-foreground">
-          Accounts need the team platform (PostgreSQL) and a login provider. The setup is described in
-          docs/identity-local.md. Everything else in TRACE works without an account.
+          You can still see how it works: sign in, create a team and add people, all with sample data. Nothing is
+          saved.
         </p>
+        <div className="mt-4">{TRY_LINK}</div>
       </section>
     )
   }
-  return <ErrorState title="Your account could not be loaded" message={error.message} onRetry={onRetry} />
+  return (
+    <div className="space-y-4">
+      <ErrorState title="Your account could not be loaded" message={error.message} onRetry={onRetry} />
+      {TRY_LINK}
+    </div>
+  )
 }
 
 function SignedIn({ me }: { me: Me }) {
@@ -100,7 +117,7 @@ function SignedIn({ me }: { me: Me }) {
             </p>
           </div>
           <Button variant="outline" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
-            <LogOut aria-hidden /> Sign out
+            <LogOut aria-hidden /> {isPractice() ? 'Leave practice' : 'Sign out'}
           </Button>
         </div>
         {signOut.isError && <p className="mt-3 text-sm text-destructive">Signing out failed: {signOut.error.message}</p>}
@@ -164,7 +181,7 @@ function OrgRow({ org, permissions }: { org: Organization; permissions: string[]
 
 function CreateOrg() {
   const queryClient = useQueryClient()
-  const [name, setName] = useState('')
+  const [name, setName] = useState<string>(isPractice() ? SAMPLE.company : '')
   const create = useMutation({
     mutationFn: createOrg,
     onSuccess: () => {

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiRequestError } from '@/api/client'
+import { isPractice, SAMPLE, sampleName } from '@/api/practice'
 import type { MembershipUpsert, MembershipView } from '@/api/types'
 import { getMe, listMembers, listOrgs, putMember } from '@/api/v2'
 import { Button } from '@/ui/primitives/button'
@@ -9,7 +10,12 @@ import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
 import { ME_KEY, ORGS_KEY } from './keys'
+import { PracticeBanner } from './PracticeBanner'
 import { PERMISSIONS, ROLE_PRESETS, VIEWER, permissionLabel, roleName } from './roles'
+
+function presetOf(role: string | undefined): readonly string[] | undefined {
+  return ROLE_PRESETS.find((r) => r.name === role)?.permissions
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -31,6 +37,8 @@ export function MembersPage() {
   const org = orgs.data?.find((o) => o.org_id === orgId)
   const mine = me.data?.memberships.find((m) => m.org_id === orgId)
   const [editing, setEditing] = useState<MembershipView | null>(null)
+  const [saved, setSaved] = useState<string | null>(null)
+  const practice = isPractice()
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-6 py-8">
@@ -44,16 +52,29 @@ export function MembersPage() {
           you have yourself.
         </p>
       </div>
+      {practice && <PracticeBanner>Pick a person below, check the role, and click "Save member".</PracticeBanner>}
       {(members.isPending || me.isPending) && <LoadingState label="Loading members…" />}
       {members.isError && <MembersError error={members.error} onRetry={() => void members.refetch()} />}
       {members.data && me.data && (
         <>
           <MembersTable members={members.data} myUserId={me.data.user_id} onEdit={setEditing} />
+          {saved && (
+            <p role="status" className="text-sm font-medium">
+              {saved}
+            </p>
+          )}
           <MemberForm
-            key={editing?.membership_id ?? 'new'}
+            key={editing?.membership_id ?? `new-${members.data.length}`}
             orgId={orgId}
             myPermissions={mine?.permissions ?? []}
             editing={editing}
+            members={members.data}
+            practice={practice}
+            onEdit={() => setSaved(null)}
+            onSaved={(view) => {
+              setSaved(`Saved. ${sampleName(view.user_id) ?? 'This person'} is now: ${roleName(view.permissions)}.`)
+              setEditing(null)
+            }}
             onDone={() => setEditing(null)}
           />
         </>
@@ -94,7 +115,7 @@ function MembersTable({
       <table className="w-full text-sm">
         <thead className="text-left text-muted-foreground">
           <tr>
-            <th className="px-5 py-2 font-medium">Person (user ID)</th>
+            <th className="px-5 py-2 font-medium">Person</th>
             <th className="px-5 py-2 font-medium">Role</th>
             <th className="px-5 py-2 font-medium">Sites</th>
             <th className="px-5 py-2 font-medium">Can approve up to</th>
@@ -107,7 +128,7 @@ function MembersTable({
             return (
               <tr key={m.membership_id}>
                 <td className="px-5 py-2">
-                  <code title={m.user_id}>{m.user_id.slice(0, 8)}…</code>
+                  {sampleName(m.user_id) ?? <code title={m.user_id}>{m.user_id.slice(0, 8)}…</code>}
                   {me && <span className="ml-2 text-muted-foreground">(you)</span>}
                 </td>
                 <td className="px-5 py-2">{roleName(m.permissions)}</td>
@@ -135,23 +156,49 @@ function MemberForm({
   orgId,
   myPermissions,
   editing,
+  members,
+  practice,
+  onEdit,
+  onSaved,
   onDone,
 }: {
   orgId: string
   myPermissions: string[]
   editing: MembershipView | null
+  members: MembershipView[]
+  practice: boolean
+  onEdit: () => void
+  onSaved: (view: MembershipView) => void
   onDone: () => void
 }) {
   const queryClient = useQueryClient()
   const held = new Set(myPermissions)
-  const [userId, setUserId] = useState(editing?.user_id ?? '')
-  const [perms, setPerms] = useState<Set<string>>(new Set(editing?.permissions ?? VIEWER))
-  const [sites, setSites] = useState(editing?.site_ids?.join(', ') ?? '')
-  const [limit, setLimit] = useState(editing?.approval_limit ? String(editing.approval_limit.amount_minor / 100) : '')
+  // Practice: offer the sample people who are not members yet, already filled in.
+  const choices = practice && !editing ? SAMPLE.people.filter((p) => !members.some((m) => m.user_id === p.user_id)) : []
+  const first = choices[0]
+  const [userId, setUserId] = useState<string>(editing?.user_id ?? first?.user_id ?? '')
+  const [perms, setPerms] = useState<Set<string>>(new Set(editing?.permissions ?? presetOf(first?.role) ?? VIEWER))
+  const [sites, setSites] = useState(editing?.site_ids?.join(', ') ?? first?.sites.join(', ') ?? '')
+  const [limit, setLimit] = useState(
+    editing?.approval_limit ? String(editing.approval_limit.amount_minor / 100) : (first?.limit?.toString() ?? ''),
+  )
+
+  const pick = (id: string) => {
+    const person = SAMPLE.people.find((p) => p.user_id === id)
+    if (!person) return
+    setUserId(person.user_id)
+    setPerms(new Set(presetOf(person.role) ?? VIEWER))
+    setSites(person.sites.join(', '))
+    setLimit(person.limit?.toString() ?? '')
+  }
 
   const save = useMutation({
     mutationFn: (body: MembershipUpsert) => putMember(orgId, body),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['v2', 'members', orgId] }),
+    onMutate: onEdit,
+    onSuccess: (view) => {
+      onSaved(view)
+      void queryClient.invalidateQueries({ queryKey: ['v2', 'members', orgId] })
+    },
   })
 
   const validId = UUID.test(userId.trim())
@@ -190,7 +237,26 @@ function MemberForm({
         {editing ? 'Change a member' : 'Add a member'}
       </h2>
       <form onSubmit={submit} className="space-y-5 p-5">
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        {choices.length > 0 && (
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Person
+            <select
+              value={userId}
+              onChange={(e) => pick(e.target.value)}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal"
+            >
+              {choices.map((p) => (
+                <option key={p.user_id} value={p.user_id}>
+                  {p.name} (sample person)
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {practice && !editing && choices.length === 0 && (
+          <p className="text-sm text-muted-foreground">All the sample people are in your team. Click "Change" to edit one.</p>
+        )}
+        <label className={cn('flex flex-col gap-1 text-sm font-medium', choices.length > 0 && 'sr-only')}>
           User ID
           <input
             value={userId}
@@ -202,7 +268,7 @@ function MemberForm({
             className="h-9 rounded-md border border-input bg-background px-3 font-mono text-sm font-normal"
           />
         </label>
-        <p id="user-id-hint" className="-mt-4 text-sm text-muted-foreground">
+        <p id="user-id-hint" className={cn('-mt-4 text-sm text-muted-foreground', choices.length > 0 && 'sr-only')}>
           The person signs in to TRACE once, then sends you the user ID shown on their "Your team" page.
         </p>
 
@@ -286,11 +352,6 @@ function MemberForm({
             </Button>
           )}
         </div>
-        {save.isSuccess && (
-          <p role="status" className="text-sm">
-            Saved. This person is now: {roleName(save.data.permissions)}.
-          </p>
-        )}
         {save.isError && (
           <p role="alert" className="text-sm text-destructive">
             Not saved: {save.error.message}

@@ -75,7 +75,10 @@ function fakeServer(opts: { signedIn?: boolean; myPermissions?: readonly string[
   return fetch
 }
 
-beforeEach(() => vi.stubEnv('VITE_TRACE_DATA_MODE', 'api'))
+beforeEach(() => {
+  sessionStorage.clear()
+  vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
+})
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
@@ -89,14 +92,14 @@ describe('Your team page (TEN-01, TEN-03)', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/api/v2/auth/login')
   })
 
-  it('says plainly when sign-in is not set up, with the server message', async () => {
+  it('says plainly when real accounts are not switched on, and offers practice', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => error(503, 'DISABLED', 'login is not configured in this deployment (TRACE_OIDC_*)')),
     )
     renderAt('/account')
-    expect(await screen.findByRole('heading', { name: 'Sign-in is not set up on this server' })).toBeInTheDocument()
-    expect(screen.getByText('login is not configured in this deployment (TRACE_OIDC_*)')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Real accounts are not switched on here yet' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Try it with sample data' })).toHaveAttribute('href', '/account/try')
   })
 
   it('in mock mode shows no made-up account and calls no server', async () => {
@@ -104,7 +107,7 @@ describe('Your team page (TEN-01, TEN-03)', () => {
     const fetch = vi.fn().mockRejectedValue(new Error('must not be called'))
     vi.stubGlobal('fetch', fetch)
     renderAt('/account')
-    expect(await screen.findByRole('heading', { name: 'Sign-in is not set up on this server' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Real accounts are not switched on here yet' })).toBeInTheDocument()
     expect(screen.queryByText(/Signed in as/)).not.toBeInTheDocument()
     expect(fetch.mock.calls.filter(([u]) => String(u).startsWith('/api/v2'))).toHaveLength(0)
   })
@@ -187,5 +190,55 @@ describe('Members page (TEN-03)', () => {
     vi.stubGlobal('fetch', fakeServer({ myPermissions: ['org:read'] }))
     renderAt(`/account/orgs/${ORG}`)
     expect(await screen.findByText('Only members who can "Manage members" see this list.')).toBeInTheDocument()
+  })
+})
+
+describe('Practice with sample data (TEN-01)', () => {
+  it('signs in, creates the team and adds a sample person with everything filled in, never calling the server', async () => {
+    const fetch = vi.fn(async (url: string) =>
+      url === '/api/health'
+        ? json({ status: 'ok' })
+        : error(503, 'DISABLED', 'login is not configured in this deployment (TRACE_OIDC_*)'),
+    )
+    vi.stubGlobal('fetch', fetch)
+    renderAt('/account')
+    await userEvent.click(await screen.findByRole('link', { name: 'Try it with sample data' }))
+
+    // Sign in: already filled in
+    expect(screen.getByLabelText('Email')).toHaveValue('dana@semicolon.example')
+    expect(screen.getByLabelText('Password')).not.toHaveValue('')
+    await userEvent.click(screen.getByRole('tab', { name: 'Sign up' }))
+    expect(screen.getByLabelText('Your name')).toHaveValue('Dana Dispatcher')
+    const calls = fetch.mock.calls.length
+    await userEvent.click(screen.getByRole('button', { name: 'Sign up' }))
+
+    // Your team: practice banner, team name filled in
+    expect(await screen.findByRole('heading', { name: /Signed in as Dana Dispatcher/ })).toBeInTheDocument()
+    expect(screen.getByText('Practice with sample data.')).toBeInTheDocument()
+    expect(screen.getByLabelText('New organization')).toHaveValue('Semicolon Logistics')
+    await userEvent.click(screen.getByRole('button', { name: 'Create organization' }))
+    expect(await screen.findByText('Your role: Admin')).toBeInTheDocument()
+
+    // Members: a sample person, role, sites and limit filled in
+    await userEvent.click(screen.getByRole('link', { name: 'Manage members' }))
+    expect(await screen.findByRole('heading', { name: 'Members of Semicolon Logistics' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Person')).toHaveDisplayValue('Omar Approver (sample person)')
+    expect(screen.getByRole('button', { name: /^Approver/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Can approve plans up to (€)')).toHaveValue('500')
+    await userEvent.click(screen.getByRole('button', { name: 'Save member' }))
+    expect(await screen.findByText('Saved. Omar Approver is now: Approver.')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('Omar Approver')).toBeInTheDocument()
+    // The next sample person is ready
+    expect(screen.getByLabelText('Person')).toHaveDisplayValue('Sam Planner (sample person)')
+
+    expect(fetch.mock.calls.slice(calls).filter(([u]) => String(u).startsWith('/api/v2'))).toHaveLength(0)
+  })
+
+  it('leaving practice goes back to the real answer', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => error(503, 'DISABLED', 'off')))
+    sessionStorage.setItem('trace.practice', JSON.stringify({ name: 'Dana Dispatcher', orgs: [], members: [] }))
+    renderAt('/account')
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave practice' }))
+    expect(await screen.findByRole('heading', { name: 'Real accounts are not switched on here yet' })).toBeInTheDocument()
   })
 })
