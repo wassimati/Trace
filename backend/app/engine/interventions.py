@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from app.domain.actions import HoldDeparture, NoAction, ReassignLegs, RecoveryPlan, TransferShipment
-from app.domain.incident import Incident
+from app.domain.incident import Incident, absent_driver_id, broken_vehicle_id
 from app.domain.results import ConstraintViolation, ViolationCode
 from app.domain.world import LegKind, World
 from app.engine.money import Amount, EuroTariff, Tariff
@@ -128,14 +128,26 @@ def apply_actions(world: World, incident: Incident, plan: RecoveryPlan) -> Worki
                     i,
                 )
                 continue
-            if action.vehicle_id == incident.target_vehicle_id:
+            if action.vehicle_id == broken_vehicle_id(incident):
                 state.violate(
                     ViolationCode.VEHICLE_UNAVAILABLE,
                     f"{action.vehicle_id} is the broken vehicle.",
                     (action.vehicle_id,),
                     i,
                 )
-            if not drivers[action.driver_id].available:
+            # An absent driver may take a leg after a known return (the scheduler makes it wait);
+            # one who is gone for the rest of the horizon may not take any.
+            if (
+                action.driver_id == absent_driver_id(incident)
+                and incident.available_again_at is None
+            ):
+                state.violate(
+                    ViolationCode.DRIVER_UNAVAILABLE,
+                    f"{action.driver_id} is unavailable for the rest of the horizon.",
+                    (action.driver_id,),
+                    i,
+                )
+            elif not drivers[action.driver_id].available:
                 state.violate(
                     ViolationCode.DRIVER_UNAVAILABLE,
                     f"Driver {action.driver_id} is not available.",
