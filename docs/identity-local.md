@@ -37,7 +37,8 @@ tab and is never sent to the server. Nothing below is needed for it.
    ```
 
 3. `make dev`, open http://localhost:5173/account and click **Sign in**. Use `dana`,
-   `omar` or `lea` with the password `change-me-local-only` (synthetic, local only).
+   `omar` or `lea` with the password `change-me-local-only` (synthetic, local only), or click
+   **Register** on the login page to create your own account.
 
 4. As Dana, create an organization: you become its **Admin**. To add Omar, he signs in once
    and sends you the user ID shown on his "Your team" page; open **Manage members**, paste the

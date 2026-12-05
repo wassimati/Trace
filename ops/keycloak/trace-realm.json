@@ -3,7 +3,7 @@
   "displayName": "TRACE (local development)",
   "enabled": true,
   "sslRequired": "external",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
   "loginWithEmailAllowed": true,
   "resetPasswordAllowed": false,
   "bruteForceProtected": true,
@@ -81,5 +81,7 @@
         }
       ]
     }
-  ]
+  ],
+  "registrationEmailAsUsername": false,
+  "verifyEmail": false
 }
