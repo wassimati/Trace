@@ -39,6 +39,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "app.persistence",
         "app.jobs",
         "app.platform",
+        "app.integrations",
         "networkx",
     ),
     "engine": (
@@ -48,8 +49,16 @@ RULES: dict[str, tuple[str, ...]] = {
         "app.persistence",
         "app.jobs",
         "app.platform",
+        "app.integrations",  # the engine never reads live provider data (ADR 0010 s.1, s.7)
     ),
-    "recovery": (*IO_AND_FRAMEWORKS, "app.api", "app.persistence", "app.jobs", "app.platform"),
+    "recovery": (
+        *IO_AND_FRAMEWORKS,
+        "app.api",
+        "app.persistence",
+        "app.jobs",
+        "app.platform",
+        "app.integrations",
+    ),
     # agents propose; they never write operational state or touch storage
     "agents": (
         "fastapi",
@@ -64,9 +73,20 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "jobs": ("fastapi", "starlette", "app.api", "app.agents"),
     "identity": ("sqlalchemy", "psycopg", "sqlite3", "app.engine", "app.agents", "app.jobs"),
-    # future integration adapters (fuel, telematics, geo): read external data, never write
-    # snapshots, jobs or decisions directly
-    "integrations": ("app.jobs.store", "app.persistence", "app.platform.db", "app.engine"),
+    # integration adapters (fuel, geo; PLT-09): read external data, never write snapshots, jobs
+    # or decisions, never call the engine, recovery, agents or the API layer
+    "integrations": (
+        "app.jobs",
+        "app.persistence",
+        "app.platform",
+        "app.engine",
+        "app.recovery",
+        "app.agents",
+        "app.api",
+        "sqlalchemy",
+        "psycopg",
+        "sqlite3",
+    ),
 }
 
 ALLOWED_EXCEPTIONS = {
