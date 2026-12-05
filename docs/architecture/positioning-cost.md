@@ -158,7 +158,7 @@ Found during the integration review (2026-12-05), reproduced on `rc/v2-integrati
    H is only a validation *warning*, so a feasible plan with such an arrival is possible in
    principle (no case in the demo).
 2. **Depends on the horizon.** The cost of a missed obligation is `base + per_min × (H − d)`:
-   the same failure costs €1,590 with a 1-day horizon and about €29,000 with a 14-day horizon.
+   the same failure costs €1,590 with a 1-day horizon and €39,030 with a 14-day horizon (5,000 + 200 × 19,490 minor).
    That makes the horizon, a modelling-window choice, an economic parameter.
 3. **No effect on today's rankings.** No action can cancel a leg. Cancellation comes only from the
    incident, and then it applies to every plan that does not recover the leg. Recovering plans
