@@ -13,6 +13,8 @@ from app.domain.actions import HoldDeparture, NoAction, ReassignLegs, RecoveryPl
 from app.domain.incident import Incident
 from app.domain.results import ConstraintViolation, ViolationCode
 from app.domain.world import LegKind, World
+from app.engine.money import Amount, EuroTariff, Tariff
+from app.engine.snapshot_input import SnapshotWorld
 
 
 @dataclass
@@ -57,7 +59,8 @@ class WorkingState:
     legs: dict[str, WorkingLeg]
     routes: dict[str, list[str]]
     applied: list[AppliedAction] = field(default_factory=list)
-    action_cost_eur: float = 0.0
+    action_cost: Amount = 0.0
+    """Accumulated action cost in the tariff's unit (float EUR for v1, minor units for v2)."""
     violations: list[ConstraintViolation] = field(default_factory=list)
 
     def violate(
@@ -68,6 +71,11 @@ class WorkingState:
                 code=code, message=message[:300], entity_ids=ids, action_index=index
             )
         )
+
+
+def tariff_of(world) -> Tariff:
+    """The input's own tariff (SnapshotWorld) or the historical v1 euro tariff."""
+    return world.tariff if isinstance(world, SnapshotWorld) else EuroTariff(world.cost_model)
 
 
 def fork(world: World) -> WorkingState:
@@ -89,7 +97,7 @@ def fork(world: World) -> WorkingState:
         for lg in world.legs
     }
     routes = {s.id: list(s.leg_ids) for s in world.shipments}
-    return WorkingState(legs=legs, routes=routes)
+    return WorkingState(legs=legs, routes=routes, action_cost=tariff_of(world).zero())
 
 
 def departed(leg: WorkingLeg, incident: Incident) -> bool:
@@ -101,7 +109,7 @@ def apply_actions(world: World, incident: Incident, plan: RecoveryPlan) -> Worki
     state = fork(world)
     vehicles = {v.id: v for v in world.vehicles}
     drivers = {d.id: d for d in world.drivers}
-    cm = world.cost_model
+    tariff = tariff_of(world)
 
     for i, action in enumerate(plan.actions):
         if isinstance(action, NoAction):
@@ -148,7 +156,7 @@ def apply_actions(world: World, incident: Incident, plan: RecoveryPlan) -> Worki
                     action.driver_id,
                     i,
                 )
-            state.action_cost_eur += cm.reassign_eur
+            state.action_cost += tariff.reassign()
             state.applied.append(
                 AppliedAction(
                     i,
@@ -190,7 +198,7 @@ def apply_actions(world: World, incident: Incident, plan: RecoveryPlan) -> Worki
             state.legs[src].shipment_ids.remove(sid)
             state.legs[dst].shipment_ids.append(sid)
             state.legs[dst].cargo_added_by = i
-            state.action_cost_eur += cm.transfer_eur
+            state.action_cost += tariff.transfer()
             state.applied.append(
                 AppliedAction(i, action.type, sid, {"from_leg": src, "to_leg": dst})
             )
@@ -221,6 +229,6 @@ def apply_actions(world: World, incident: Incident, plan: RecoveryPlan) -> Worki
                     i,
                 )
             leg.hold_min, leg.hold_action = total, i
-            state.action_cost_eur += cm.hold_eur
+            state.action_cost += tariff.hold()
             state.applied.append(AppliedAction(i, action.type, leg.id, {"minutes": action.minutes}))
     return state
