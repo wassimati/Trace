@@ -299,7 +299,7 @@
     "sign-off recorded"
    ],
    "spec": "backend/tests/contracts/golden_v2/README.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "PLT-02",

@@ -32,7 +32,7 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | ID | Task | Owner | Reviewer | Priority | Status | Depends on |
 |---|---|---|---|---|---|---|
 | PLT-01 | Contract freeze sign-off: v2 contracts, endpoint catalog, change process (all four review) | Wassim | Soultane | P0 | in_review | — |
-| RES-01 | Independent re-check of golden v2 (transfer/hold) and sign-off of the v1 oracle | Aya 2 | Wassim | P0 | todo | — |
+| RES-01 | Independent re-check of golden v2 (transfer/hold) and sign-off of the v1 oracle | Aya 2 | Wassim | P0 | in_review | — |
 
 ## v2
 

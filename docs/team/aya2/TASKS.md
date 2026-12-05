@@ -28,7 +28,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## RES-01 — Independent re-check of golden v2 (transfer/hold) and sign-off of the v1 oracle
 
-- Phase / priority / status: foundation / P0 / todo
+- Phase / priority / status: foundation / P0 / in_review
 - Reviewer: Wassim
 - Depends on: none
 - Paths: backend/tests/contracts/golden_v2/, docs/golden/
