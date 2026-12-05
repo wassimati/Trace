@@ -239,7 +239,7 @@
     "hand-checked for 2 failures"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_progress"
   },
   {
    "id": "INT-02",

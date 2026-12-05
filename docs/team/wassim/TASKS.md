@@ -179,7 +179,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 | ID | Task | Owner | Reviewer | Priority | Status | Depends on |
 |---|---|---|---|---|---|---|
 | RES-08 | Real-API end-to-end test (Playwright against the built image) in CI | Aya 2 | Wassim | P0 | in_review | P0-07 |
-| RES-02 | N-1 vulnerability scan on the demo world (engine v1 via adapter) -> VulnerabilityReport | Aya 2 | Wassim | P1 | todo | PLT-01 |
+| RES-02 | N-1 vulnerability scan on the demo world (engine v1 via adapter) -> VulnerabilityReport | Aya 2 | Wassim | P1 | in_progress | PLT-01 |
 | RES-01 | Independent re-check of golden v2 (transfer/hold) and sign-off of the v1 oracle | Aya 2 | Wassim | P0 | in_review | — |
 | AI-11 | My Plan backend (needs PlanSource OPERATOR contract change) | Soultane | Wassim | P1 | todo | PLT-01 |
 | AI-13 | Durable LLM reservations and global quota in PostgreSQL | Soultane | Wassim | P2 | todo | PLT-02 |
