@@ -20,7 +20,7 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 
 | ID | Task | Owner | Reviewer | Priority | Status | Depends on |
 |---|---|---|---|---|---|---|
-| PLT-07 | Deploy the v0.2-stable demo on an approved free host, warm-up and smoke | Wassim | Soultane | P0 | todo | P0-07 |
+| PLT-07 | Deploy the v0.2-stable demo on an approved free host, warm-up and smoke | Wassim | Soultane | P0 | done | P0-07 |
 | RES-08 | Real-API end-to-end test (Playwright against the built image) in CI | Aya 2 | Wassim | P0 | todo | P0-07 |
 | AI-06 | Benchmark forensics: store proposed plans and prompts; explain the EUR 3,075 plateau | Soultane | Aya 1 | P0 | in_review | — |
 | TEN-09 | Honest AI page: benchmark results from /api/benchmarks/latest and what AI did in this run | Aya 1 | Aya 2 | P1 | todo | P0-06 |
@@ -83,7 +83,6 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 
 ```mermaid
 flowchart LR
-  PLT_07["PLT-07<br/>Wassim"]
   RES_08["RES-08<br/>Aya 2"]
   AI_06["AI-06<br/>Soultane"]
   TEN_09["TEN-09<br/>Aya 1"]
@@ -127,7 +126,6 @@ flowchart LR
   RES_07["RES-07<br/>Aya 2"]
   INT_01["INT-01<br/>Wassim"]
   PLT_01 --> RES_02
-  PLT_07 --> INT_02
   PLT_01 --> PLT_02
   PLT_01 --> PLT_03
   PLT_03 --> PLT_04
