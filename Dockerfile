@@ -22,13 +22,28 @@ ENV UV_COMPILE_BYTECODE=1 \
     PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock backend/.python-version ./
-RUN uv sync --locked --no-dev --no-install-project
+# Extra uv dependency groups. Empty (default) = the public demo image, unchanged. "platform" =
+# the v2 staging image: PostgreSQL drivers, Alembic migrations and ops/staging/start.sh
+# (TRACE_PROCESS_MODE=api|worker|combined|migrate, docs/infrastructure/staging-image.md).
+ARG TRACE_UV_GROUPS=""
+RUN uv sync --locked --no-dev --no-install-project \
+    $(for g in ${TRACE_UV_GROUPS}; do printf ' --group %s' "$g"; done)
 COPY backend/app ./app
 # Real benchmark reports served by GET /api/benchmarks/latest (engine output only).
 COPY bench/results /app/bench/results
 COPY --from=web /app/web/dist /app/web/dist
 
-RUN useradd --create-home --uid 10001 trace \
+# Staging files are copied only when the platform group is requested (bind mounts add nothing
+# to the demo image's file system).
+RUN --mount=type=bind,source=backend/migrations,target=/tmp/staging/migrations \
+    --mount=type=bind,source=backend/alembic.ini,target=/tmp/staging/alembic.ini \
+    --mount=type=bind,source=ops/staging,target=/tmp/staging/ops \
+    case " ${TRACE_UV_GROUPS} " in *" platform "*) \
+        cp -R /tmp/staging/migrations /tmp/staging/alembic.ini /app/backend/ \
+        && mkdir -p /app/ops && cp -R /tmp/staging/ops /app/ops/staging \
+        && rm -rf /app/backend/migrations/__pycache__ /app/ops/staging/__pycache__ ;; \
+    esac \
+ && useradd --create-home --uid 10001 trace \
  && mkdir -p /app/data && chown trace:trace /app/data
 USER trace
 
