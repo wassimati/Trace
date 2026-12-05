@@ -53,6 +53,7 @@ from app.jobs.handlers import (
 )
 from app.jobs.metrics import WORKER
 from app.jobs.store import Claim, JobStore
+from app.platform import tracing
 from app.platform.db import make_engine, pool_status
 from app.platform.errors import LeaseLost
 from app.platform.metrics_server import MetricsServer
@@ -143,7 +144,15 @@ def run_one(
     _log("job.claimed", **base)
     WORKER.busy.set(1, queue=queue.value)
     try:
-        outcome = _execute(store, claim, cfg, queue.value)
+        with tracing.span(
+            f"job {claim.kind}",
+            trace__job__id=claim.job_id,
+            trace__job__kind=claim.kind,
+            trace__job__queue=queue.value,
+            trace__job__attempt=claim.attempt,
+        ) as span:
+            outcome = _execute(store, claim, cfg, queue.value)
+            span.set(trace__job__outcome=WORKER.outcome(outcome))
     finally:
         WORKER.busy.set(0, queue=queue.value)
     elapsed = time.monotonic() - started
@@ -259,6 +268,7 @@ def main(argv: list[str] | None = None) -> int:
     queue = JobQueue(args.queue)
     stopping = threading.Event()
     server = _start_metrics(args.metrics_port, store, queue)
+    tracing.configure(f"trace-worker-{queue.value}", tracing.env_enabled())
 
     def _stop(signum, _frame):
         _log("worker.stopping", worker=worker, signal=signum)
@@ -285,6 +295,7 @@ def main(argv: list[str] | None = None) -> int:
             stopping.wait(args.poll)
     if server is not None:
         server.stop()
+    tracing.shutdown()  # flushes pending spans
     _log("worker.stopped", worker=worker)
     return 0
 

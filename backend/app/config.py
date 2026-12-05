@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     """Mount /api/v2 (contract skeleton; every route answers 501 until implemented)."""
     trace_metrics_enabled: bool = False
     """Expose Prometheus metrics at /metrics."""
+    trace_otel_enabled: bool = False
+    """Export OpenTelemetry traces (OTLP/HTTP, standard OTEL_* variables). Needs the optional
+    `otel` dependency group; off by default (app.platform.tracing)."""
     trace_metrics_token: SecretStr | None = None
     """If set, /metrics (API and workers) requires `Authorization: Bearer <token>`. Use it
     whenever the metrics port is reachable from outside a private network. Never logged."""

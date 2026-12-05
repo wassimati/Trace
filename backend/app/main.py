@@ -19,6 +19,7 @@ from app.api import routes_health, routes_runs, routes_sessions, routes_world
 from app.api.errors import TraceError, install_error_handlers
 from app.api.v2.routes import build_router as build_v2_router
 from app.config import APP_VERSION, Settings, get_settings
+from app.platform import tracing
 from app.platform.errors import TraceDomainError
 from app.platform.ids import correlation_id
 from app.platform.metrics import CONTENT_TYPE, Registry, token_ok
@@ -41,13 +42,23 @@ def create_app() -> FastAPI:
     install_error_handlers(app)
     metrics = Registry()
     app.state.metrics = metrics
+    tracing.configure("trace-api", get_settings().trace_otel_enabled)
 
     @app.middleware("http")
     async def correlate_and_measure(request: Request, call_next):
         cid = correlation_id(request.headers.get("x-correlation-id"))
         started = time.perf_counter()
-        response = await call_next(request)
-        template = _route_template(request)
+        with tracing.span(
+            f"{request.method} request",
+            server=True,
+            carrier=request.headers,
+            http__request__method=request.method,
+            trace__correlation_id=cid,
+        ) as span:
+            response = await call_next(request)
+            template = _route_template(request)
+            span.rename(f"{request.method} {template}")
+            span.set(http__route=template, http__response__status_code=response.status_code)
         response.headers["X-Correlation-ID"] = cid
         metrics.observe(
             request.method, template, response.status_code, time.perf_counter() - started

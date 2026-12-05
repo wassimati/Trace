@@ -90,3 +90,7 @@ jobs:
       - name: Platform tests (must not be skipped)
         run: uv run pytest tests/platform -rs | tee /tmp/platform.log; ! grep -q "SKIPPED" /tmp/platform.log
         shell: bash -euo pipefail {0}
+      - run: uv sync --locked --group platform --group otel
+      - name: Optional OpenTelemetry tracing tests (PLT-06, must not be skipped)
+        run: uv run pytest tests/api/test_tracing.py -rs | tee /tmp/otel.log; ! grep -q "SKIPPED" /tmp/otel.log
+        shell: bash -euo pipefail {0}
