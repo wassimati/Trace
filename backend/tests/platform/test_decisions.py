@@ -14,6 +14,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import ProgrammingError
 
+from app.engine.simulator import ENGINE_VERSION
 from app.platform.audit import verify_chain
 from app.platform.db import lock_operational_state, tenant_tx
 from app.platform.decision_store import DecisionStore
@@ -124,7 +125,7 @@ def test_approve_end_to_end_record_audit_outbox_log_and_replay(client, ready, en
     rec = r.json()
     assert rec["status"] == "APPROVED" and rec["sequence"] == 1
     assert rec["plan_id"] == plan["plan_id"] and rec["analysis_id"] == view["analysis_id"]
-    assert rec["snapshot_hash"] == ready["hash"] and rec["engine_version"] == "1.0.0"
+    assert rec["snapshot_hash"] == ready["hash"] and rec["engine_version"] == ENGINE_VERSION
     assert rec["objective"] == plan["metrics"]["objective"]
     assert rec["previous_record_hash"] is None and rec["record_hash"].startswith("sha256:")
     assert counts(engines, a) == {"decisions": 1, "audit": 1, "outbox": 1}
