@@ -7,6 +7,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { startPractice } from '@/api/practice'
 import { mockReactFlowDom } from '@/features/graph/testing/reactFlowMock'
 import type { RunTraceOptions } from '@/features/trace/useRunTrace'
 import { setSessionId } from '@/state/session'
@@ -57,6 +58,7 @@ beforeEach(() => {
   if (!('ResizeObserver' in globalThis)) vi.stubGlobal('ResizeObserver', ResizeObserverStub)
   setSessionId(null)
   sessionStorage.clear()
+  startPractice('Dana Dispatcher') // the app needs a signed-in user; practice mode counts
 })
 afterEach(() => {
   vi.unstubAllEnvs()

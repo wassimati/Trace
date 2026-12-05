@@ -8,9 +8,13 @@ you see comes from the running app, and each result shows its origin (`ENGINE`,
 **Where:** the public URL is given in the submission form. The online deployment is PLT-07
 (Wassim). Until it is live, run the app locally (see the last section).
 
-## 1. The recovery demo (about 4 minutes, no account needed)
+## 1. The recovery demo (about 4 minutes)
 
-1. **Home** says what TRACE does in one sentence.
+Only **Home** and the **Demo** tour are open without an account. Everything else needs you to
+sign in: open **Your team** and sign in, or press **Try it with sample data** (practice mode,
+no setup). Section 2 has the details.
+
+1. **Home** says what TRACE does in one sentence. **Demo** plays the one-minute tour.
 2. **Report a breakdown**: declare the demo incident (a truck breaks down). TRACE replays
    the knock-on effects, compares "do nothing" and the quick fix with its own recovery plans,
    and recommends the best plan it evaluated.

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, FlaskConical, LogIn, LogOut, UserRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { ApiRequestError } from '@/api/client'
 import { isPractice, SAMPLE } from '@/api/practice'
 import type { Me, Organization } from '@/api/types'
@@ -22,15 +22,20 @@ import { roleName } from './roles'
 export function AccountPage() {
   useDocumentTitle('Your team')
   const me = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false })
+  const signInFirst = (useLocation().state as { signInFirst?: boolean } | null)?.signInFirst === true
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-6 py-8">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Your team</h1>
         <p className="mt-2 max-w-3xl text-lg text-muted-foreground">
-          Sign in, create your team and choose what each person can do. The demo and "Report a breakdown" work
-          without an account.
+          Sign in, create your team and choose what each person can do. Without an account you can watch the demo.
         </p>
       </div>
+      {signInFirst && me.isError && (
+        <p role="status" className="rounded-md border border-warning/40 bg-warning-soft px-4 py-3 text-warning">
+          Sign in first to use TRACE. No account? Try it with sample data, or watch the demo.
+        </p>
+      )}
       {me.data && isPractice() && (
         <PracticeBanner>Try it: create the team, then click "Manage members" and add a person.</PracticeBanner>
       )}

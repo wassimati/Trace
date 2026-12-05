@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { FlaskConical } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
+import { NEXT_KEY } from '@/app/RequireSignIn'
 import { SAMPLE, startPractice } from '@/api/practice'
 import { Button } from '@/ui/primitives/button'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
@@ -26,7 +27,9 @@ export function PracticeSignIn() {
     e.preventDefault()
     startPractice(tab === 'signup' ? name : SAMPLE.me.name)
     void queryClient.resetQueries({ queryKey: ['v2'] })
-    navigate('/account')
+    const next = sessionStorage.getItem(NEXT_KEY)
+    sessionStorage.removeItem(NEXT_KEY)
+    navigate(next ?? '/account')
   }
 
   return (

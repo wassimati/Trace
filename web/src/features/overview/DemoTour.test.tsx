@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { startPractice } from '@/api/practice'
 import { routes } from '@/app/router'
 import type { RunView, ScenarioSummary } from '@/api/types'
 import health from '@/mocks/fixtures/health.json'
@@ -65,6 +66,7 @@ beforeEach(() => {
   if (!('ResizeObserver' in globalThis)) vi.stubGlobal('ResizeObserver', ResizeObserverStub)
   setSessionId(null)
   sessionStorage.clear()
+  startPractice('Dana Dispatcher') // the app needs a signed-in user; practice mode counts
 })
 afterEach(() => {
   vi.unstubAllEnvs()

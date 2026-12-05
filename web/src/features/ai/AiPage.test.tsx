@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { startPractice } from '@/api/practice'
 import { routes } from '@/app/router'
 import type { RunView } from '@/api/types'
 import health from '@/mocks/fixtures/health.json'
@@ -64,6 +65,7 @@ function backend({ benchmark = true, run = runView as unknown }: { benchmark?: b
 beforeEach(() => {
   setSessionId('s_test') // reading a run is session-scoped
   sessionStorage.clear()
+  startPractice('Dana Dispatcher') // the app needs a signed-in user; practice mode counts
   vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
 })
 afterEach(() => {
