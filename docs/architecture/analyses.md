@@ -16,7 +16,7 @@ Everything on this page is implemented and tested. What is not implemented is li
 
 | Call | Answers |
 |---|---|
-| `POST /api/v2/orgs/{org}/incidents` (IncidentDraft, optional `Idempotency-Key`) | 201 new · 200 replay · 409 `SNAPSHOT_NOT_ACTIVE` / `NO_ACTIVE_SNAPSHOT` / `IDEMPOTENCY_CONFLICT` · 422 `INCIDENT_KIND_NOT_SUPPORTED`, `UNKNOWN_SUBJECT`, `INCIDENT_OUTSIDE_HORIZON`, `INCIDENT_TIME_NOT_SUPPORTED` |
+| `POST /api/v2/orgs/{org}/incidents` (IncidentDraft, optional `Idempotency-Key`) | 201 new · 200 replay · 409 `SNAPSHOT_NOT_ACTIVE` / `NO_ACTIVE_SNAPSHOT` / `IDEMPOTENCY_CONFLICT` · 422 `UNKNOWN_SUBJECT`, `DURATION_REQUIRED`, `INCIDENT_AFTER_ARRIVAL`, `INCIDENT_OUTSIDE_HORIZON`, `INCIDENT_TIME_NOT_SUPPORTED` |
 | `GET …/incidents?cursor=&limit=` | `Page[IncidentView]`, newest first |
 | `POST …/analyses` (`CreateAnalysis`) | 202 new (AnalysisView with its queued job) · 200 replay · 409 `IDEMPOTENCY_CONFLICT`, `SNAPSHOT_NOT_ACTIVE`, `INCIDENT_SNAPSHOT_MISMATCH` · 422 `UNKNOWN_INCIDENT` · 429 · 501 for `n1_scan` (ENG-07) and `robustness` (RES-04) |
 | `GET …/analyses/{id}` | `AnalysisView`: `scenarios` empty until the job succeeds, then all at once |
@@ -100,7 +100,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-  I[IncidentDraft<br/>VEHICLE_BREAKDOWN] --> X[engine_incident<br/>decision_time = at_min]
+  I[IncidentDraft<br/>any IncidentKind] --> X[engine_incident<br/>decision_time = at_min]
   X --> N[impact: no action]
   N --> G[greedy_plan<br/>first feasible nearest replacement]
   G --> S[search_plans<br/>bounded beam search, budget = max_simulations]
@@ -268,7 +268,8 @@ These are measurements on one laptop, not guarantees.
 
 ## Limits
 
-- **Incident kinds:** only `VEHICLE_BREAKDOWN` (ENG-04 adds the others, D-31).
+- **Incident kinds:** all four `IncidentKind`s (ENG-04, D-49/D-50). `LEG_DELAY` and
+  `SITE_DISRUPTION` need `expected_duration_min`; an unknown one is a robustness grid (RES-04).
 - **Multi-day and non-EUR:** analyses need the v1 result detail (EUR, timeline ≤ minute
   2880). Otherwise `RESULT_CONTRACT_LIMIT`; incidents after minute 2880 are refused (D-34).
 - **No provenance field on AnalysisView:** provenance is in `job.result` (D-32, contract

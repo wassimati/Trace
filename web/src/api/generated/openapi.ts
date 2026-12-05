@@ -480,7 +480,7 @@ export interface paths {
         put?: never;
         /**
          * Report an incident (typed form)
-         * @description Permission: `incident:report`. Idempotency: Idempotency-Key header. Pagination: none. Ticket: ENG-04. ENG-05 slice: only VEHICLE_BREAKDOWN is accepted (the kind the engine models); other kinds answer 422 INCIDENT_KIND_NOT_SUPPORTED until ENG-04. The draft must name the active snapshot (409 SNAPSHOT_NOT_ACTIVE / NO_ACTIVE_SNAPSHOT), a vehicle of it (422 UNKNOWN_SUBJECT) and a minute inside its horizon and <= 2880 (422 INCIDENT_OUTSIDE_HORIZON / INCIDENT_TIME_NOT_SUPPORTED). With an Idempotency-Key header, a replay returns 200 with the stored incident; a different draft is 409.
+         * @description Permission: `incident:report`. Idempotency: Idempotency-Key header. Pagination: none. Ticket: ENG-04. Kinds: VEHICLE_BREAKDOWN, DRIVER_UNAVAILABLE (subject: vehicle / driver; expected_duration_min null = rest of horizon), LEG_DELAY, SITE_DISRUPTION (subject: leg / site; expected_duration_min required, else 422 DURATION_REQUIRED; a delay reported after the leg's planned arrival is 422 INCIDENT_AFTER_ARRIVAL). The draft must name the active snapshot (409 SNAPSHOT_NOT_ACTIVE / NO_ACTIVE_SNAPSHOT), an entity of it (422 UNKNOWN_SUBJECT) and a minute inside its horizon and <= 2880 (422 INCIDENT_OUTSIDE_HORIZON / INCIDENT_TIME_NOT_SUPPORTED). With an Idempotency-Key header, a replay returns 200 with the stored incident; a different draft is 409.
          */
         post: operations["report_incident_api_v2_orgs__org_id__incidents_post"];
         delete?: never;

@@ -1,11 +1,10 @@
-"""Reported incidents (ENG-05 slice of ENG-04: storage + typed create/list).
+"""Reported incidents (ENG-04/ENG-05: storage + typed create/list).
 
 An incident is an `IncidentDraft` pinned to the snapshot it was observed on. At creation it
 must name the tenant's **active** snapshot and be something the engine can analyse
-(`engine_incident`): today `VEHICLE_BREAKDOWN` on a vehicle of that snapshot, within its
-horizon and within minute 2880. Every other kind is refused with 422
-`INCIDENT_KIND_NOT_SUPPORTED` until ENG-04 models it; nothing is stored that could not be
-analysed.
+(`engine_incident`): any `IncidentKind` on an entity of that snapshot (vehicle, driver, leg or
+site), within its horizon and within minute 2880, with a duration where the kind needs one.
+Nothing is stored that could not be analysed.
 
 Idempotency (`Idempotency-Key` header, optional): the same key with the same draft returns the
 stored incident; with a different draft it is `409 IDEMPOTENCY_CONFLICT`. Keys are per tenant.

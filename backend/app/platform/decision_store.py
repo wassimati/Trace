@@ -35,6 +35,7 @@ from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import IntegrityError
 
 from app.domain.actions import RecoveryPlan
+from app.domain.incident import VehicleBreakdownIncident, subject_id
 from app.domain.v2.analysis import ScenarioMetricsV2
 from app.domain.v2.common import Money
 from app.domain.v2.decisions import DecisionApprovalRequest, DecisionRecord, DecisionStatus
@@ -294,7 +295,7 @@ class DecisionStore:
                 "the plan cannot be approved: applicable hard constraints were not verified",
                 constraints=unverified,
             )
-        reach = plan_reach(snapshot, incident.target_vehicle_id, plan)
+        reach = plan_reach(snapshot, incident, plan)
         sites = tuple(sorted(reach.sites))
         _authorize(tenant, fresh.metrics.objective, sites)
         evidence = {
@@ -311,7 +312,15 @@ class DecisionStore:
             ],
             "touched_sites": list(sites),
             "claims": reach.claims(),
-            "incident": {"vehicle_id": incident.target_vehicle_id, "at_min": incident.at},
+            "incident": (
+                {"vehicle_id": incident.target_vehicle_id, "at_min": incident.at}
+                if isinstance(incident, VehicleBreakdownIncident)  # unchanged shape (ENG-06)
+                else {
+                    "kind": incident.type,
+                    "subject_id": subject_id(incident),
+                    "at_min": incident.at,
+                }
+            ),
         }
         return Evaluated(
             scenario.scenario_id,

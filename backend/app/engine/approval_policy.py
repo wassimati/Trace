@@ -24,6 +24,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.domain.actions import HoldDeparture, ReassignLegs, RecoveryPlan, TransferShipment
+from app.domain.incident import (
+    DriverUnavailableIncident,
+    Incident,
+    LegDelayIncident,
+    SiteDisruptionIncident,
+    VehicleBreakdownIncident,
+)
 from app.domain.v2.snapshot import WorldSnapshotV2
 
 
@@ -89,17 +96,27 @@ class Reach:
         )
 
 
-def plan_reach(s: WorldSnapshotV2, incident_vehicle_id: str, plan: RecoveryPlan) -> Reach:
-    """Legs: the broken-down vehicle's legs; every leg an action names; every leg the
-    assigned vehicles and drivers already run (they are displaced); every leg that carries a
+def plan_reach(s: WorldSnapshotV2, incident: Incident, plan: RecoveryPlan) -> Reach:
+    """Legs: the incident's own legs (the broken vehicle's or absent driver's legs, the delayed
+    leg, every leg loading or unloading at a disrupted site); every leg an action names; every
+    leg the assigned vehicles and drivers already run (they are displaced); every leg that carries a
     shipment of those legs (connections a delay can break). Shipments on those legs. Sites:
     origin and destination of every reached leg, current site of every reached vehicle, home
     site of every reached driver. Even 'no action' reaches the incident's own legs."""
     vehicles = {v.id: v for v in s.vehicles}
     drivers = {d.id: d for d in s.drivers}
-    vehicle_ids = {incident_vehicle_id}
+    vehicle_ids: set[str] = set()
     driver_ids: set[str] = set()
     named: set[str] = set()
+    if isinstance(incident, VehicleBreakdownIncident):
+        vehicle_ids.add(incident.target_vehicle_id)
+    elif isinstance(incident, DriverUnavailableIncident):
+        driver_ids.add(incident.target_driver_id)
+    elif isinstance(incident, LegDelayIncident):
+        named.add(incident.target_leg_id)
+    else:
+        site = incident.target_site_id
+        named |= {lg.id for lg in s.legs if site in (lg.origin, lg.destination)}
     shipment_ids: set[str] = set()
     for action in plan.actions:
         if isinstance(action, ReassignLegs):
@@ -127,6 +144,8 @@ def plan_reach(s: WorldSnapshotV2, incident_vehicle_id: str, plan: RecoveryPlan)
         sites.update((by_id[lid].origin, by_id[lid].destination))
     sites |= {vehicles[v].site_id for v in vehicle_ids if v in vehicles}
     sites |= {drivers[d].home_site_id for d in driver_ids if d in drivers}
+    if isinstance(incident, SiteDisruptionIncident):
+        sites.add(incident.target_site_id)
     return Reach(
         frozenset(vehicle_ids),
         frozenset(driver_ids),
@@ -136,6 +155,6 @@ def plan_reach(s: WorldSnapshotV2, incident_vehicle_id: str, plan: RecoveryPlan)
     )
 
 
-def touched_sites(s: WorldSnapshotV2, incident_vehicle_id: str, plan: RecoveryPlan) -> set[str]:
+def touched_sites(s: WorldSnapshotV2, incident: Incident, plan: RecoveryPlan) -> set[str]:
     """Sites a member must cover to approve the plan (see `plan_reach`)."""
-    return set(plan_reach(s, incident_vehicle_id, plan).sites)
+    return set(plan_reach(s, incident, plan).sites)

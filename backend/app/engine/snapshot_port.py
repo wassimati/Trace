@@ -24,7 +24,13 @@ from collections.abc import Callable
 from uuid import UUID
 
 from app.domain.actions import RecoveryPlan
-from app.domain.incident import Incident, VehicleBreakdownIncident
+from app.domain.incident import (
+    DriverUnavailableIncident,
+    Incident,
+    LegDelayIncident,
+    SiteDisruptionIncident,
+    VehicleBreakdownIncident,
+)
 from app.domain.results import LegOption, SimulationResult, VehicleOption
 from app.domain.v2.incident import IncidentDraft, IncidentKind
 from app.domain.v2.snapshot import WorldSnapshotV2
@@ -36,7 +42,7 @@ from app.engine.snapshot_engine import (
 )
 from app.recovery.ports import EngineInputError
 
-ENGINE_INCIDENT_KINDS = frozenset({IncidentKind.VEHICLE_BREAKDOWN})
+ENGINE_INCIDENT_KINDS = frozenset(IncidentKind)
 
 
 class IncidentNotSupported(EngineInputError):
@@ -53,18 +59,16 @@ class DetailUnavailable(EngineInputError):
 
 def engine_incident(
     draft: IncidentDraft, incident_uuid: UUID, snapshot: WorldSnapshotV2
-) -> VehicleBreakdownIncident:
+) -> Incident:
     """The engine's incident for a stored IncidentDraft, or IncidentNotSupported.
 
-    The decision is taken when the incident happens (`decision_time = at_min`), and
-    `expected_duration_min = None` means the repair duration is unknown (vehicle unavailable
-    for the rest of the horizon), exactly as in the v1 incident.
+    The decision is taken when the incident happens (`decision_time = at_min`). For a vehicle
+    or driver, `expected_duration_min = None` means unavailable for the rest of the horizon.
+    A leg delay or site disruption needs a duration (an unknown one is a robustness grid).
     """
     if draft.kind not in ENGINE_INCIDENT_KINDS:
         raise IncidentNotSupported(
-            "INCIDENT_KIND_NOT_SUPPORTED",
-            f"{draft.kind.value} incidents are not modelled yet (ENG-04); "
-            "only VEHICLE_BREAKDOWN can be analysed",
+            "INCIDENT_KIND_NOT_SUPPORTED", f"{draft.kind.value} incidents are not modelled"
         )
     if draft.snapshot_id != snapshot.snapshot_id:
         raise IncidentNotSupported(
@@ -72,9 +76,10 @@ def engine_incident(
             f"the incident was reported on snapshot {draft.snapshot_id}, "
             f"not {snapshot.snapshot_id}",
         )
-    if draft.subject_id not in {v.id for v in snapshot.vehicles}:
+    noun, ids = _SUBJECTS[draft.kind](snapshot)
+    if draft.subject_id not in ids:
         raise IncidentNotSupported(
-            "UNKNOWN_SUBJECT", f"vehicle {draft.subject_id} is not in snapshot {draft.snapshot_id}"
+            "UNKNOWN_SUBJECT", f"{noun} {draft.subject_id} is not in snapshot {draft.snapshot_id}"
         )
     if draft.at_min >= snapshot.horizon_min:
         raise IncidentNotSupported(
@@ -87,14 +92,44 @@ def engine_incident(
             f"incidents after minute {V1_DETAIL_MAX_MINUTE} (48 h) cannot be analysed until the "
             "multi-day result contract is agreed (contracts/proposals/ENG-01-multi-day-detail.md)",
         )
-    return VehicleBreakdownIncident(
-        id=f"INC-{incident_uuid.hex[:12]}",
-        target_vehicle_id=draft.subject_id,
-        at=draft.at_min,
-        repair_min=draft.expected_duration_min,
-        decision_time=draft.at_min,
-        source_text=(draft.source_text or None) and draft.source_text[:1000],
-    )
+    common = {
+        "id": f"INC-{incident_uuid.hex[:12]}",
+        "at": draft.at_min,
+        "decision_time": draft.at_min,
+        "source_text": (draft.source_text or None) and draft.source_text[:1000],
+    }
+    minutes = draft.expected_duration_min
+    if draft.kind == IncidentKind.VEHICLE_BREAKDOWN:
+        return VehicleBreakdownIncident(
+            target_vehicle_id=draft.subject_id, repair_min=minutes, **common
+        )
+    if draft.kind == IncidentKind.DRIVER_UNAVAILABLE:
+        return DriverUnavailableIncident(
+            target_driver_id=draft.subject_id, unavailable_min=minutes, **common
+        )
+    if minutes is None:
+        raise IncidentNotSupported(
+            "DURATION_REQUIRED",
+            f"a {draft.kind.value} incident needs expected_duration_min; an unknown duration is "
+            "analysed as a grid of durations, not guessed",
+        )
+    if draft.kind == IncidentKind.LEG_DELAY:
+        leg = next(lg for lg in snapshot.legs if lg.id == draft.subject_id)
+        if leg.planned_dep + leg.travel_min <= draft.at_min:
+            raise IncidentNotSupported(
+                "INCIDENT_AFTER_ARRIVAL",
+                f"{leg.id} was planned to arrive before minute {draft.at_min}",
+            )
+        return LegDelayIncident(target_leg_id=draft.subject_id, delay_min=minutes, **common)
+    return SiteDisruptionIncident(target_site_id=draft.subject_id, closed_min=minutes, **common)
+
+
+_SUBJECTS = {
+    IncidentKind.VEHICLE_BREAKDOWN: lambda s: ("vehicle", {v.id for v in s.vehicles}),
+    IncidentKind.DRIVER_UNAVAILABLE: lambda s: ("driver", {d.id for d in s.drivers}),
+    IncidentKind.LEG_DELAY: lambda s: ("leg", {lg.id for lg in s.legs}),
+    IncidentKind.SITE_DISRUPTION: lambda s: ("site", {x.id for x in s.sites}),
+}
 
 
 class SnapshotEnginePort:

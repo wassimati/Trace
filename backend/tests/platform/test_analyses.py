@@ -348,12 +348,15 @@ def test_incident_rules_idempotency_and_listing(client, demo):
     changed = report(client, a, cookies, draft(doc, repair=30), key="inc-t07-0001")
     assert changed.status_code == 409 and changed.json()["error"]["code"] == "IDEMPOTENCY_CONFLICT"
 
-    cases = {
-        "INCIDENT_KIND_NOT_SUPPORTED": draft(doc, kind="DRIVER_UNAVAILABLE", subject="D-03"),
-        "UNKNOWN_SUBJECT": draft(doc, subject="T-99"),
-        "INCIDENT_OUTSIDE_HORIZON": draft(doc, at=doc["horizon_min"]),
-    }
-    for code, body in cases.items():
+    cases = [
+        ("UNKNOWN_SUBJECT", draft(doc, subject="T-99")),
+        ("UNKNOWN_SUBJECT", draft(doc, kind="DRIVER_UNAVAILABLE", subject="T-07")),
+        ("UNKNOWN_SUBJECT", draft(doc, kind="SITE_DISRUPTION", subject="L-12")),
+        ("DURATION_REQUIRED", draft(doc, kind="LEG_DELAY", subject="L-12", repair=None)),
+        ("INCIDENT_AFTER_ARRIVAL", draft(doc, kind="LEG_DELAY", subject="L-12", at=630)),
+        ("INCIDENT_OUTSIDE_HORIZON", draft(doc, at=doc["horizon_min"])),
+    ]
+    for code, body in cases:
         r = report(client, a, cookies, body)
         assert r.status_code == 422 and r.json()["error"]["code"] == code, (code, r.text)
     wrong = report(client, a, cookies, draft(doc, snapshot_id="some-other-snapshot"))
@@ -678,3 +681,46 @@ def test_killed_worker_analysis_is_recovered_by_another_worker(
     job = store.get(a, rec.job.job_id)
     assert job.status == JobStatus.SUCCEEDED and job.attempt == 2
     assert scenario_count(engines, rec.analysis_id) == job.result["scenario_count"]
+
+
+# ------------------------------------------------------------------ ENG-04 incident kinds
+
+
+@pytest.mark.parametrize(
+    ("kind", "subject", "at", "minutes", "no_action", "root_kind"),
+    [
+        # hand-calculated in tests/engine/test_driver_incident.py and
+        # test_leg_delay_and_site_disruption.py (EUR -> minor units x 100)
+        ("DRIVER_UNAVAILABLE", "D-05", 600, 120, 70_000, "INCIDENT"),
+        ("LEG_DELAY", "L-12", 520, 30, 300_000, None),
+        ("SITE_DISRUPTION", "HUB-S", 600, 120, 330_000, "INCIDENT"),
+    ],
+)
+def test_every_incident_kind_is_analysed_end_to_end(
+    client, demo, engines, kind, subject, at, minutes, no_action, root_kind
+):
+    """API -> PostgreSQL -> worker -> result for the ENG-04 kinds. No action equals the hand
+    value; every scenario is ENGINE; the graph root is the subject (an INCIDENT node for a
+    driver or site, which the world graph does not contain)."""
+    a, cookies = demo["tenant"], demo["cookies"]
+    body = draft(demo["doc"], kind=kind, subject=subject, at=at, repair=minutes)
+    created = report(client, a, cookies, body, key=f"inc-{kind.lower()}-1")
+    assert created.status_code == 201, created.text
+    view = analyse(
+        client, a, cookies, created.json()["incident_uuid"], demo["hash"], f"an-{kind.lower()}"
+    ).json()
+    assert work(engines) == [True]
+    done = client.get(url(a, "analyses", view["analysis_id"]), headers=cookies).json()
+    assert done["job"]["status"] == "succeeded", done["job"]
+    assert done["job"]["result"]["origin"] == "ENGINE"
+    base = next(s for s in done["scenarios"] if s["plan_id"] == "P-NO_ACTION")
+    assert base["metrics"]["objective"]["amount_minor"] == no_action
+    best = next(s for s in done["scenarios"] if s["plan_id"] == done["recommended_plan_id"])
+    assert best["metrics"]["objective"]["amount_minor"] <= no_action
+    detail = client.get(
+        url(a, "analyses", view["analysis_id"], "scenarios", base["scenario_id"]), headers=cookies
+    ).json()
+    roots = [n for n in detail["node_overlay"] if n["status"] == "ROOT"]
+    assert [n["node_id"] for n in roots] == [subject]
+    added = {n["id"]: n["kind"] for n in detail["added_nodes"]}
+    assert added.get(subject) == root_kind
