@@ -3,18 +3,6 @@
 Order: by phase (submission first), then priority. A task can start when every
 dependency is `done` or its contract is frozen (PLT-01).
 
-## PLT-07 — Deploy the v0.2-stable demo on an approved free host, warm-up and smoke
-
-- Phase / priority / status: submission / P0 / todo
-- Reviewer: Soultane
-- Depends on: P0-07 (Wassim, done)
-- Paths: Dockerfile, docs/implementation/GATES.md
-- Spec: docs/adr/0011-release-and-deployment.md
-- Acceptance:
-  - [ ] public URL answers scripts/smoke.py --spa
-  - [ ] cold-start warm-up documented
-  - [ ] no paid service, no real data
-
 ## PLT-01 — Contract freeze sign-off: v2 contracts, endpoint catalog, change process (all four review)
 
 - Phase / priority / status: foundation / P0 / in_review
