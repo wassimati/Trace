@@ -9,7 +9,7 @@ change only needs the usual announcement; after sign-off it needs the full chang
 | Contract | Source of truth |
 |---|---|
 | 23 frozen contract IDs: TenantContext, WorldSnapshotV2, IncidentDraft, ClarificationRequest, RecoveryAction, RecoveryPlan, ScenarioMetricsV2, ScenarioDetail, VulnerabilityReport, RobustnessReport, ParetoResult, SafetyEnvelope, ContrastiveExplanation, ActionAttribution, SearchCoverage, JobRequest, JobView, JobEvent, ImportValidationReport, DecisionApprovalRequest, DecisionRecord, FuelPriceObservation, ProviderStatus | `backend/app/domain/v2/` (`FROZEN_CONTRACTS`; test `tests/contracts/test_v2_contracts.py`) |
-| v2 endpoint catalog (39 endpoints) | `backend/app/api/v2/catalog.py` → [ENDPOINT_CATALOG.md](ENDPOINT_CATALOG.md) |
+| v2 endpoint catalog (42 endpoints; 39 + the three TEN-08 link endpoints proposed in D-77) | `backend/app/api/v2/catalog.py` → [ENDPOINT_CATALOG.md](ENDPOINT_CATALOG.md) |
 | Validation issue codes | `backend/app/domain/v2/validation.py` (UI and tests match on `code`) |
 | Permission strings | `backend/app/domain/v2/tenancy.py` (`PERMISSIONS`, closed set) |
 | Job kinds, queues, statuses, event types | `backend/app/domain/v2/jobs.py` |
