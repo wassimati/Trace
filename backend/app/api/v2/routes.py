@@ -93,10 +93,12 @@ def build_router() -> APIRouter:
         return health_view(settings)
 
     from app.api.v2.analyses_api import build_analyses_router
+    from app.api.v2.decisions_api import build_decisions_router
     from app.api.v2.jobs_api import build_jobs_router
 
     router.include_router(build_jobs_router())
     router.include_router(build_analyses_router())
+    router.include_router(build_decisions_router())
     for endpoint in catalog.ENDPOINTS:
         if endpoint.status == catalog.IMPLEMENTED:
             continue
