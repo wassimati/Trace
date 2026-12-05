@@ -19,7 +19,7 @@ Last updated: 2026-12-05 (evening).
 | RES-04 robust grid | ENG-05 (analysis on the worker; `SnapshotEnginePort`) | **in review**: PR #8 (contains #6, #7) | `origin/feat/v2-wassim-eng05-analyses` @ `1e978a2` | **Yes**, provisionally |
 | RES-05 graph views | RES-02 and RES-04 | follows the two rows above | — | after RES-02/04 |
 | RES-06 two-tenant tests | PLT-03 (job API) **and** TEN-03 (Aya 1) | PLT-03 **in review** (PR #7); TEN-03 **not started** (no commits on `feat/v2-aya1-tenant-operations`) | `origin/feat/v2-wassim-platform-jobs` @ `7902aa4` | **Partly**: job, SSE and analysis routes now; membership/import routes wait for TEN-03 |
-| RES-07 Grafana dashboards | PLT-06 metrics | **in progress** (Wassim) | will be added here with metric names | not yet |
+| RES-07 Grafana dashboards | PLT-06 metrics | **in review**: PR #23 (stacked on #20 → #11) | `origin/feat/v2-wassim-plt06-observability`; names in `docs/observability/METRICS.md` | **Yes**, provisionally |
 
 ### How to consume a provisional dependency without touching your branch
 
@@ -97,6 +97,18 @@ are TEN-03 (Aya 1).
 | Item | Status |
 |---|---|
 | PLT-04 outbox relay (at-least-once, consumers dedupe by event id) | **in review**: PR #20 (stacked on #11). Register a consumer with `register_consumer(...)` in `app/jobs/outbox.py`; guide in `docs/team/JOB_PLATFORM_GUIDE.md` |
+
+### RES-07: PLT-06
+
+Prometheus targets: the API `/metrics` and each worker on `TRACE_WORKER_METRICS_PORT`
+(`ops/observability/prometheus.yml` scrapes both in the compose `observability` profile). Main
+series: `trace_jobs{queue,status}`, `trace_jobs_by_kind{queue,kind,status}`,
+`trace_job_oldest_ready_seconds{queue}`, `trace_job_expired_leases{queue}`,
+`trace_worker_jobs_finished_total{queue,kind,outcome}`, `trace_worker_job_duration_seconds`,
+`trace_worker_queue_wait_seconds`, `trace_analysis_recover_seconds{result}`,
+`trace_outbox_events{state}`, `trace_http_request_duration_seconds`. Every label is a closed set;
+no tenant label exists, by design (D-58). With several API replicas use `max`, not `sum`, on
+the PostgreSQL-derived gauges.
 
 ## Soultane (AI-*)
 
