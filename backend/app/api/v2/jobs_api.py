@@ -374,8 +374,8 @@ def build_jobs_router() -> APIRouter:
 
 
 def job_metrics(engine: Engine | None) -> str:
-    """Prometheus text for job queues (labels: queue, status: both closed sets) and open SSE
-    streams. No tenant, job or user identifiers."""
+    """Prometheus text for job queues (labels: queue, status: both closed sets), outbox states
+    (PLT-04; closed set) and open SSE streams. No tenant, job or user identifiers."""
     lines = [
         "# HELP trace_sse_streams Open job event streams in this process.",
         "# TYPE trace_sse_streams gauge",
@@ -396,5 +396,22 @@ def job_metrics(engine: Engine | None) -> str:
         f'trace_job_oldest_queued_seconds{{queue="{q}"}} {age:.3f}'
         for q, s, _, age in stats
         if s == "queued" and age is not None
+    ]
+    from app.jobs.outbox import outbox_stats
+
+    outbox = outbox_stats(engine)
+    lines += [
+        "# HELP trace_outbox_events Outbox events by state (pending, published, failed).",
+        "# TYPE trace_outbox_events gauge",
+    ]
+    lines += [f'trace_outbox_events{{state="{st}"}} {n}' for st, n, _ in outbox]
+    lines += [
+        "# HELP trace_outbox_oldest_seconds Age of the oldest event per outbox state.",
+        "# TYPE trace_outbox_oldest_seconds gauge",
+    ]
+    lines += [
+        f'trace_outbox_oldest_seconds{{state="{st}"}} {age:.3f}'
+        for st, _, age in outbox
+        if age is not None
     ]
     return "\n".join(lines) + "\n"
