@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, CircleCheck, CircleX, Clock, Euro, Network, Truck } from 'lucide-react'
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { getWorldGraph } from '@/api/client'
 import type { RunView } from '@/api/types'
 import { formatSimTime } from '@/features/overview/demo'
@@ -28,6 +28,8 @@ export function StepImpact({ runId, run, world }: { runId: string; run: RunView;
   const setAffectedOnly = useWorkspace((s) => s.setAffectedOnly)
   const reset = useWorkspace((s) => s.reset)
   const hasOverlay = detail.isSuccess
+  // The map is a detail: the numbers and the list above already say what happens.
+  const [showMap, setShowMap] = useState(false)
 
   // Aya 2's shared store drives her graph: show only the affected chain here, and leave it clean.
   useEffect(() => {
@@ -89,18 +91,30 @@ export function StepImpact({ runId, run, world }: { runId: string; run: RunView;
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="chain-h" className="flex items-center gap-2 text-sm font-semibold">
             <Network className="size-4 text-muted-foreground" aria-hidden />
-            {affectedOnly ? 'The chain reaction' : 'The whole network'}
+            {affectedOnly ? 'The chain reaction on the map' : 'The whole network on the map'}
           </h2>
-          <Button type="button" variant="outline" size="sm" onClick={() => setAffectedOnly(!affectedOnly)} aria-pressed={!affectedOnly}>
-            {affectedOnly ? 'Show full network' : 'Show only what is affected'}
-          </Button>
+          <div className="flex gap-2">
+            {showMap && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setAffectedOnly(!affectedOnly)} aria-pressed={!affectedOnly}>
+                {affectedOnly ? 'Show full network' : 'Show only what is affected'}
+              </Button>
+            )}
+            <Button type="button" variant="outline" size="sm" onClick={() => setShowMap(!showMap)} aria-expanded={showMap}>
+              {showMap ? 'Hide the map' : 'Show the map'}
+            </Button>
+          </div>
         </div>
-        {!hasOverlay && !detail.isPending && (
+        {showMap && (
+          <p className="text-sm text-muted-foreground">
+            Each box is a truck, a route or a shipment; the highlighted ones are what the breakdown affects.
+          </p>
+        )}
+        {showMap && !hasOverlay && !detail.isPending && (
           <p className="text-sm text-muted-foreground">
             The details of what happens if nothing is done are not available here, so the map shows the network as planned.
           </p>
         )}
-        {graph.isSuccess ? (
+        {!showMap ? null : graph.isSuccess ? (
           // Aya 2's canvas fills its parent (flex-1, as in the workspace): give it a sized flex parent.
           <div className="flex h-[480px] flex-col [&>section]:min-h-0 [&>section]:flex-1">
             <Suspense fallback={<LoadingState label="Loading the map…" />}>

@@ -38,9 +38,9 @@ describe('AppShell', () => {
     expect(screen.getByText('Semicolon Logistics (fictional)')).toBeInTheDocument()
   })
 
-  it('shows the technical screens in the navigation only in Expert view', async () => {
+  it('shows the technical screens in the navigation only in Technical view', async () => {
     renderAt('/')
-    const toggle = screen.getByRole('switch', { name: 'Expert view' })
+    const toggle = screen.getByRole('switch', { name: 'Technical view' })
     expect(toggle).toHaveAttribute('aria-checked', 'false')
     expect(screen.queryByRole('link', { name: 'Workspace' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Incident form' })).not.toBeInTheDocument()
@@ -53,9 +53,9 @@ describe('AppShell', () => {
 
   it('keeps the open run when switching between the guided steps and the workspace', async () => {
     const router = renderAt('/guided/run-1/fixes')
-    await userEvent.click(screen.getByRole('switch', { name: 'Expert view' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Technical view' }))
     expect(router.state.location.pathname).toBe('/workspace/run-1')
-    await userEvent.click(screen.getByRole('switch', { name: 'Expert view' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Technical view' }))
     expect(router.state.location.pathname).toBe('/guided/run-1/happened')
   })
 

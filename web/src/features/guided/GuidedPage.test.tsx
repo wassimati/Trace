@@ -113,6 +113,9 @@ describe('guided flow (mock mode)', () => {
       expect(impact).toHaveTextContent('1shipment not delivered')
       expect(impact).toHaveTextContent('2shipments late')
       expect(impact).toHaveTextContent('€3,300at risk if nothing is done')
+      // The map is a detail: closed until asked for.
+      expect(screen.queryByRole('list', { name: 'Status legend' })).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Show the map' }))
       expect(await screen.findByRole('list', { name: 'Status legend' }, WAIT)).toHaveTextContent('Missed')
       expect(screen.getByRole('button', { name: 'Show full network' })).toHaveAttribute('aria-pressed', 'false')
 

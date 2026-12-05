@@ -235,8 +235,8 @@ function AiAndEngine() {
             <Cpu className="size-4 text-info" aria-hidden /> AI proposes
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            The language model reads the incident and suggests typed recovery plans: reassign a leg, transfer a
-            shipment, hold a departure. It never produces a number and never runs code.
+            The AI reads what happened and suggests fixes, like "move the cold shipment to another truck" or
+            "make the next trip wait 10 minutes". It never makes up a number and never runs code.
           </p>
         </div>
         <ArrowRight className="hidden size-5 self-center text-muted-foreground md:block" aria-hidden />
@@ -245,8 +245,8 @@ function AiAndEngine() {
             <ShieldCheck className="size-4 text-recovery" aria-hidden /> Engine checks
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Every plan, from any source, is simulated on its own copy of the world with the same rules. A plan
-            that puts cold cargo on a dry truck is rejected, and you see why.
+            Every idea, from the AI or from fixed rules, is played out on a copy of the whole day. An impossible
+            one, like cold goods on a truck without a fridge, is thrown out, and you see why.
           </p>
         </div>
       </div>

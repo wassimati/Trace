@@ -98,7 +98,7 @@ function ExpertSwitch({ expert }: { expert: boolean }) {
       >
         <span className={cn('size-3.5 rounded-full bg-on-graphite transition-transform', expert ? 'translate-x-4.5' : 'translate-x-0.5')} />
       </span>
-      Expert view
+      Technical view
     </button>
   )
 }
