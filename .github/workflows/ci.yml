@@ -99,3 +99,68 @@ jobs:
       - name: Optional OpenTelemetry tracing tests (PLT-06, must not be skipped)
         run: uv run pytest tests/api/test_tracing.py -rs | tee /tmp/otel.log; ! grep -q "SKIPPED" /tmp/otel.log
         shell: bash -euo pipefail {0}
+
+  staging-image:
+    name: Staging image (TRACE_UV_GROUPS=platform builds, mode guards)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the staging variant of the root Dockerfile
+        run: docker build --build-arg TRACE_UV_GROUPS=platform -t trace-staging:ci .
+      - name: Platform packages, migrations and start script are present
+        run: |
+          docker run --rm --entrypoint python trace-staging:ci -c "import alembic, psycopg, sqlalchemy"
+          docker run --rm --entrypoint sh trace-staging:ci -c \
+            "test -f /app/backend/alembic.ini && test -d /app/backend/migrations/versions && test -f /app/ops/staging/supervise.py"
+      - name: start.sh refuses unsafe or incomplete configurations (exit 2)
+        shell: bash
+        run: |
+          set -u
+          expect2() { set +e; docker run --rm "$@" trace-staging:ci sh /app/ops/staging/start.sh; rc=$?; set -e; test "$rc" -eq 2; }
+          expect2 -e TRACE_PROCESS_MODE=migrate
+          expect2 -e TRACE_PROCESS_MODE=combined
+          expect2 -e TRACE_DEV_AUTH=true
+
+  e2e-image:
+    # RES-08 (Aya 2): Playwright against the production Docker image, never mocks. The test
+    # fails if any result falls back to FIXTURE / FAKE_ENGINE or an endpoint answers 5xx/501.
+    name: E2E (real API, Docker image)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the production image
+        run: docker build -t trace:ci .
+      - name: Run the image (no secrets, deterministic mode)
+        run: docker run -d --name trace-ci -p 8000:8000 trace:ci
+      - name: Wait for /api/health
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:8000/api/health && exit 0
+            sleep 2
+          done
+          docker logs trace-ci
+          exit 1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - name: Playwright (real-api project)
+        run: npx playwright test
+        working-directory: web
+        env:
+          TRACE_E2E_REAL: "1"
+          TRACE_E2E_URL: http://localhost:8000
+      - name: Container logs
+        if: failure()
+        run: docker logs trace-ci
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: web/playwright-report
+          retention-days: 7
