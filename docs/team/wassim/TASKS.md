@@ -28,7 +28,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## ENG-01 — Engine evaluates WorldSnapshotV2 natively (multi-day, minor units) keeping v1 goldens
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Soultane
 - Depends on: PLT-01 (Wassim, in_review)
 - Paths: backend/app/engine/
@@ -41,7 +41,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Soultane
-- Depends on: ENG-01 (Wassim, todo)
+- Depends on: ENG-01 (Wassim, in_review)
 - Paths: backend/app/engine/, backend/app/api/v2/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
@@ -51,7 +51,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Soultane
-- Depends on: PLT-03 (Wassim, in_review), ENG-01 (Wassim, todo)
+- Depends on: PLT-03 (Wassim, in_review), ENG-01 (Wassim, in_review)
 - Paths: backend/app/jobs/, backend/app/api/v2/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
@@ -96,7 +96,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Soultane
-- Depends on: ENG-01 (Wassim, todo), PLT-02 (Wassim, in_review)
+- Depends on: ENG-01 (Wassim, in_review), PLT-02 (Wassim, in_review)
 - Paths: backend/app/engine/, backend/app/platform/
 - Spec: docs/architecture/snapshot-v2.md
 - Acceptance:
@@ -106,7 +106,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Soultane
-- Depends on: ENG-01 (Wassim, todo)
+- Depends on: ENG-01 (Wassim, in_review)
 - Paths: bench/, backend/app/data/snapshot_generator.py
 - Spec: docs/implementation/GATES.md
 - Acceptance:
@@ -116,7 +116,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Soultane
-- Depends on: ENG-01 (Wassim, todo)
+- Depends on: ENG-01 (Wassim, in_review)
 - Paths: backend/app/engine/
 - Spec: docs/decisions.md
 - Acceptance:

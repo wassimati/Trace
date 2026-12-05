@@ -61,7 +61,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Wassim
-- Depends on: ENG-01 (Wassim, todo)
+- Depends on: ENG-01 (Wassim, in_review)
 - Paths: backend/app/resilience/ (new)
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:

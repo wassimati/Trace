@@ -442,7 +442,7 @@
     "no float money in v2 path"
    ],
    "spec": "docs/architecture/snapshot-v2.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "ENG-02",

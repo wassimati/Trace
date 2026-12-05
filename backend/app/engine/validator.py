@@ -12,6 +12,7 @@ import itertools
 from app.domain.results import ConstraintViolation, ViolationCode
 from app.domain.world import World
 from app.engine.interventions import WorkingState, fork
+from app.engine.snapshot_input import VehicleView
 
 
 def _blame(leg, *, cargo: bool) -> int | None:
@@ -51,6 +52,8 @@ def validate_static(world: World, state: WorkingState) -> list[ConstraintViolati
                     action_index=_blame(leg, cargo=True),
                 )
             )
+        if isinstance(vehicle, VehicleView):  # v2 snapshot input only
+            out += _dimension_capacity(leg, vehicle, cargo)
         if not drivers[leg.driver_id].available:
             out.append(
                 ConstraintViolation(
@@ -80,6 +83,34 @@ def validate_static(world: World, state: WorkingState) -> list[ConstraintViolati
                         (lg.cargo_added_by for lg in route if lg.cargo_added_by is not None),
                         default=None,
                     ),
+                )
+            )
+    return out
+
+
+# (vehicle limit attribute, shipment value attribute, unit). Only v2 snapshot inputs carry them
+# (app.engine.snapshot_input); a v1 World has none, so v1 results are unaffected.
+DIMENSIONS = (("capacity_kg", "weight_kg", "kg"), ("capacity_m3", "volume_m3", "m³"))
+
+
+def _dimension_capacity(leg, vehicle, cargo) -> list[ConstraintViolation]:
+    """Weight and volume, enforced only where fully known: the vehicle declares a limit AND
+    every shipment on the leg declares its value. A partly known load is not guessed (no
+    default of 0); SnapshotEngine reports it as unchecked instead."""
+    out = []
+    for limit_attr, value_attr, unit in DIMENSIONS:
+        limit = getattr(vehicle, limit_attr)
+        values = [getattr(s, value_attr) for s in cargo]
+        if limit is None or any(v is None for v in values):
+            continue
+        total = sum(values)
+        if total > limit:
+            out.append(
+                ConstraintViolation(
+                    code=ViolationCode.CAPACITY_EXCEEDED,
+                    message=f"{leg.id} carries {total} {unit}; {vehicle.id} holds {limit} {unit}.",
+                    entity_ids=(leg.id, vehicle.id),
+                    action_index=_blame(leg, cargo=True),
                 )
             )
     return out
