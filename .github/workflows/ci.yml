@@ -81,15 +81,17 @@ jobs:
         working-directory: backend
     env:
       TRACE_TEST_PG_ADMIN_URL: postgresql+psycopg://postgres:ci-only-not-a-secret@localhost:5432/postgres
-      # PLT-08 backup drill: pg_dump/pg_restore run inside the service container, so their
-      # major version always equals the server's (the runner's client may be newer)
-      TRACE_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2 # no floating "v10" tag exists for this action
         with:
           version: "0.11.2"
       - run: uv sync --locked --group platform
+      # PLT-08 backup drill: pg_dump/pg_restore run inside the service container, so their
+      # major version always equals the server's (the runner's client may be newer). The `job`
+      # context is only available in steps, not in job-level env.
+      - name: Service container id for the backup drill
+        run: echo "TRACE_TEST_PG_CONTAINER=${{ job.services.postgres.id }}" >> "$GITHUB_ENV"
       - name: Platform tests (must not be skipped)
         run: uv run pytest tests/platform -rs | tee /tmp/platform.log; ! grep -q "SKIPPED" /tmp/platform.log
         shell: bash -euo pipefail {0}
