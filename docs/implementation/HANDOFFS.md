@@ -8,13 +8,13 @@ ticket's status honest ("built on unmerged #N").
 Status words: **merged** (in `develop`) · **in review** (PR open, CI green, no approval yet) ·
 **in progress** · **not started**.
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-05 (evening).
 
 ## Aya 2 (RES-*)
 
 | Consumer | Needs | Producer status | Git reference | Can start now? |
 |---|---|---|---|---|
-| RES-02 driver part | a driver incident type | **ENG-04 driver part in review**: PR #19 (stacked on #6) | `origin/feat/v2-wassim-eng04-driver` @ `c17687e` | **Yes**, provisionally |
+| RES-02 driver part | a driver incident type | **ENG-04 engine in review**: PR #19 (stacked on #6), all three new kinds; v2 API/worker wiring PR #21 (stacked on #11) | engine: `origin/feat/v2-wassim-eng04-driver` @ `135ed03`; API: `origin/feat/v2-wassim-eng04-api` @ `833fc6d` | **Yes**, provisionally |
 | RES-03 safety envelope | ENG-01 (engine on WorldSnapshotV2) | **in review**: PR #6 | `origin/feat/v2-wassim-engine-platform` @ `5afc2ba` | **Yes**, provisionally |
 | RES-04 robust grid | ENG-05 (analysis on the worker; `SnapshotEnginePort`) | **in review**: PR #8 (contains #6, #7) | `origin/feat/v2-wassim-eng05-analyses` @ `1e978a2` | **Yes**, provisionally |
 | RES-05 graph views | RES-02 and RES-04 | follows the two rows above | — | after RES-02/04 |
@@ -53,8 +53,9 @@ found, used = search_plans(engine, world, inc, budget)   # bounded; greedy_plan 
 - Semantics: `docs/engine-spec.md`, "Driver unavailability". The driver's legs (and the deadheads
   they would drive) that have not departed at `at` wait for the return, or are cancelled if the
   duration is unknown. Binding constraint `INCIDENT_DRIVER`. The vehicle stays usable.
-- `v2`: `IncidentKind.DRIVER_UNAVAILABLE` exists in the frozen contract. Wiring it through
-  `POST /incidents` and the analysis worker is the next ENG-04 step (not yet available).
+- `v2`: all four `IncidentKind`s go through `POST /incidents`, the `analysis.recover` worker and
+  the ENG-06 approval reach in PR #21 (new 422 codes `DURATION_REQUIRED`,
+  `INCIDENT_AFTER_ARRIVAL`; a driver or site appears as an `INCIDENT` node in scenario graphs).
 - **Useful for your oracle:** in the demo world every vehicle has exactly one driver, so the
   **no-action** cost of a driver failure at first use equals that of the vehicle failure. For
   example D-03 at 500 for 90 min gives €3,300, like T-07. **Recovery differs:** the vehicle is
@@ -69,9 +70,11 @@ found, used = search_plans(engine, world, inc, budget)   # bounded; greedy_plan 
 `SnapshotEngine().prepare(snapshot)` → `impact(prepared, incident)` / `evaluate(prepared,
 incident, plan)` → `SnapshotEvaluation` (integer minor units, any horizon up to 14 days;
 `.detail` is the v1 `SimulationResult` when the timeline ends by minute 2880). Per-leg timings
-carry `slack_consumed_min` and `binding_constraint`. A `LEG_DELAY` incident, which would be the
-natural primitive for "absorbable delay per connection", is the next ENG-04 kind. Until then, a
-breakdown with a fixed `repair_min` delays a vehicle's legs.
+carry `slack_consumed_min` and `binding_constraint`. `LegDelayIncident(target_leg_id, at, delay_min)` (PR #19, commit `135ed03`) is the natural
+primitive for "absorbable delay per connection": the leg arrives `delay_min` later and everything
+downstream follows. Hand cases: L-12 +30 at 520 = €3,000 (hold L-30 30 → €0); L-30 +40 at 700 =
+€700. `SiteDisruptionIncident(target_site_id, at, closed_min)`: HUB-S closed 600–720 = €3,300.
+Both need a duration (unknown durations are a grid, RES-04).
 
 ### RES-04: ENG-05
 
@@ -89,11 +92,17 @@ SSE `GET …/jobs/{job_id}/events` with `Last-Event-ID`) and the incidents and a
 `member`, two tenants; dev identity in tests only). Membership, invitation and import routes
 are TEN-03 (Aya 1).
 
+### Platform (other consumers)
+
+| Item | Status |
+|---|---|
+| PLT-04 outbox relay (at-least-once, consumers dedupe by event id) | **in review**: PR #20 (stacked on #11). Register a consumer with `register_consumer(...)` in `app/jobs/outbox.py`; guide in `docs/team/JOB_PLATFORM_GUIDE.md` |
+
 ## Soultane (AI-*)
 
 | Item | Status |
 |---|---|
-| Recovery candidate generation for driver incidents | added in `app/recovery/` (PR #19, commit `c17687e`): **your review asked** |
+| Recovery candidate generation for driver, leg-delay and site incidents | added in `app/recovery/` (PR #19, commits `c17687e`, `135ed03`): **your review asked** |
 | `google-genai` 3.7.0 retries up to 5 attempts per call unless `HttpRetryOptions(attempts=1)` is passed | finding, your module (`app/agents/gemini_adapter.py`) |
 | Gemini terms: only paid services for users in the EEA, Switzerland or the UK | team decision; live AI stays off on the public demo |
 
