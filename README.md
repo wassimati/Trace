@@ -12,7 +12,11 @@ Zyrelyx Global AI Hackathon 2026.
 > with a team member's free-tier key for the benchmark (`bench/results/20261204T231419Z.json`,
 > served by `GET /api/benchmarks/latest`); CI never calls Gemini. On that benchmark,
 > deterministic search matched or beat the AI plan in 14 of 14 cases (see `bench/README.md`).
-> No demo video or deployment exists yet, so none is linked here.
+> **Public demo: https://trace-demo-mf8k.onrender.com** (stable release `v0.2-stable`, synthetic
+> data, no AI key, verified on 2026-12-05: smoke test and browser walkthrough; see
+> [docs/infrastructure/current-state.md](docs/infrastructure/current-state.md)). It runs on a free
+> instance that sleeps after 15 idle minutes: the first request can take about a minute. Run
+> history is not kept across restarts. No demo video is linked yet.
 
 ### Platform foundation (v2, in progress, not part of the demo)
 
@@ -242,7 +246,7 @@ tests and CI run fully without an API key.
 - Contract examples and UI mocks are illustrative (`origin: "FIXTURE"`), not measured results.
 - Gemini free-tier output is used for synthetic data only; free-tier terms do not allow
   real customer data (see docs/enterprise-review/08-ai-architecture.md).
-- No hosting has been chosen; no public demo URL exists.
+- The public demo runs on a free Render instance (sleeps when idle, ephemeral run history); the v2 platform is not deployed.
 
 ## License
 

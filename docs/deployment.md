@@ -1,6 +1,8 @@
 # Deployment
 
-Owner: Wassim (OPS-01). Status: Docker image and CI defined; **no hosting chosen yet.**
+Owner: Wassim (OPS-01, PLT-07). Status: **public demo deployed on Render Free and verified on
+2026-12-05**: https://trace-demo-mf8k.onrender.com (branch `main`, v0.2-stable). Infrastructure
+plans for V2: [infrastructure/](infrastructure/README.md).
 
 ## Local development
 
@@ -70,20 +72,35 @@ hashed assets 200; process runs as uid 10001. Not yet verified on any hosting pr
 
 No automatic deployment is configured.
 
-## Hosting (undecided)
+## Hosting: Render Free (decided 2026-12-05)
 
-Evaluate a legitimate free host that supports a Docker/Python web service. Before relying
-on it, verify: cold-start time, SSE/streaming support and timeouts, persistence behaviour,
-memory limits, and HTTPS URL. If no free option is suitable, the team decides together
-whether to pay for hosting — nothing is purchased without that decision. Gemini stays
-free-tier only regardless.
+| Setting | Value |
+|---|---|
+| Service | `trace-demo`, Web Service, Docker (root `Dockerfile`), instance type **Free** (0.1 CPU, 512 MB) |
+| Branch | `main` (only verified releases). Turn **Auto-Deploy off** and deploy by hand after a release |
+| Environment | `TRACE_ENV=production`, `TRACE_LLM_ENABLED=false`; nothing else; no secrets |
+| Health check | `/api/health` |
+
+Behaviour of the free instance (Render docs, https://render.com/docs/free): it sleeps after 15
+minutes without inbound traffic and needs about a minute to wake; the filesystem is ephemeral
+(SQLite sessions and run history are lost on restart, sleep or deploy; the seed world ships in
+the image); the workspace has 750 free instance-hours a month, after which all its free services
+are suspended until the next month. Do not add an automatic pinger.
+
+Verification on 2026-12-05 (evidence in [infrastructure/current-state.md](infrastructure/current-state.md)):
+`scripts/smoke.py … --spa` SMOKE OK; browser walkthrough (installed Chrome, headless) with
+No action €3,300 / Greedy €1,660 / recommended €65, all `origin: ENGINE`, equal to
+`docs/golden/demo_expected.json`; served frontend files byte-identical to a build of 800cf6a;
+no `/api/v2` or dev-login routes reachable.
+
+Rollback: Render → Events → previous deploy → Rollback (or deploy commit 800cf6a).
 
 ## Deployment checklist
 
-- [ ] Image builds from a clean clone; dependencies pinned by lockfiles
-- [ ] `GET /api/health` returns `ok` on the public URL
-- [ ] A deterministic incident run completes on the public URL (once SYS-05/AI-05 exist)
-- [ ] Hybrid run works or degrades visibly (`LLM_DEGRADED`) when quota is exhausted
-- [ ] Secrets set only in the host's secret store; nothing in logs
-- [ ] Per-session random token, rate caps, single worker
-- [ ] Private-window test of every submitted link
+- [x] Image builds from a clean clone; dependencies pinned by lockfiles (Render build + local build of 800cf6a)
+- [x] `GET /api/health` returns `ok` on the public URL
+- [x] A deterministic incident run completes on the public URL (smoke + browser, 2026-12-05)
+- [ ] Hybrid run works or degrades visibly (`LLM_DEGRADED`) when quota is exhausted (n/a: LLM off on the public demo, see infrastructure/providers.md for the Gemini EU terms)
+- [x] Secrets set only in the host's secret store; nothing in logs (the demo has no secrets)
+- [x] Per-session random token, rate caps, single worker (cross-session read → 404 on the public URL)
+- [ ] Private-window test of every submitted link (demo URL done in a fresh headless Chrome profile; repeat with the video link before submission)
