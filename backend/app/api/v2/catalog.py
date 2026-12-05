@@ -536,20 +536,17 @@ ENDPOINTS: tuple[Endpoint, ...] = (
     ),
     E(
         "POST",
-        "/acknowledgements",
-        "Driver confirms receipt of an instruction (link token in the body)",
+        "/acknowledgements/{token}",
+        "Driver acknowledges an instruction (signed link)",
         None,
         "TEN-08",
         "Aya 1",
         s.Acknowledgement,
-        s.AcknowledgeRequest,
+        None,
         200,
-        (404, 410, 422, 429),
-        idempotent="repeatable: the first acknowledgement time is kept",
-        preconditions=(
-            "no login; token issued by TRACE, unexpired, not revoked (else 404 unknown, 410 "
-            "expired/revoked); receipt only, not proof of execution; rate-limited per client"
-        ),
+        (404, 410),
+        idempotent="repeatable",
+        preconditions="token signed, unexpired, single decision",
         tags=("notifications",),
     ),
     E(

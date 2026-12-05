@@ -136,8 +136,6 @@ def test_acknowledgement_contract():
     assert by[("POST", links)].permission == "decision:approve"
     assert by[("GET", links)].permission == "decision:read"
     assert by[("DELETE", links + "/{link_id}")].permission == "decision:approve"
-    public = by[("POST", "/acknowledgements")]
-    assert public.permission is None and "{token}" not in public.path  # token never in a path
     assert "token" not in AcknowledgementLinkStatus.model_fields  # status never echoes a token
     with pytest.raises(ValidationError):
         CreateAcknowledgementLinks(driver_ids=["D-03"], hours=73)

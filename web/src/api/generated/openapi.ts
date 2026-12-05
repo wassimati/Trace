@@ -140,7 +140,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/acknowledgements": {
+    "/api/v2/acknowledgements/{token}": {
         parameters: {
             query?: never;
             header?: never;
@@ -150,10 +150,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [PLANNED TEN-08, Aya 1] Driver confirms receipt of an instruction (link token in the body)
-         * @description Permission: `none (see preconditions)`. Idempotency: repeatable: the first acknowledgement time is kept. Pagination: none. Preconditions: no login; token issued by TRACE, unexpired, not revoked (else 404 unknown, 410 expired/revoked); receipt only, not proof of execution; rate-limited per client. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.
+         * [PLANNED TEN-08, Aya 1] Driver acknowledges an instruction (signed link)
+         * @description Permission: `none (see preconditions)`. Idempotency: repeatable. Pagination: none. Preconditions: token signed, unexpired, single decision. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.
          */
-        post: operations["post__acknowledgements_api_v2_acknowledgements_post"];
+        post: operations["post__acknowledgements__token__api_v2_acknowledgements__token__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -903,16 +903,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /**
-         * AcknowledgeRequest
-         * @description Body of the public POST /acknowledgements. The token travels in the body, never in a URL
-         *     path or query (access logs, Referer); the driver page reads it from the URL fragment
-         *     (`/ack#<token>`), which browsers never send to the server.
-         */
-        AcknowledgeRequest: {
-            /** Token */
-            token: string;
-        };
         /** Acknowledgement */
         Acknowledgement: {
             /** Acknowledged */
@@ -3806,18 +3796,16 @@ export interface operations {
             };
         };
     };
-    post__acknowledgements_api_v2_acknowledgements_post: {
+    post__acknowledgements__token__api_v2_acknowledgements__token__post: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                token: string;
+            };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AcknowledgeRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -3846,22 +3834,13 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Validation failed (VALIDATION_ERROR) */
+            /** @description Validation Error */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Quota or rate limit (RATE_LIMITED) */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
