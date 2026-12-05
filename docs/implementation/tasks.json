@@ -321,7 +321,7 @@
     "snapshot compile reuses validate_snapshot"
    ],
    "spec": "docs/architecture/data-model.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "PLT-03",
@@ -343,7 +343,7 @@
     "tenant B gets 404"
    ],
    "spec": "docs/architecture/jobs-and-events.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "PLT-04",

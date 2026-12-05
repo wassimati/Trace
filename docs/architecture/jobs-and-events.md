@@ -25,7 +25,7 @@ flowchart LR
 | `tenant_id` | Mandatory; the worker sets `SET LOCAL app.tenant_id` from it |
 | `queue` | `cpu` (engine, recovery, scans) or `io` (LLM, imports, providers, outbox relay) |
 | `kind`, `payload` | Typed job request; payload references a snapshot hash, never raw tenant data copies |
-| `idempotency_key` | Unique per tenant and operation: `UNIQUE (tenant_id, kind, idempotency_key)`. A repeated submit returns the existing job |
+| `idempotency_key` | Unique per tenant: `UNIQUE (tenant_id, idempotency_key)` (as migrated). A repeated submit of the same request returns the existing job (200); the same key with a different kind, payload or `max_attempts` is a 409 conflict (decision D-24) |
 | `attempts`, `max_attempts` | Bounded retries (default small, for example 3) |
 | `run_after` | Earliest next claim; used for backoff |
 | `lease_owner`, `lease_until` | Current worker and lease expiry |
