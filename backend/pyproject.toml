@@ -35,3 +35,8 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+platform = [
+    "alembic>=1.16",
+    "psycopg[binary]>=3.2",
+    "sqlalchemy>=2.0.40",
+]

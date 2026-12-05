@@ -8,9 +8,23 @@ Zyrelyx Global AI Hackathon 2026.
 > **Status: integration — development in progress.**
 > The deterministic engine, sessions/runs API (JSON polling and fetch-SSE), SQLite run history
 > and the recovery orchestrator run end to end without an API key: the UI shows `ENGINE`
-> results for the demo incident. Hybrid (Gemini) runs are implemented but not yet verified
-> live in this repository's CI. No benchmark results, demo video or deployment exist yet, so
-> none is linked here.
+> results for the demo incident. Hybrid (Gemini) runs are implemented and were exercised once
+> with a team member's free-tier key for the benchmark (`bench/results/20261204T231419Z.json`,
+> served by `GET /api/benchmarks/latest`); CI never calls Gemini. On that benchmark,
+> deterministic search matched or beat the AI plan in 14 of 14 cases (see `bench/README.md`).
+> No demo video or deployment exists yet, so none is linked here.
+
+### Platform foundation (v2, in progress, not part of the demo)
+
+The multi-tenant platform has a tested foundation and **no finished features yet**:
+- v2 contracts (`backend/app/domain/v2/`) with an exact v1 adapter;
+- PostgreSQL migrations with forced row-level security;
+- durable jobs with leases and fencing, and a worker;
+- 39 `/api/v2` endpoints in the [catalog](docs/contracts/ENDPOINT_CATALOG.md). Only `/api/v2/health` is implemented; the rest answer `501`.
+
+Start at [docs/architecture/README.md](docs/architecture/README.md), the [ADRs](docs/adr/README.md)
+and the [task inventory](docs/implementation/TASKS.md). The independent review that led here is in
+[docs/enterprise-review/](docs/enterprise-review/README.md).
 
 ---
 
@@ -114,7 +128,7 @@ web/                React app (npm project)
                                               graph,timeline,inspector,evidence}
   e2e/              Playwright smoke
 docs/               product, architecture, specs, contracts, team work packages
-bench/              benchmark runner and real results (none yet)
+bench/              benchmark runner and real engine results (bench/results/)
 scripts/            OpenAPI/fixture export, smoke check, port check
 ```
 
@@ -226,7 +240,8 @@ tests and CI run fully without an API key.
 - Shared contracts and the seed fixture are drafts awaiting team review; several fixture
   details are documented assumptions (FX-01…FX-12 in [docs/decisions.md](docs/decisions.md)).
 - Contract examples and UI mocks are illustrative (`origin: "FIXTURE"`), not measured results.
-- Gemini free-tier availability and quota for the team's project are not yet verified.
+- Gemini free-tier output is used for synthetic data only; free-tier terms do not allow
+  real customer data (see docs/enterprise-review/08-ai-architecture.md).
 - No hosting has been chosen; no public demo URL exists.
 
 ## License

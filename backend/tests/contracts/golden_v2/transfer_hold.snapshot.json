@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "snapshot_id": "golden-v2-transfer",
+  "revision": 1,
+  "tenant_id": null,
+  "synthetic": true,
+  "name": "Golden v2: one cross-dock transfer, hold vs no action",
+  "epoch": "2026-12-06T23:00:00Z",
+  "horizon_min": 1440,
+  "sites": [
+    {"id": "HUB-A", "name": "Hub A", "kind": "HUB", "timezone": "Europe/Paris"},
+    {"id": "HUB-B", "name": "Hub B", "kind": "HUB", "timezone": "Europe/Paris"},
+    {"id": "CUS-C", "name": "Customer C", "kind": "CUSTOMER", "timezone": "Europe/Paris"}
+  ],
+  "lanes": [
+    {"origin": "HUB-A", "destination": "HUB-B", "travel_min": 60, "distance_km": 50},
+    {"origin": "HUB-B", "destination": "HUB-A", "travel_min": 60, "distance_km": 50},
+    {"origin": "HUB-B", "destination": "CUS-C", "travel_min": 40, "distance_km": 30},
+    {"origin": "CUS-C", "destination": "HUB-B", "travel_min": 40, "distance_km": 30}
+  ],
+  "vehicles": [
+    {"id": "V-1", "type": "REEFER", "capacity": {"pallets": 20, "weight_kg": 18000}, "site_id": "HUB-A"},
+    {"id": "V-2", "type": "REEFER", "capacity": {"pallets": 20}, "site_id": "HUB-B"}
+  ],
+  "drivers": [
+    {"id": "D-1", "name": "Driver One", "home_site_id": "HUB-A", "shift_start": 360, "shift_end": 1080},
+    {"id": "D-2", "name": "Driver Two", "home_site_id": "HUB-B", "shift_start": 360, "shift_end": 1080}
+  ],
+  "legs": [
+    {"id": "L-1", "origin": "HUB-A", "destination": "HUB-B", "vehicle_id": "V-1", "driver_id": "D-1",
+     "planned_dep": 480, "load_min": 20, "travel_min": 60, "unload_min": 20, "shipment_ids": ["SH-1"]},
+    {"id": "L-2", "origin": "HUB-B", "destination": "CUS-C", "vehicle_id": "V-2", "driver_id": "D-2",
+     "planned_dep": 620, "load_min": 20, "travel_min": 40, "unload_min": 10, "shipment_ids": ["SH-1", "SH-2"]}
+  ],
+  "shipments": [
+    {"id": "SH-1", "quantity": {"pallets": 6, "weight_kg": 2400}, "requires_reefer": true,
+     "temperature": {"min_c": "2.0", "max_c": "8.0"}, "priority": "CRITICAL", "deadline": 700,
+     "leg_ids": ["L-1", "L-2"], "customer_ref": "Customer C"},
+    {"id": "SH-2", "quantity": {"pallets": 4}, "requires_reefer": true, "priority": "STANDARD",
+     "deadline": 680, "leg_ids": ["L-2"], "customer_ref": "Customer C"}
+  ]
+}

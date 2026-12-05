@@ -1,0 +1,8 @@
+# Scrapes a locally running API started with TRACE_METRICS_ENABLED=true (make backend).
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: trace-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:8000"]

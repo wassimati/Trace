@@ -1,0 +1,1582 @@
+{
+  "origin": "ENGINE",
+  "model": "gemini-3.1-flash-lite",
+  "meta": {
+    "run_id": "20261205T163043Z",
+    "created_at": "2026-12-05T16:30:43.584285+00:00",
+    "duration_ms": 170399,
+    "mode": "HYBRID",
+    "engine_version": "1.0.0",
+    "app_version": "0.1.0",
+    "git_commit": "36c0788",
+    "world_id": "demo-mini",
+    "world_version": 1,
+    "case_count": 14,
+    "seed": null,
+    "search_budgets": {
+      "search": {
+        "max_simulations": 100,
+        "beam_width": 6
+      },
+      "search_expanded": {
+        "max_simulations": 1000,
+        "beam_width": 20
+      }
+    },
+    "python": "3.12.3"
+  },
+  "cases": {
+    "demo": {
+      "no_action": {
+        "objective_eur": 3300.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3300.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "objective_eur": 1660.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 1500.0,
+        "on_time": 3,
+        "late": 1,
+        "unfulfilled": 0,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": null,
+        "ms": null
+      },
+      "search": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 73.4
+      },
+      "search_expanded": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 345,
+        "ms": 306.96
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1923,
+        "output_tokens": 197,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-274ea57fd3",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-21",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-22",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-23",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "HOLD_DEPARTURE",
+                  "leg_id": "L-14",
+                  "minutes": 60
+                }
+              ],
+              "rationale": "Transferring all shipments to the alternative reefer leg L-14 and delaying its departure to accommodate the cargo arrival and loading processing."
+            },
+            "feasible": true,
+            "objective_eur": 3335.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "7e620c5c8bde2d06",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": 90, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [{\"cause_event_id\": \"ev-11\", \"deadline\": 810, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": \"L-30\", \"penalty_eur\": 3000.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-21\", \"status\": \"UNFULFILLED\"}, {\"cause_event_id\": \"ev-17\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-22\", \"status\": \"DELIVERED_LATE\"}, {\"cause_event_id\": \"ev-18\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-23\", \"status\": \"DELIVERED_LATE\"}], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 20, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 810, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 690, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 690, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 840, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\"plans\": [{\"actions\": [{\"type\": \"TRANSFER_SHIPMENT\", \"shipment_id\": \"SH-21\", \"from_leg\": \"L-12\", \"to_leg\": \"L-14\"}, {\"type\": \"TRANSFER_SHIPMENT\", \"shipment_id\": \"SH-22\", \"from_leg\": \"L-12\", \"to_leg\": \"L-14\"}, {\"type\": \"TRANSFER_SHIPMENT\", \"shipment_id\": \"SH-23\", \"from_leg\": \"L-12\", \"to_leg\": \"L-14\"}, {\"type\": \"HOLD_DEPARTURE\", \"leg_id\": \"L-14\", \"minutes\": 60}], \"rationale\": \"Transferring all shipments to the alternative reefer leg L-14 and delaying its departure to accommodate the cargo arrival and loading processing.\"}]}"
+          }
+        ],
+        "objective_eur": 3335.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 3260.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    },
+    "repair_10_slack": {
+      "no_action": {
+        "objective_eur": 0.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "objective_eur": 1660.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 1500.0,
+        "on_time": 3,
+        "late": 1,
+        "unfulfilled": 0,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": null,
+        "ms": null
+      },
+      "search": {
+        "objective_eur": 0.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 84.65
+      },
+      "search_expanded": {
+        "objective_eur": 0.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 350,
+        "ms": 298.87
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1644,
+        "output_tokens": 236,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-ffdf676202",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-21",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-22",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-23",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                }
+              ],
+              "rationale": "Transfer all critical and standard reefer-eligible shipments from the broken-down vehicle to the available reefer-capable vehicle L-14."
+            },
+            "feasible": true,
+            "objective_eur": 3075.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "c23e763c47ac85b9",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": 10, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 20, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 810, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 690, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 690, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 840, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\n  \"plans\": [\n    {\n      \"actions\": [\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-21\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-22\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-23\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        }\n      ],\n      \"rationale\": \"Transfer all critical and standard reefer-eligible shipments from the broken-down vehicle to the available reefer-capable vehicle L-14.\"\n    }\n  ]\n}"
+          }
+        ],
+        "objective_eur": 3075.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 3000.0,
+        "on_time": 3,
+        "late": 0,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    },
+    "repair_30": {
+      "no_action": {
+        "objective_eur": 3000.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3000.0,
+        "on_time": 3,
+        "late": 0,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "objective_eur": 1660.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 1500.0,
+        "on_time": 3,
+        "late": 1,
+        "unfulfilled": 0,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": null,
+        "ms": null
+      },
+      "search": {
+        "objective_eur": 0.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 81.92
+      },
+      "search_expanded": {
+        "objective_eur": 0.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 349,
+        "ms": 267.8
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1737,
+        "output_tokens": 203,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-cd19ac8bde",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "HOLD_DEPARTURE",
+                  "leg_id": "L-12",
+                  "minutes": 30
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-21",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-22",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-23",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                }
+              ],
+              "rationale": "Holding the broken vehicle for repairs and moving the shipments to an existing reefer leg (L-14) that leaves later but still meets the connection requirements."
+            },
+            "feasible": true,
+            "objective_eur": 3075.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "c975a27cdccb2ee1",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": 30, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [{\"cause_event_id\": \"ev-15\", \"deadline\": 810, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": \"L-30\", \"penalty_eur\": 3000.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-21\", \"status\": \"UNFULFILLED\"}], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 20, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 810, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 690, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 690, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 840, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\"plans\": [{\"actions\": [{\"type\": \"HOLD_DEPARTURE\", \"leg_id\": \"L-12\", \"minutes\": 30}, {\"type\": \"TRANSFER_SHIPMENT\", \"shipment_id\": \"SH-21\", \"from_leg\": \"L-12\", \"to_leg\": \"L-14\"}, {\"type\": \"TRANSFER_SHIPMENT\", \"shipment_id\": \"SH-22\", \"from_leg\": \"L-12\", \"to_leg\": \"L-14\"}, {\"type\": \"TRANSFER_SHIPMENT\", \"shipment_id\": \"SH-23\", \"from_leg\": \"L-12\", \"to_leg\": \"L-14\"}], \"rationale\": \"Holding the broken vehicle for repairs and moving the shipments to an existing reefer leg (L-14) that leaves later but still meets the connection requirements.\"}]}"
+          }
+        ],
+        "objective_eur": 3075.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 3000.0,
+        "on_time": 3,
+        "late": 0,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    },
+    "repair_240": {
+      "no_action": {
+        "objective_eur": 3900.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3900.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "objective_eur": 1660.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 1500.0,
+        "on_time": 3,
+        "late": 1,
+        "unfulfilled": 0,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": null,
+        "ms": null
+      },
+      "search": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 231.54
+      },
+      "search_expanded": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 345,
+        "ms": 810.76
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1926,
+        "output_tokens": 233,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-ffdf676202",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-21",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-22",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-23",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                }
+              ],
+              "rationale": "Transfer critical and standard shipments to the available reefer leg L-14 which is departing shortly after the failed L-12."
+            },
+            "feasible": true,
+            "objective_eur": 3075.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "513bb5cec4d407f8",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": 240, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [{\"cause_event_id\": \"ev-08\", \"deadline\": 810, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": \"L-30\", \"penalty_eur\": 3000.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-21\", \"status\": \"UNFULFILLED\"}, {\"cause_event_id\": \"ev-22\", \"deadline\": 690, \"delivered_at\": 890, \"late_min\": 200, \"missed_connection_leg_id\": null, \"penalty_eur\": 450.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-22\", \"status\": \"DELIVERED_LATE\"}, {\"cause_event_id\": \"ev-23\", \"deadline\": 690, \"delivered_at\": 890, \"late_min\": 200, \"missed_connection_leg_id\": null, \"penalty_eur\": 450.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-23\", \"status\": \"DELIVERED_LATE\"}], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 20, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 810, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 690, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 690, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 840, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\n  \"plans\": [\n    {\n      \"actions\": [\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-21\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-22\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-23\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        }\n      ],\n      \"rationale\": \"Transfer critical and standard shipments to the available reefer leg L-14 which is departing shortly after the failed L-12.\"\n    }\n  ]\n}"
+          }
+        ],
+        "objective_eur": 3075.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 3000.0,
+        "on_time": 3,
+        "late": 0,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    },
+    "repair_unknown": {
+      "no_action": {
+        "objective_eur": 3800.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3800.0,
+        "on_time": 1,
+        "late": 0,
+        "unfulfilled": 3,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "objective_eur": 1660.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 1500.0,
+        "on_time": 3,
+        "late": 1,
+        "unfulfilled": 0,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": null,
+        "ms": null
+      },
+      "search": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 299.6
+      },
+      "search_expanded": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 345,
+        "ms": 725.07
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1905,
+        "output_tokens": 331,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-cd56bb0abd",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "HOLD_DEPARTURE",
+                  "leg_id": "L-14",
+                  "minutes": 30
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-21",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-22",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-23",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                }
+              ],
+              "rationale": "Since T-07 is broken, I move all shipments to the reefer vehicle T-03 which is scheduled for L-14. I hold L-14 for 30 minutes to accommodate the loading of these shipments since the new departure time (530+30=560) is well after the original cutoff of 520, ensuring the transfer processing time constraints are met."
+            },
+            "feasible": true,
+            "objective_eur": 3215.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "04101cfa8252e80f",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": null, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [{\"cause_event_id\": \"ev-03\", \"deadline\": 810, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": null, \"penalty_eur\": 3000.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-21\", \"status\": \"UNFULFILLED\"}, {\"cause_event_id\": \"ev-04\", \"deadline\": 690, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": null, \"penalty_eur\": 400.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-22\", \"status\": \"UNFULFILLED\"}, {\"cause_event_id\": \"ev-05\", \"deadline\": 690, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": null, \"penalty_eur\": 400.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-23\", \"status\": \"UNFULFILLED\"}], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 20, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 810, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 690, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 690, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 840, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\n  \"plans\": [\n    {\n      \"actions\": [\n        {\n          \"type\": \"HOLD_DEPARTURE\",\n          \"leg_id\": \"L-14\",\n          \"minutes\": 30\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-21\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-22\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-23\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        }\n      ],\n      \"rationale\": \"Since T-07 is broken, I move all shipments to the reefer vehicle T-03 which is scheduled for L-14. I hold L-14 for 30 minutes to accommodate the loading of these shipments since the new departure time (530+30=560) is well after the original cutoff of 520, ensuring the transfer processing time constraints are met.\"\n    }\n  ]\n}"
+          }
+        ],
+        "objective_eur": 3215.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 3140.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    },
+    "no_dry_truck": {
+      "no_action": {
+        "objective_eur": 3300.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3300.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "objective_eur": 1660.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 1500.0,
+        "on_time": 3,
+        "late": 1,
+        "unfulfilled": 0,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": null,
+        "ms": null
+      },
+      "search": {
+        "objective_eur": 160.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 87.85
+      },
+      "search_expanded": {
+        "objective_eur": 75.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 342,
+        "ms": 315.78
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1928,
+        "output_tokens": 253,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-ffdf676202",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-21",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-22",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-23",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                }
+              ],
+              "rationale": "Transfer all shipments from the broken-down vehicle T-07's leg (L-12) to the available reefer leg (L-14) which is already scheduled for the same route to HUB-S."
+            },
+            "feasible": true,
+            "objective_eur": 3075.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "ecbfacff110d9963",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": 90, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [{\"cause_event_id\": \"ev-11\", \"deadline\": 810, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": \"L-30\", \"penalty_eur\": 3000.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-21\", \"status\": \"UNFULFILLED\"}, {\"cause_event_id\": \"ev-17\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-22\", \"status\": \"DELIVERED_LATE\"}, {\"cause_event_id\": \"ev-18\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-23\", \"status\": \"DELIVERED_LATE\"}], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 20, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 810, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 690, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 690, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 840, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\", \"outside availability window\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\n  \"plans\": [\n    {\n      \"actions\": [\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-21\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-22\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-23\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        }\n      ],\n      \"rationale\": \"Transfer all shipments from the broken-down vehicle T-07's leg (L-12) to the available reefer leg (L-14) which is already scheduled for the same route to HUB-S.\"\n    }\n  ]\n}"
+          }
+        ],
+        "objective_eur": 3075.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 3000.0,
+        "on_time": 3,
+        "late": 0,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    },
+    "no_eligible_truck": {
+      "no_action": {
+        "objective_eur": 3300.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3300.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "result": "no feasible plan",
+        "simulations": null
+      },
+      "search": {
+        "objective_eur": 3300.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3300.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 249.3
+      },
+      "search_expanded": {
+        "objective_eur": 3300.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3300.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 110,
+        "ms": 253.55
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1962,
+        "output_tokens": 79,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-ae0350b264",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "HOLD_DEPARTURE",
+                  "leg_id": "L-12",
+                  "minutes": 60
+                }
+              ],
+              "rationale": "Holding L-12 gives T-07 more time to complete repairs or be replaced, though the repair window is long, this is the only option to maintain the schedule for current shipments."
+            },
+            "feasible": true,
+            "objective_eur": 3300.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "cd65d8c832c218c4",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": false, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [\"only 1 spare pallets\"], \"reefer\": true, \"spare_pallets\": 1, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": false, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [\"only 1 spare pallets\"], \"reefer\": true, \"spare_pallets\": 1, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": false, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [\"only 1 spare pallets\"], \"reefer\": true, \"spare_pallets\": 1, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": 90, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [{\"cause_event_id\": \"ev-11\", \"deadline\": 810, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": \"L-30\", \"penalty_eur\": 3000.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-21\", \"status\": \"UNFULFILLED\"}, {\"cause_event_id\": \"ev-17\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-22\", \"status\": \"DELIVERED_LATE\"}, {\"cause_event_id\": \"ev-18\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-23\", \"status\": \"DELIVERED_LATE\"}], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 20, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 810, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 690, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 690, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 840, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 4, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"16 pallets > capacity 4\", \"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 0, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 1, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"16 pallets > capacity 1\", \"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 0, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 1, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\", \"16 pallets > capacity 1\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 0, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\"plans\": [{\"actions\": [{\"type\": \"HOLD_DEPARTURE\", \"leg_id\": \"L-12\", \"minutes\": 60}], \"rationale\": \"Holding L-12 gives T-07 more time to complete repairs or be replaced, though the repair window is long, this is the only option to maintain the schedule for current shipments.\"}]}"
+          }
+        ],
+        "objective_eur": 3300.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3300.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    },
+    "small_dry_truck": {
+      "no_action": {
+        "objective_eur": 3300.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3300.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "objective_eur": 1660.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 1500.0,
+        "on_time": 3,
+        "late": 1,
+        "unfulfilled": 0,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": null,
+        "ms": null
+      },
+      "search": {
+        "objective_eur": 160.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 218.16
+      },
+      "search_expanded": {
+        "objective_eur": 75.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 342,
+        "ms": 839.14
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1931,
+        "output_tokens": 263,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-ffdf676202",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-21",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-22",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-23",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                }
+              ],
+              "rationale": "Transfer all shipments from the broken-down vehicle T-07 (leg L-12) to vehicle T-03 (leg L-14), which is already scheduled to depart for the same destination HUB-S at 530, allowing for sufficient loading time."
+            },
+            "feasible": true,
+            "objective_eur": 3075.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "7e76a87676b1fdf7",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": 90, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [{\"cause_event_id\": \"ev-11\", \"deadline\": 810, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": \"L-30\", \"penalty_eur\": 3000.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-21\", \"status\": \"UNFULFILLED\"}, {\"cause_event_id\": \"ev-17\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-22\", \"status\": \"DELIVERED_LATE\"}, {\"cause_event_id\": \"ev-18\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-23\", \"status\": \"DELIVERED_LATE\"}], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 20, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 810, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 690, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 690, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 840, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 6, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\", \"16 pallets > capacity 6\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 0, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\n  \"plans\": [\n    {\n      \"actions\": [\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-21\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-22\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-23\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        }\n      ],\n      \"rationale\": \"Transfer all shipments from the broken-down vehicle T-07 (leg L-12) to vehicle T-03 (leg L-14), which is already scheduled to depart for the same destination HUB-S at 530, allowing for sufficient loading time.\"\n    }\n  ]\n}"
+          }
+        ],
+        "objective_eur": 3075.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 3000.0,
+        "on_time": 3,
+        "late": 0,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    },
+    "short_driver_shift": {
+      "no_action": {
+        "objective_eur": 3300.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3300.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "result": "no feasible plan",
+        "simulations": null
+      },
+      "search": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 75.53
+      },
+      "search_expanded": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 318,
+        "ms": 243.83
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1923,
+        "output_tokens": 236,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-ffdf676202",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-21",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-22",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-23",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                }
+              ],
+              "rationale": "Transfer all critical and standard reefer shipments from the broken-down vehicle to the already scheduled L-14 leg to ensure they reach the hub."
+            },
+            "feasible": true,
+            "objective_eur": 3075.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "7e620c5c8bde2d06",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": 90, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [{\"cause_event_id\": \"ev-11\", \"deadline\": 810, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": \"L-30\", \"penalty_eur\": 3000.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-21\", \"status\": \"UNFULFILLED\"}, {\"cause_event_id\": \"ev-17\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-22\", \"status\": \"DELIVERED_LATE\"}, {\"cause_event_id\": \"ev-18\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-23\", \"status\": \"DELIVERED_LATE\"}], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 20, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 810, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 690, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 690, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 840, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\n  \"plans\": [\n    {\n      \"actions\": [\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-21\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-22\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-23\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        }\n      ],\n      \"rationale\": \"Transfer all critical and standard reefer shipments from the broken-down vehicle to the already scheduled L-14 leg to ensure they reach the hub.\"\n    }\n  ]\n}"
+          }
+        ],
+        "objective_eur": 3075.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 3000.0,
+        "on_time": 3,
+        "late": 0,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    },
+    "loose_deadlines": {
+      "no_action": {
+        "objective_eur": 3000.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3000.0,
+        "on_time": 3,
+        "late": 0,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "objective_eur": 160.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": null,
+        "ms": null
+      },
+      "search": {
+        "objective_eur": 25.0,
+        "action_cost_eur": 25.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 222.47
+      },
+      "search_expanded": {
+        "objective_eur": 25.0,
+        "action_cost_eur": 25.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 342,
+        "ms": 950.18
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1742,
+        "output_tokens": 186,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-ffdf676202",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-21",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-22",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-23",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                }
+              ],
+              "rationale": "Transferring all shipments from the broken-down vehicle T-07 to T-03 (leg L-14) which is also at HUB-N and has capacity to carry these reefer shipments."
+            },
+            "feasible": true,
+            "objective_eur": 3075.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "37e46eb51f09f291",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": 90, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [{\"cause_event_id\": \"ev-11\", \"deadline\": 1200, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": \"L-30\", \"penalty_eur\": 3000.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-21\", \"status\": \"UNFULFILLED\"}], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 20, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 1200, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 1200, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 1200, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 1200, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\"plans\": [{\"actions\": [{\"type\": \"TRANSFER_SHIPMENT\", \"shipment_id\": \"SH-21\", \"from_leg\": \"L-12\", \"to_leg\": \"L-14\"}, {\"type\": \"TRANSFER_SHIPMENT\", \"shipment_id\": \"SH-22\", \"from_leg\": \"L-12\", \"to_leg\": \"L-14\"}, {\"type\": \"TRANSFER_SHIPMENT\", \"shipment_id\": \"SH-23\", \"from_leg\": \"L-12\", \"to_leg\": \"L-14\"}], \"rationale\": \"Transferring all shipments from the broken-down vehicle T-07 to T-03 (leg L-14) which is also at HUB-N and has capacity to carry these reefer shipments.\"}]}"
+          }
+        ],
+        "objective_eur": 3075.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 3000.0,
+        "on_time": 3,
+        "late": 0,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    },
+    "heldout_repair_120": {
+      "no_action": {
+        "objective_eur": 3420.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3420.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "objective_eur": 1660.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 1500.0,
+        "on_time": 3,
+        "late": 1,
+        "unfulfilled": 0,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": null,
+        "ms": null
+      },
+      "search": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 88.7
+      },
+      "search_expanded": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 345,
+        "ms": 304.18
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1924,
+        "output_tokens": 236,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-ffdf676202",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-21",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-22",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-23",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                }
+              ],
+              "rationale": "Transferring all shipments to L-14 which is a reefer vehicle departing shortly after the breakdown, ensuring all loads reach HUB-S."
+            },
+            "feasible": true,
+            "objective_eur": 3075.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "38e1bc22bed9cfb5",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": 120, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [{\"cause_event_id\": \"ev-11\", \"deadline\": 810, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": \"L-30\", \"penalty_eur\": 3000.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-21\", \"status\": \"UNFULFILLED\"}, {\"cause_event_id\": \"ev-18\", \"deadline\": 690, \"delivered_at\": 770, \"late_min\": 80, \"missed_connection_leg_id\": null, \"penalty_eur\": 210.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-22\", \"status\": \"DELIVERED_LATE\"}, {\"cause_event_id\": \"ev-19\", \"deadline\": 690, \"delivered_at\": 770, \"late_min\": 80, \"missed_connection_leg_id\": null, \"penalty_eur\": 210.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-23\", \"status\": \"DELIVERED_LATE\"}], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 20, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 810, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 690, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 690, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 840, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\n  \"plans\": [\n    {\n      \"actions\": [\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-21\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-22\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-23\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        }\n      ],\n      \"rationale\": \"Transferring all shipments to L-14 which is a reefer vehicle departing shortly after the breakdown, ensuring all loads reach HUB-S.\"\n    }\n  ]\n}"
+          }
+        ],
+        "objective_eur": 3075.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 3000.0,
+        "on_time": 3,
+        "late": 0,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    },
+    "heldout_slow_transfer": {
+      "no_action": {
+        "objective_eur": 3300.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3300.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "objective_eur": 4660.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 4500.0,
+        "on_time": 2,
+        "late": 1,
+        "unfulfilled": 1,
+        "critical_breaches": 2,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": null,
+        "ms": null
+      },
+      "search": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 177.42
+      },
+      "search_expanded": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 361,
+        "ms": 275.35
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1923,
+        "output_tokens": 285,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-b904c910f4",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-21",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-22",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-23",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "HOLD_DEPARTURE",
+                  "leg_id": "L-14",
+                  "minutes": 20
+                }
+              ],
+              "rationale": "Move all shipments from broken down vehicle T-07 to the available reefer T-03 already scheduled on leg L-14. Hold departure to ensure the transfer processing time is respected."
+            },
+            "feasible": true,
+            "objective_eur": 3075.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "5cca9cb67080e7cc",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": 90, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [{\"cause_event_id\": \"ev-11\", \"deadline\": 810, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": \"L-30\", \"penalty_eur\": 3000.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-21\", \"status\": \"UNFULFILLED\"}, {\"cause_event_id\": \"ev-17\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-22\", \"status\": \"DELIVERED_LATE\"}, {\"cause_event_id\": \"ev-18\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-23\", \"status\": \"DELIVERED_LATE\"}], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 35, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 810, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 690, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 690, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 840, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\n  \"plans\": [\n    {\n      \"actions\": [\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-21\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-22\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-23\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"HOLD_DEPARTURE\",\n          \"leg_id\": \"L-14\",\n          \"minutes\": 20\n        }\n      ],\n      \"rationale\": \"Move all shipments from broken down vehicle T-07 to the available reefer T-03 already scheduled on leg L-14. Hold departure to ensure the transfer processing time is respected.\"\n    }\n  ]\n}"
+          }
+        ],
+        "objective_eur": 3075.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 3000.0,
+        "on_time": 3,
+        "late": 0,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    },
+    "heldout_d02_short": {
+      "no_action": {
+        "objective_eur": 3300.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 3300.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "objective_eur": 160.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": null,
+        "ms": null
+      },
+      "search": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 301.07
+      },
+      "search_expanded": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 343,
+        "ms": 750.23
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1923,
+        "output_tokens": 244,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-ffdf676202",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-21",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-22",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-23",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                }
+              ],
+              "rationale": "Transfer critical and standard shipments to the available reefer leg L-14 which is heading to the same destination HUB-S, ensuring delivery despite the vehicle breakdown on L-12."
+            },
+            "feasible": true,
+            "objective_eur": 3075.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "7e620c5c8bde2d06",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": 90, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [{\"cause_event_id\": \"ev-11\", \"deadline\": 810, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": \"L-30\", \"penalty_eur\": 3000.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-21\", \"status\": \"UNFULFILLED\"}, {\"cause_event_id\": \"ev-17\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-22\", \"status\": \"DELIVERED_LATE\"}, {\"cause_event_id\": \"ev-18\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 150.0, \"priority\": \"STANDARD\", \"shipment_id\": \"SH-23\", \"status\": \"DELIVERED_LATE\"}], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 20, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 810, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 690, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 690, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"STANDARD\", \"requires_reefer\": false}, {\"deadline\": 840, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\n  \"plans\": [\n    {\n      \"actions\": [\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-21\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-22\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-23\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        }\n      ],\n      \"rationale\": \"Transfer critical and standard shipments to the available reefer leg L-14 which is heading to the same destination HUB-S, ensuring delivery despite the vehicle breakdown on L-12.\"\n    }\n  ]\n}"
+          }
+        ],
+        "objective_eur": 3075.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 3000.0,
+        "on_time": 3,
+        "late": 0,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    },
+    "heldout_all_critical": {
+      "no_action": {
+        "objective_eur": 6000.0,
+        "action_cost_eur": 0.0,
+        "penalty_eur": 6000.0,
+        "on_time": 1,
+        "late": 2,
+        "unfulfilled": 1,
+        "critical_breaches": 3,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 1,
+        "ms": null
+      },
+      "greedy": {
+        "objective_eur": 1660.0,
+        "action_cost_eur": 160.0,
+        "penalty_eur": 1500.0,
+        "on_time": 3,
+        "late": 1,
+        "unfulfilled": 0,
+        "critical_breaches": 1,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": null,
+        "ms": null
+      },
+      "search": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 100,
+        "ms": 241.96
+      },
+      "search_expanded": {
+        "objective_eur": 65.0,
+        "action_cost_eur": 65.0,
+        "penalty_eur": 0.0,
+        "on_time": 4,
+        "late": 0,
+        "unfulfilled": 0,
+        "critical_breaches": 0,
+        "hard_violations": 0,
+        "feasible": true,
+        "simulations": 353,
+        "ms": 705.62
+      },
+      "llm": {
+        "degraded": false,
+        "llm_plans": 1,
+        "llm_infeasible": 0,
+        "llm_calls": 1,
+        "input_tokens": 1929,
+        "output_tokens": 291,
+        "plans": [
+          {
+            "plan": {
+              "id": "P-LLM-b904c910f4",
+              "source": "LLM",
+              "actions": [
+                {
+                  "type": "HOLD_DEPARTURE",
+                  "leg_id": "L-14",
+                  "minutes": 20
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-21",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-22",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                },
+                {
+                  "type": "TRANSFER_SHIPMENT",
+                  "shipment_id": "SH-23",
+                  "from_leg": "L-12",
+                  "to_leg": "L-14"
+                }
+              ],
+              "rationale": "Transfer all shipments from the broken down vehicle L-12 to the available reefer vehicle L-14. Delay L-14 by 20 minutes to accommodate the transfer processing time and ensure all cargo is loaded."
+            },
+            "feasible": true,
+            "objective_eur": 3075.0
+          }
+        ],
+        "calls": [
+          {
+            "system_sha256": "33271e7189dd93b5",
+            "prompt_sha256": "66f7c3d5e5eca892",
+            "prompt": "{\"alternative_legs\": {\"SH-21\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-22\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}], \"SH-23\": [{\"destination\": \"HUB-S\", \"eligible\": true, \"leg_id\": \"L-14\", \"loading_cutoff\": 520, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"reasons\": [], \"reefer\": true, \"spare_pallets\": 18, \"vehicle_id\": \"T-03\"}]}, \"incident\": {\"at\": 500, \"decision_time\": 500, \"id\": \"INC-T07\", \"repair_min\": 90, \"target_vehicle_id\": \"T-07\", \"type\": \"VEHICLE_BREAKDOWN\"}, \"legs\": [{\"destination\": \"HUB-S\", \"driver_id\": \"D-03\", \"id\": \"L-12\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 510, \"shipment_ids\": [\"SH-21\", \"SH-22\", \"SH-23\"], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-07\"}, {\"destination\": \"HUB-S\", \"driver_id\": \"D-04\", \"id\": \"L-14\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 530, \"shipment_ids\": [], \"travel_min\": 120, \"unload_min\": 20, \"vehicle_id\": \"T-03\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-05\", \"id\": \"L-30\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-S\", \"planned_dep\": 690, \"shipment_ids\": [\"SH-21\"], \"travel_min\": 80, \"unload_min\": 10, \"vehicle_id\": \"T-09\"}, {\"destination\": \"CLINIC-E\", \"driver_id\": \"D-02\", \"id\": \"L-25\", \"kind\": \"SERVICE\", \"load_min\": 10, \"origin\": \"HUB-N\", \"planned_dep\": 720, \"shipment_ids\": [\"SH-50\"], \"travel_min\": 90, \"unload_min\": 10, \"vehicle_id\": \"T-02\"}], \"problems\": [{\"cause_event_id\": \"ev-11\", \"deadline\": 810, \"delivered_at\": null, \"late_min\": 0, \"missed_connection_leg_id\": \"L-30\", \"penalty_eur\": 3000.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-21\", \"status\": \"UNFULFILLED\"}, {\"cause_event_id\": \"ev-17\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 1500.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-22\", \"status\": \"DELIVERED_LATE\"}, {\"cause_event_id\": \"ev-18\", \"deadline\": 690, \"delivered_at\": 740, \"late_min\": 50, \"missed_connection_leg_id\": null, \"penalty_eur\": 1500.0, \"priority\": \"CRITICAL\", \"shipment_id\": \"SH-23\", \"status\": \"DELIVERED_LATE\"}], \"rules\": {\"driver_gap_min\": 5, \"max_hold_min\": 60, \"transfer_processing_min\": 20, \"vehicle_turnaround_min\": 10}, \"shipments\": [{\"deadline\": 810, \"id\": \"SH-21\", \"leg_ids\": [\"L-12\", \"L-30\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}, {\"deadline\": 690, \"id\": \"SH-22\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"CRITICAL\", \"requires_reefer\": false}, {\"deadline\": 690, \"id\": \"SH-23\", \"leg_ids\": [\"L-12\"], \"pallets\": 6, \"priority\": \"CRITICAL\", \"requires_reefer\": false}, {\"deadline\": 840, \"id\": \"SH-50\", \"leg_ids\": [\"L-25\"], \"pallets\": 4, \"priority\": \"CRITICAL\", \"requires_reefer\": true}], \"vehicle_options\": {\"L-12\": [{\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-25 at 12:00\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-02\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-N\", \"reasons\": [\"committed to L-14 at 08:50\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-03\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": true, \"location\": \"HUB-S\", \"reasons\": [\"committed to L-30 at 11:30\"], \"reposition_km\": 100.0, \"reposition_min\": 120, \"spare_pallets\": 2, \"vehicle_id\": \"T-09\", \"vehicle_type\": \"REEFER\"}, {\"available_from\": 0, \"capacity_pallets\": 18, \"eligible\": false, \"location\": \"HUB-N\", \"reasons\": [\"cold cargo needs a reefer\"], \"reposition_km\": 0.0, \"reposition_min\": 0, \"spare_pallets\": 2, \"vehicle_id\": \"T-05\", \"vehicle_type\": \"DRY\"}]}}",
+            "reply": "{\n  \"plans\": [\n    {\n      \"actions\": [\n        {\n          \"type\": \"HOLD_DEPARTURE\",\n          \"leg_id\": \"L-14\",\n          \"minutes\": 20\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-21\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-22\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        },\n        {\n          \"type\": \"TRANSFER_SHIPMENT\",\n          \"shipment_id\": \"SH-23\",\n          \"from_leg\": \"L-12\",\n          \"to_leg\": \"L-14\"\n        }\n      ],\n      \"rationale\": \"Transfer all shipments from the broken down vehicle L-12 to the available reefer vehicle L-14. Delay L-14 by 20 minutes to accommodate the transfer processing time and ensure all cargo is loaded.\"\n    }\n  ]\n}"
+          }
+        ],
+        "objective_eur": 3075.0,
+        "action_cost_eur": 75.0,
+        "penalty_eur": 3000.0,
+        "on_time": 3,
+        "late": 0,
+        "unfulfilled": 1,
+        "critical_breaches": 1,
+        "hard_violations": 0
+      }
+    }
+  },
+  "intake": {
+    "clear_report": {
+      "expected_clarification": false,
+      "asked": false,
+      "ok": true,
+      "parser": "rule_based"
+    },
+    "ambiguous_vehicle": {
+      "expected_clarification": true,
+      "asked": true,
+      "ok": true,
+      "parser": "rule_based"
+    },
+    "two_vehicles": {
+      "expected_clarification": true,
+      "asked": true,
+      "ok": true,
+      "parser": "rule_based"
+    },
+    "missing_repair": {
+      "expected_clarification": true,
+      "asked": true,
+      "ok": true,
+      "parser": "rule_based"
+    },
+    "unknown_vehicle": {
+      "expected_clarification": true,
+      "asked": true,
+      "ok": true,
+      "parser": "rule_based"
+    }
+  }
+}

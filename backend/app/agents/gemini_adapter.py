@@ -1,4 +1,5 @@
-"""Gemini free-tier adapter (google-genai). NOT YET VERIFIED against the live API (AI-01).
+"""Gemini free-tier adapter (google-genai). Exercised live once for the AI-05 benchmark
+(bench/results/20261204T231419Z.json); never called in CI.
 
 Free tier only. Construct only when Settings.llm_enabled is True.
 """
@@ -7,6 +8,23 @@ from __future__ import annotations
 
 from app.agents.budget import BudgetedLLM, DailyLimit
 from app.agents.llm_port import FailureKind, ProviderUnavailable, Reply
+
+
+def portable(node):
+    """Rewrite Pydantic's tagged unions into plainer JSON Schema (anyOf and enum)."""
+    if isinstance(node, list):
+        return [portable(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    out = {}
+    for key, value in node.items():
+        if key == "discriminator":
+            continue
+        if key == "const":
+            out["enum"] = [value]
+        else:
+            out["anyOf" if key == "oneOf" else key] = portable(value)
+    return out
 
 
 class GeminiAdapter:
@@ -25,7 +43,7 @@ class GeminiAdapter:
             config=types.GenerateContentConfig(
                 system_instruction=system,
                 response_mime_type="application/json",
-                response_json_schema=schema,
+                response_json_schema=portable(schema),
             ),
         )
         if not response.text:

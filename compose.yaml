@@ -1,0 +1,70 @@
+# Local development profiles. The anonymous demo needs none of this: `make dev` or the
+# production image (`make docker-run`) run without PostgreSQL.
+#
+#   docker compose --profile platform up        # PostgreSQL 16 + migrations + cpu/io workers
+#   docker compose --profile observability up   # Prometheus + Grafana (scrapes the API's /metrics)
+#
+# Credentials come from .env (see .env.example); the defaults below are local placeholders.
+name: trace
+
+services:
+  postgres:
+    profiles: [platform]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local-only}
+      TRACE_MIGRATOR_PASSWORD: ${TRACE_MIGRATOR_PASSWORD:-change-me-local-only}
+      TRACE_APP_PASSWORD: ${TRACE_APP_PASSWORD:-change-me-local-only}
+    ports: ["127.0.0.1:${TRACE_PG_PORT:-5432}:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./ops/postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+      - ./ops/postgres/roles.sql:/opt/trace/roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d trace"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    profiles: [platform]
+    build: {context: ., dockerfile: ops/platform.Dockerfile}
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      TRACE_MIGRATION_DATABASE_URL: postgresql+psycopg://trace_migrator:${TRACE_MIGRATOR_PASSWORD:-change-me-local-only}@postgres:5432/trace
+    depends_on: {postgres: {condition: service_healthy}}
+
+  worker-cpu:
+    profiles: [platform]
+    build: {context: ., dockerfile: ops/platform.Dockerfile}
+    command: ["python", "-m", "app.jobs.worker", "--queue", "cpu"]
+    environment: &worker-env
+      TRACE_DATABASE_URL: postgresql+psycopg://trace_app:${TRACE_APP_PASSWORD:-change-me-local-only}@postgres:5432/trace
+    depends_on: {migrate: {condition: service_completed_successfully}}
+
+  worker-io:
+    profiles: [platform]
+    build: {context: ., dockerfile: ops/platform.Dockerfile}
+    command: ["python", "-m", "app.jobs.worker", "--queue", "io"]
+    environment: *worker-env
+    depends_on: {migrate: {condition: service_completed_successfully}}
+
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus:v3.5.0
+    volumes: ["./ops/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:${TRACE_PROMETHEUS_PORT:-9090}:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  grafana:
+    profiles: [observability]
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./ops/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:${TRACE_GRAFANA_PORT:-3000}:3000"]
+
+volumes:
+  pgdata:

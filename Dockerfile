@@ -24,6 +24,8 @@ WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock backend/.python-version ./
 RUN uv sync --locked --no-dev --no-install-project
 COPY backend/app ./app
+# Real benchmark reports served by GET /api/benchmarks/latest (engine output only).
+COPY bench/results /app/bench/results
 COPY --from=web /app/web/dist /app/web/dist
 
 RUN useradd --create-home --uid 10001 trace \
