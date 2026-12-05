@@ -121,6 +121,12 @@ def chain(events: tuple[SimulationEvent, ...], last_id: str) -> list[SimulationE
     return list(reversed(out))
 
 
+def _incident_word(root: SimulationEvent) -> str:
+    return (
+        "unavailable" if root.detail.get("incident_type") == "DRIVER_UNAVAILABLE" else "breakdown"
+    )
+
+
 def causal_paths(
     events: tuple[SimulationEvent, ...], targets: list[tuple[str, str, str]]
 ) -> tuple[CausalPath, ...]:
@@ -132,7 +138,7 @@ def causal_paths(
             continue
         root = steps[0]
         origin = (
-            f"{root.entity_id} breakdown at {hhmm(root.t)}"
+            f"{root.entity_id} {_incident_word(root)} at {hhmm(root.t)}"
             if root.type == E.INCIDENT_APPLIED
             else f"{root.detail.get('action')} on {root.entity_id}"
         )

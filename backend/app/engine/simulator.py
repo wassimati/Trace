@@ -14,12 +14,14 @@ Scheduling rule per leg (integer minutes):
                      previous vehicle activity end (+ turnaround after a SERVICE leg),
                      previous driver activity end + driver_gap,
                      planned_dep + hold - load_min,
-                     incident repair end   [broken vehicle, if the leg would depart after `at`])
+                     incident repair end   [broken vehicle, if the leg would depart after `at`],
+                     driver return         [absent driver, same condition; ENG-04])
 A vehicle that is not at the leg's origin is moved by an explicit DEADHEAD leg (`DH-<leg>`),
 driven by the driver who brought it (FX-10), starting at max(vehicle end + turnaround,
 driver end + gap). By default no turnaround follows a DEADHEAD arrival (FX-12 / OA-01);
 `DeterministicEngine(turnaround_after_deadhead=True)` gives the alternative reading.
-A repair of unknown duration cancels the broken vehicle's remaining legs.
+A repair of unknown duration cancels the broken vehicle's remaining legs; an absence of unknown
+duration cancels the absent driver's remaining legs (and deadheads they would drive).
 Lateness and unfulfilled shipments are soft penalties; only ViolationCodes are infeasible.
 """
 
@@ -32,7 +34,12 @@ from dataclasses import dataclass, field
 
 from app.domain.actions import NoAction, PlanSource, RecoveryPlan
 from app.domain.events import SimulationEventType as E
-from app.domain.incident import Incident
+from app.domain.incident import (
+    DriverUnavailableIncident,
+    Incident,
+    absent_driver_id,
+    broken_vehicle_id,
+)
 from app.domain.results import (
     ConstraintViolation,
     LegOption,
@@ -62,6 +69,7 @@ NO_ACTION_PLAN_ID = "P-NO_ACTION"
 # Binding-constraint priority when several terms give the same start time.
 _BINDING_ORDER = (
     "INCIDENT_REPAIR",
+    "INCIDENT_DRIVER",
     "HOLD",
     "VEHICLE_SEQUENCE",
     "DRIVER_SEQUENCE",
@@ -254,7 +262,10 @@ class DeterministicEngine:
 
     @staticmethod
     def _check_incident(world, incident: Incident) -> None:
-        if incident.target_vehicle_id not in {v.id for v in world.vehicles}:
+        if isinstance(incident, DriverUnavailableIncident):
+            if incident.target_driver_id not in {d.id for d in world.drivers}:
+                raise UnknownEntityError("driver", incident.target_driver_id)
+        elif incident.target_vehicle_id not in {v.id for v in world.vehicles}:
             raise UnknownEntityError("vehicle", incident.target_vehicle_id)
         if not isinstance(world, SnapshotWorld):  # v1 World: one operating day
             if incident.at >= 1440 or incident.decision_time >= 1440:
@@ -269,15 +280,28 @@ class DeterministicEngine:
     @staticmethod
     def _log_roots(world: World, incident: Incident, state: WorkingState, log: EventLog) -> None:
         repair = incident.available_again_at
-        log.add(
-            "incident",
-            incident.at,
-            E.INCIDENT_APPLIED,
-            incident.target_vehicle_id,
-            repair_min=incident.repair_min,
-            available_at=repair,
-        )
-        if repair is not None:
+        if isinstance(incident, DriverUnavailableIncident):
+            # No event type for a driver's return exists in the v1 contract: the return time is
+            # a detail of the incident event, which is the cause of every leg it delays.
+            log.add(
+                "incident",
+                incident.at,
+                E.INCIDENT_APPLIED,
+                incident.target_driver_id,
+                incident_type=incident.type,
+                unavailable_min=incident.unavailable_min,
+                available_at=repair,
+            )
+        else:
+            log.add(
+                "incident",
+                incident.at,
+                E.INCIDENT_APPLIED,
+                incident.target_vehicle_id,
+                repair_min=incident.repair_min,
+                available_at=repair,
+            )
+        if repair is not None and not isinstance(incident, DriverUnavailableIncident):
             log.add("repaired", repair, E.VEHICLE_AVAILABLE, incident.target_vehicle_id, "incident")
         for a in state.applied:
             log.add(
@@ -305,6 +329,7 @@ class DeterministicEngine:
         vstate = {v.id: _Resource(v.location) for v in world.vehicles}
         dstate = {d.id: _Resource(d.initial_location) for d in world.drivers}
         repair_end = incident.available_again_at
+        broken, absent = broken_vehicle_id(incident), absent_driver_id(incident)
         out: list[Scheduled] = []
 
         for leg_id in order:
@@ -324,6 +349,10 @@ class DeterministicEngine:
             # Vehicle position: explicit DEADHEAD if it is elsewhere (nothing teleports).
             if vs.location != leg.origin:
                 dh = self._deadhead(world, incident, state, log, leg, vs, dstate, links, blame)
+                if dh is not None and dh.cancelled:  # its driver is gone: the leg cannot run
+                    out.append(dh)
+                    out.append(self._cancelled(leg, incident, log, "INCIDENT_DRIVER"))
+                    continue
                 if dh is not None:
                     out.append(dh)
             if vs.end is not None:
@@ -344,25 +373,20 @@ class DeterministicEngine:
             planned = leg.planned_load_start
             start = max([planned] + [t for t, _, _ in terms])
             # Pre-departure breakdown: the broken vehicle waits for the repair (or never runs).
-            if v.id == incident.target_vehicle_id and start + leg.load_min > incident.at:
+            if v.id == broken and start + leg.load_min > incident.at:
                 if repair_end is None:
-                    t_cancel = max(incident.at, planned)
-                    log.add(f"cancel-{leg.id}", t_cancel, E.LEG_CANCELLED, leg.id, "incident")
-                    out.append(
-                        Scheduled(
-                            leg,
-                            None,
-                            None,
-                            None,
-                            None,
-                            "INCIDENT_REPAIR",
-                            "incident",
-                            cancelled=True,
-                        )
-                    )
+                    out.append(self._cancelled(leg, incident, log, "INCIDENT_REPAIR"))
                     continue
                 if start < repair_end:
                     terms.append((repair_end, "INCIDENT_REPAIR", "repaired"))
+                    start = repair_end
+            # Driver absence (ENG-04): same rule for the absent driver's legs.
+            if d.id == absent and start + leg.load_min > incident.at:
+                if repair_end is None:
+                    out.append(self._cancelled(leg, incident, log, "INCIDENT_DRIVER"))
+                    continue
+                if start < repair_end:
+                    terms.append((repair_end, "INCIDENT_DRIVER", "incident"))
                     start = repair_end
 
             binding, cause = None, f"action-{blame}" if blame is not None else None
@@ -430,6 +454,12 @@ class DeterministicEngine:
             ds.end_planned = leg.planned_unload_end
         return out
 
+    @staticmethod
+    def _cancelled(leg: WorkingLeg, incident: Incident, log: EventLog, binding: str) -> Scheduled:
+        t_cancel = max(incident.at, leg.planned_load_start)
+        log.add(f"cancel-{leg.id}", t_cancel, E.LEG_CANCELLED, leg.id, "incident")
+        return Scheduled(leg, None, None, None, None, binding, "incident", cancelled=True)
+
     def _deadhead(self, world, incident, state, log, leg, vs, dstate, links, blame):
         """Move the vehicle to `leg.origin`, driven by whoever brought it (FX-10)."""
         rules = world.rules
@@ -455,23 +485,30 @@ class DeterministicEngine:
             (vs.end + rules.vehicle_turnaround_min) if vs.end is not None else 0,
             (ds.end + rules.driver_gap_min) if ds.end is not None else 0,
         )
-        arrival = start + link.travel_min
         dh_id = f"DH-{leg.id}"[:48]
-        dh = WorkingLeg(
-            id=dh_id,
-            kind=LegKind.DEADHEAD,
-            origin=vs.location,
-            destination=leg.origin,
-            vehicle_id=leg.vehicle_id,
-            driver_id=driver_id,
-            planned_dep=start,
-            load_min=0,
-            travel_min=link.travel_min,
-            unload_min=0,
-            shipment_ids=[],
-            reassigned_by=blame,
-        )
         cause = vs.end_key or (f"action-{blame}" if blame is not None else None)
+        if driver_id == absent_driver_id(incident) and start > incident.at:
+            back = incident.available_again_at
+            if back is None:  # FX-10: nobody else may move it; the deadhead and its leg are off
+                log.add(
+                    f"cancel-{dh_id}", max(incident.at, start), E.LEG_CANCELLED, dh_id, "incident"
+                )
+                dh = self._deadhead_leg(dh_id, vs, leg, driver_id, start, link, blame)
+                return Scheduled(
+                    dh,
+                    None,
+                    None,
+                    None,
+                    None,
+                    "INCIDENT_DRIVER",
+                    "incident",
+                    cancelled=True,
+                    deadhead=True,
+                )
+            if start < back:
+                start, cause = back, "incident"
+        arrival = start + link.travel_min
+        dh = self._deadhead_leg(dh_id, vs, leg, driver_id, start, link, blame)
         log.add(
             f"dh-{dh_id}",
             start,
@@ -502,6 +539,23 @@ class DeterministicEngine:
         vs.end_planned = None
         ds.location, ds.end, ds.end_key, ds.end_planned = leg.origin, arrival, f"arr-{dh_id}", None
         return Scheduled(dh, start, start, arrival, arrival, None, cause, deadhead=True)
+
+    @staticmethod
+    def _deadhead_leg(dh_id, vs, leg, driver_id, start, link, blame) -> WorkingLeg:
+        return WorkingLeg(
+            id=dh_id,
+            kind=LegKind.DEADHEAD,
+            origin=vs.location,
+            destination=leg.origin,
+            vehicle_id=leg.vehicle_id,
+            driver_id=driver_id,
+            planned_dep=start,
+            load_min=0,
+            travel_min=link.travel_min,
+            unload_min=0,
+            shipment_ids=[],
+            reassigned_by=blame,
+        )
 
     @staticmethod
     def _slack(leg: WorkingLeg, vs: _Resource, ds: _Resource, rules) -> int:
