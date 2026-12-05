@@ -18,6 +18,8 @@ from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from sqlalchemy import create_engine, text  # noqa: E402
 
+from app.config import Settings, get_settings  # noqa: E402
+
 ADMIN_URL = os.environ.get("TRACE_TEST_PG_ADMIN_URL")
 ROLE_PASSWORD = os.environ.get("TRACE_TEST_PG_ROLE_PASSWORD", "trace-test-only")
 BACKEND = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
@@ -87,3 +89,77 @@ def tenants(engines):
                 text("INSERT INTO organizations (id, name) VALUES (:i, :n)"), {"i": tid, "n": name}
             )
     return a, b
+
+
+# ---------------------------------------------------------------- HTTP (API tests)
+
+ALL = [
+    "incident:report",
+    "analysis:run",
+    "analysis:read",
+    "snapshot:read",
+    "snapshot:activate",
+    "network:read",
+    "network:write",
+]
+
+
+@pytest.fixture()
+def make_client(pg_urls, engines, tenants, tmp_path):
+    def build(**overrides):
+        values = {
+            "trace_env": "test",
+            "trace_db_path": str(tmp_path / "t.db"),
+            "trace_feature_api_v2": True,
+            "trace_database_url": pg_urls["app"],
+            "trace_dev_auth": True,
+            "trace_metrics_enabled": True,
+            "trace_sse_poll_s": 0.05,
+            "trace_sse_heartbeat_s": 0.2,
+            "trace_sse_max_duration_s": 10,
+            **overrides,
+        }
+        from fastapi.testclient import TestClient
+
+        from app.main import create_app
+
+        settings = Settings(_env_file=None, **values)
+        app = create_app()
+        app.dependency_overrides[get_settings] = lambda: settings
+        return TestClient(app)
+
+    return build
+
+
+@pytest.fixture()
+def client(make_client):
+    return make_client()
+
+
+@pytest.fixture()
+def member(engines):
+    """Creates a user with a membership in `tenant`; returns the test-only session cookie
+    as a request header."""
+    _, migrator = engines
+
+    def add(tenant, permissions=ALL) -> dict[str, str]:
+        import uuid
+
+        user = uuid.uuid4()
+        with migrator.begin() as c:
+            c.execute(
+                text(
+                    "INSERT INTO users (id, oidc_issuer, oidc_subject) VALUES (:u, 'trace-dev', :s)"
+                ),
+                {"u": user, "s": str(user)},
+            )
+            c.execute(
+                text(
+                    "INSERT INTO memberships (id, tenant_id, user_id, permissions)"
+                    " VALUES (:i, :t, :u, :p)"
+                ),
+                {"i": uuid.uuid4(), "t": tenant, "u": user, "p": list(permissions)},
+            )
+        return {"Cookie": f"trace_session=dev.{user}"}
+
+    return add
