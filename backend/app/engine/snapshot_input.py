@@ -72,6 +72,7 @@ class LegView:
     travel_min: int
     unload_min: int
     shipment_ids: tuple[str, ...]
+    positioning_deadline: int | None = None  # ENG-07
 
     @property
     def planned_load_start(self) -> int:
@@ -169,6 +170,7 @@ class SnapshotWorld:
                 travel_min=lg.travel_min,
                 unload_min=lg.unload_min,
                 shipment_ids=lg.shipment_ids,
+                positioning_deadline=lg.positioning_deadline,
             )
             for lg in s.legs
         )
