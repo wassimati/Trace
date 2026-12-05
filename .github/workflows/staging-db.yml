@@ -1,0 +1,48 @@
+name: Staging database (manual)
+
+# V2 staging only (docs/infrastructure/README.md). Never points at the public demo, which has
+# no database. Runs only when started by hand, from a branch the person chooses; the URLs are
+# repository secrets of the "staging" environment and are never printed.
+#   preflight: scripts/check_postgres_target.py (roles, RLS bypass, TLS, transaction semantics)
+#   migrate:   alembic upgrade head as the migration role, then the preflight again
+
+on:
+  workflow_dispatch:
+    inputs:
+      migrate:
+        description: "Run alembic upgrade head before the second preflight"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-db
+  cancel-in-progress: false
+
+jobs:
+  staging-db:
+    name: Staging database preflight
+    runs-on: ubuntu-latest
+    environment: staging
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      TRACE_DATABASE_URL: ${{ secrets.TRACE_STAGING_DATABASE_URL }}
+      TRACE_MIGRATION_DATABASE_URL: ${{ secrets.TRACE_STAGING_MIGRATION_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # no floating "v10" tag exists for this action
+        with:
+          version: "0.11.2"
+      - run: uv sync --locked --group platform
+      - name: Preflight
+        run: uv run python ../scripts/check_postgres_target.py
+      - name: Migrate (migration role)
+        if: ${{ inputs.migrate }}
+        run: uv run alembic upgrade head
+      - name: Preflight after migration
+        if: ${{ inputs.migrate }}
+        run: uv run python ../scripts/check_postgres_target.py
