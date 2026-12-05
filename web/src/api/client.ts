@@ -15,6 +15,7 @@ import { getDataMode } from './mode'
 import { SseParser } from './sse'
 import type {
   ApiError,
+  BenchmarkReport,
   Incident,
   ScenarioSummary,
   CreateRunRequest,
@@ -124,6 +125,16 @@ async function sessionRequest<T>(path: string, init: RequestInit = {}): Promise<
 export function getHealth(): Promise<HealthResponse> {
   if (isMock()) return fromMock((m) => m.health())
   return request<HealthResponse>('/health')
+}
+
+/**
+ * The latest real benchmark report (bench/run.py on the deterministic engine, origin ENGINE).
+ * Mock mode has no benchmark: fixtures are never presented as engine results, so it answers
+ * NOT_FOUND like a backend where no benchmark has been run.
+ */
+export async function getLatestBenchmark({ signal }: RequestOptions = {}): Promise<BenchmarkReport> {
+  if (isMock()) throw new ApiRequestError(404, 'NOT_FOUND', 'Benchmarks come from the backend only (mock mode has none)')
+  return request<BenchmarkReport>('/benchmarks/latest', { signal })
 }
 
 export interface CreateRunOptions {

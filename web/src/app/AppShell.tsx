@@ -12,6 +12,7 @@ const NAV = [
   { to: '/demo', label: 'Demo', end: false },
   { to: '/guided', label: 'Report a breakdown', end: false },
   { to: '/workspace', label: 'Workspace', end: false },
+  { to: '/ai', label: 'The AI, honestly', end: false },
 ]
 
 export function AppShell() {

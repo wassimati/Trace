@@ -1,6 +1,7 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { GuidedPage } from '@/features/guided/GuidedPage'
 import { IncidentIntake } from '@/features/incident/IncidentIntake'
+import { AiPage } from '@/features/ai/AiPage'
 import { DemoTour } from '@/features/overview/DemoTour'
 import { OverviewPage } from '@/features/overview/OverviewPage'
 import { AppShell } from './AppShell'
@@ -14,6 +15,8 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <OverviewPage /> },
       { path: 'demo', element: <DemoTour /> },
+      { path: 'ai', element: <AiPage /> },
+      { path: 'ai/:runId', element: <AiPage /> },
       { path: 'guided', element: <GuidedPage /> },
       { path: 'guided/:runId', element: <GuidedPage /> },
       { path: 'guided/:runId/:step', element: <GuidedPage /> },

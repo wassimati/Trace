@@ -77,6 +77,14 @@ function Guided({ runId, step }: { runId?: string; step: StepKey }) {
             See every detail in the workspace <ArrowRight className="size-4" aria-hidden />
           </Link>
         )}
+        {runId && complete && run.data?.mode === 'HYBRID' && (
+          <Link
+            to={`/ai/${encodeURIComponent(runId)}`}
+            className="mt-2 ml-6 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            What did the AI do? <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        )}
       </div>
 
       {!runId && <StepIncident />}

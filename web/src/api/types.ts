@@ -41,6 +41,11 @@ export type RunStatus = S['RunStatus']
 export type RunMode = S['RunMode']
 export type RunEvent = S['RunEvent']
 export type RunEventType = S['RunEventType']
+export type LlmUsage = S['LlmUsage']
+
+// Benchmark (GET /api/benchmarks/latest: real engine runs only, origin ENGINE)
+export type BenchmarkReport = S['BenchmarkReport']
+export type BenchmarkMeta = S['BenchmarkMeta']
 
 // World
 export type WorldGraph = S['WorldGraph']
