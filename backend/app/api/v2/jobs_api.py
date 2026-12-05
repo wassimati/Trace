@@ -3,6 +3,10 @@
 All handlers are sync (FastAPI runs them in its thread pool) except the SSE stream, which is
 async and runs each short database read in a worker thread: no transaction is held open while
 a stream waits.
+
+Platform modules (job store, registry, snapshot store) need the optional `platform` dependency
+group and are imported inside the handlers, so the demo app and the OpenAPI export work
+without it (see context.py).
 """
 
 from __future__ import annotations
@@ -11,13 +15,12 @@ import asyncio
 import threading
 import time
 from collections import Counter
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import ValidationError
-from sqlalchemy import Engine
 from starlette.concurrency import run_in_threadpool
 
 from app.api.errors import ApiError
@@ -31,10 +34,13 @@ from app.domain.v2.jobs import (
     JobView,
 )
 from app.domain.v2.snapshot import WorldSnapshotV2
-from app.jobs.handlers import REGISTRY
-from app.jobs.store import JobStore
 from app.platform.errors import CapabilityUnavailable, NotFound, TraceDomainError
-from app.platform.snapshot_store import NoBaseline, SnapshotRow, SnapshotStore
+
+if TYPE_CHECKING:
+    from sqlalchemy import Engine
+
+    from app.jobs.store import JobStore
+    from app.platform.snapshot_store import SnapshotRow
 
 SSE_BATCH = 500
 
@@ -95,6 +101,10 @@ def _summary(row: SnapshotRow) -> SnapshotSummary:
 def submit(ctx: RequestContext, request: JobRequest, response: Response) -> JobView:
     """Shared by POST /jobs and POST /snapshots: kind gate, typed payload, tenant checks,
     idempotent enqueue (202 new, 200 replay, 409 conflicting payload, 429 quota)."""
+    from app.jobs.handlers import REGISTRY
+    from app.jobs.store import JobStore
+    from app.platform.snapshot_store import SnapshotStore
+
     spec = REGISTRY.get(request.kind)
     if spec is None or not spec.allowed_in(ctx.settings.trace_env):
         raise CapabilityUnavailable(
@@ -179,6 +189,8 @@ def build_jobs_router() -> APIRouter:
     def get_job(
         job_id: str, ctx: Annotated[RequestContext, Depends(requires("analysis:read"))]
     ) -> JobView:
+        from app.jobs.store import JobStore
+
         job = JobStore(ctx.engine).get(ctx.tenant_id, _uuid(job_id, "job"))
         if job is None:
             raise NotFound("job not found")
@@ -198,6 +210,8 @@ def build_jobs_router() -> APIRouter:
     def cancel_job(
         job_id: str, ctx: Annotated[RequestContext, Depends(requires("analysis:run"))]
     ) -> JobView:
+        from app.jobs.store import JobStore
+
         job = JobStore(ctx.engine).request_cancel(ctx.tenant_id, _uuid(job_id, "job"))
         if job is None:
             raise NotFound("job not found")
@@ -225,6 +239,8 @@ def build_jobs_router() -> APIRouter:
         limit: Annotated[int, Query(ge=1, le=SSE_BATCH)] = SSE_BATCH,
         last_event_id: Annotated[str | None, Header()] = None,
     ):
+        from app.jobs.store import JobStore
+
         job = _uuid(job_id, "job")
         store = JobStore(ctx.engine)
         if "text/event-stream" not in request.headers.get("accept", ""):
@@ -305,6 +321,8 @@ def build_jobs_router() -> APIRouter:
         response: Response,
         ctx: Annotated[RequestContext, Depends(requires("snapshot:activate"))],
     ) -> JobView:
+        from app.platform.snapshot_store import NoBaseline, SnapshotStore
+
         if not SnapshotStore(ctx.engine).has_baseline(ctx.tenant_id):
             raise NoBaseline(
                 "no snapshot yet: create the first one with POST /jobs (kind snapshot.compile,"
@@ -323,6 +341,8 @@ def build_jobs_router() -> APIRouter:
         cursor: Annotated[str | None, Query(max_length=200)] = None,
         limit: Annotated[int, Query(ge=1, le=200)] = 50,
     ) -> Page[SnapshotSummary]:
+        from app.platform.snapshot_store import SnapshotStore
+
         rows, next_cursor = SnapshotStore(ctx.engine).list(
             ctx.tenant_id, cursor=cursor, limit=limit
         )
@@ -334,6 +354,8 @@ def build_jobs_router() -> APIRouter:
     def get_snapshot(
         snapshot_uuid: str, ctx: Annotated[RequestContext, Depends(requires("snapshot:read"))]
     ) -> WorldSnapshotV2:
+        from app.platform.snapshot_store import SnapshotStore
+
         snapshot = SnapshotStore(ctx.engine).get(ctx.tenant_id, _uuid(snapshot_uuid, "snapshot"))
         if snapshot is None:
             raise NotFound("snapshot not found")
@@ -352,6 +374,8 @@ def job_metrics(engine: Engine | None) -> str:
     ]
     if engine is None:
         return "\n".join(lines) + "\n"
+    from app.jobs.store import JobStore
+
     stats = JobStore(engine).stats()
     lines += ["# HELP trace_jobs Jobs by queue and status.", "# TYPE trace_jobs gauge"]
     lines += [f'trace_jobs{{queue="{q}",status="{s}"}} {n}' for q, s, n, _ in stats]

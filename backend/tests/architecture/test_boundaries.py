@@ -150,3 +150,31 @@ def test_snapshots_cannot_be_mutated_in_memory():
     with pytest.raises(ValidationError):
         snapshot.vehicles[0].site_id = "elsewhere"  # type: ignore[misc]
     assert isinstance(snapshot.vehicles, tuple)
+
+
+def test_app_starts_without_the_platform_dependency_group():
+    """The demo image and the main CI job install without SQLAlchemy/psycopg/Alembic: the
+    app and its OpenAPI export must not import them at startup (they are lazy in api/v2)."""
+    import subprocess
+    import sys
+
+    code = (
+        "import sys\n"
+        "class Block:\n"
+        "    def find_spec(self, name, path=None, target=None):\n"
+        "        if name.split('.')[0] in ('sqlalchemy', 'psycopg', 'alembic'):\n"
+        "            raise ImportError('blocked: ' + name)\n"
+        "sys.meta_path.insert(0, Block())\n"
+        "from app.main import create_app\n"
+        "paths = create_app().openapi()['paths']\n"
+        "assert '/api/v2/orgs/{org_id}/jobs' in paths\n"
+        "print('ok')\n"
+    )
+    out = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=APP.parent,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert out.returncode == 0 and out.stdout.strip() == "ok", out.stderr[-2000:]

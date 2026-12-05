@@ -12,17 +12,20 @@ Resolution, per request:
    whether an organization exists.
 3. Permission: the endpoint's permission (and the job kind's) must be in the membership
    (403). The TenantContext then carries the tenant for every repository call.
+
+SQLAlchemy and psycopg belong to the optional `platform` dependency group; the demo app is
+installed without it. They are imported on first use, so the app (and OpenAPI export) starts
+without them, and the endpoints answer 503 when the group is missing.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated, Any
 from uuid import UUID
 
 from fastapi import Depends, Path, Request
-from sqlalchemy import Engine, text
 
 from app.config import Settings, get_settings
 from app.domain.v2.common import Money
@@ -35,9 +38,11 @@ from app.identity.port import (
     Principal,
     tenant_context,
 )
-from app.platform.db import make_engine, tenant_tx
 from app.platform.errors import CapabilityDisabled, Forbidden, NotFound, Unauthorized
 from app.platform.ids import current_correlation_id, new_id
+
+if TYPE_CHECKING:
+    from sqlalchemy import Engine
 
 SESSION_COOKIE = "trace_session"
 DEV_PREFIX = "dev."
@@ -72,18 +77,31 @@ def identity_for(settings: Settings) -> IdentityPort:
 
 @lru_cache(maxsize=4)
 def _engine(url: str) -> Engine:
+    from app.platform.db import make_engine
+
     return make_engine(url, pool_size=10)
 
 
-def platform_engine(settings: Annotated[Settings, Depends(get_settings)]) -> Engine:
+def platform_engine(settings: Annotated[Settings, Depends(get_settings)]) -> Any:
+    """The app-role engine. Typed Any: FastAPI evaluates dependency annotations at runtime and
+    SQLAlchemy may not be installed (demo image)."""
     if not settings.trace_feature_api_v2:
         raise CapabilityDisabled("API v2 is disabled in this deployment.")
     if settings.trace_database_url is None:
         raise CapabilityDisabled("the platform database is not configured (TRACE_DATABASE_URL)")
-    return _engine(settings.trace_database_url.get_secret_value())
+    try:
+        return _engine(settings.trace_database_url.get_secret_value())
+    except ImportError:
+        raise CapabilityDisabled(
+            "platform dependencies are not installed (uv sync --group platform)"
+        ) from None
 
 
 def load_membership(engine: Engine, org_id: UUID, user_id: UUID) -> Membership | None:
+    from sqlalchemy import text
+
+    from app.platform.db import tenant_tx
+
     with tenant_tx(engine, org_id) as conn:
         row = conn.execute(
             text(
@@ -128,7 +146,7 @@ def requires(permission: str):
         request: Request,
         org_id: Annotated[str, Path()],
         settings: Annotated[Settings, Depends(get_settings)],
-        engine: Annotated[Engine, Depends(platform_engine)],
+        engine: Annotated[Any, Depends(platform_engine)],
     ) -> RequestContext:
         principal = identity_for(settings).authenticate(request.cookies.get(SESSION_COOKIE))
         try:
