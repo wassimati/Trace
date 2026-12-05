@@ -172,4 +172,57 @@ class Acknowledgement(V2Api):
     at: UtcDatetime
 
 
+# --------------------------------------------------------------- TEN-08 acknowledgement links
+# Acknowledgement = the recipient confirmed RECEIPT of the instruction. It does not prove the
+# instruction was carried out.
+
+
+class AcknowledgeRequest(V2Api):
+    """Body of the public POST /acknowledgements. The token travels in the body, never in a URL
+    path or query (access logs, Referer); the driver page reads it from the URL fragment
+    (`/ack#<token>`), which browsers never send to the server."""
+
+    token: str = Field(min_length=16, max_length=100)
+
+
+class CreateAcknowledgementLinks(V2Api):
+    driver_ids: list[EntityId] = Field(min_length=1, max_length=50)
+    """Drivers of the approved decision; duplicates are refused (422)."""
+    hours: int = Field(default=24, ge=1, le=72)
+    """Link lifetime."""
+
+
+class IssuedAcknowledgementLink(V2Api):
+    link_id: UUID
+    driver_id: EntityId
+    token: str = Field(min_length=16, max_length=100)
+    """Shown ONCE, in this response only (sent with Cache-Control: no-store). The server keeps
+    only its SHA-256; it never appears in GET responses, logs, audit entries or metrics."""
+    expires_at: UtcDatetime
+
+
+class AcknowledgementLinks(V2Api):
+    decision_id: UUID
+    links: list[IssuedAcknowledgementLink]
+
+
+class AcknowledgementLinkState(StrEnum):
+    PENDING = "PENDING"
+    ACKNOWLEDGED = "ACKNOWLEDGED"
+    EXPIRED = "EXPIRED"
+    REVOKED = "REVOKED"
+
+
+class AcknowledgementLinkStatus(V2Api):
+    """One link of a decision, without its token."""
+
+    link_id: UUID
+    driver_id: EntityId
+    state: AcknowledgementLinkState
+    created_at: UtcDatetime
+    expires_at: UtcDatetime
+    acknowledged_at: UtcDatetime | None = None
+    revoked_at: UtcDatetime | None = None
+
+
 Me.model_rebuild()

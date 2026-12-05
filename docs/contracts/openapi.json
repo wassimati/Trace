@@ -1,6 +1,23 @@
 {
   "components": {
     "schemas": {
+      "AcknowledgeRequest": {
+        "additionalProperties": false,
+        "description": "Body of the public POST /acknowledgements. The token travels in the body, never in a URL\npath or query (access logs, Referer); the driver page reads it from the URL fragment\n(`/ack#<token>`), which browsers never send to the server.",
+        "properties": {
+          "token": {
+            "maxLength": 100,
+            "minLength": 16,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "AcknowledgeRequest",
+        "type": "object"
+      },
       "Acknowledgement": {
         "additionalProperties": false,
         "properties": {
@@ -19,6 +36,101 @@
           "at"
         ],
         "title": "Acknowledgement",
+        "type": "object"
+      },
+      "AcknowledgementLinkState": {
+        "enum": [
+          "PENDING",
+          "ACKNOWLEDGED",
+          "EXPIRED",
+          "REVOKED"
+        ],
+        "title": "AcknowledgementLinkState",
+        "type": "string"
+      },
+      "AcknowledgementLinkStatus": {
+        "additionalProperties": false,
+        "description": "One link of a decision, without its token.",
+        "properties": {
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "driver_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Driver Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "link_id": {
+            "format": "uuid",
+            "title": "Link Id",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AcknowledgementLinkState"
+          }
+        },
+        "required": [
+          "link_id",
+          "driver_id",
+          "state",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "AcknowledgementLinkStatus",
+        "type": "object"
+      },
+      "AcknowledgementLinks": {
+        "additionalProperties": false,
+        "properties": {
+          "decision_id": {
+            "format": "uuid",
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/IssuedAcknowledgementLink"
+            },
+            "title": "Links",
+            "type": "array"
+          }
+        },
+        "required": [
+          "decision_id",
+          "links"
+        ],
+        "title": "AcknowledgementLinks",
         "type": "object"
       },
       "ActionAttribution": {
@@ -357,6 +469,29 @@
         "title": "BenchmarkReport",
         "type": "object"
       },
+      "BindingConstraint": {
+        "additionalProperties": false,
+        "description": "One constraint that bound a leg's timing in the engine evidence (FEATURE_SPECS \u00a71.1,\n\u00a71.2): the leg and the engine's own `binding_constraint` value for it (as in\n`LegTiming.binding_constraint`, e.g. TRANSFER_CUTOFF, INCIDENT_DRIVER).",
+        "properties": {
+          "constraint": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Constraint",
+            "type": "string"
+          },
+          "leg_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Leg Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "leg_id",
+          "constraint"
+        ],
+        "title": "BindingConstraint",
+        "type": "object"
+      },
       "CapabilityState": {
         "enum": [
           "IMPLEMENTED",
@@ -452,32 +587,119 @@
         "additionalProperties": false,
         "properties": {
           "absorbable_delay_min": {
-            "minimum": 0.0,
-            "title": "Absorbable Delay Min",
-            "type": "integer"
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "THRESHOLD: largest tested delay with an unchanged outcome. LOWER_BOUND: the tested\nmaximum (absorbs at least this). Null for NON_MONOTONE and UNAVAILABLE.",
+            "title": "Absorbable Delay Min"
           },
           "binding_constraint": {
-            "maxLength": 40,
-            "minLength": 1,
-            "title": "Binding Constraint",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "THRESHOLD only: what the first changed outcome broke.",
+            "title": "Binding Constraint"
+          },
+          "evaluations_used": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluations Used"
+          },
+          "first_changed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnvelopePoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grid": {
+            "default": [],
+            "description": "Coarse grid evaluated, ascending delay. Required for NON_MONOTONE.",
+            "items": {
+              "$ref": "#/components/schemas/EnvelopePoint"
+            },
+            "title": "Grid",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UNAVAILABLE only: a short code, e.g. LEG_DEPARTED, MAX_ACTIONS, HOLD_CAP.",
+            "title": "Reason"
+          },
+          "resolution_min": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Min"
           },
           "source_leg_id": {
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
             "title": "Source Leg Id",
             "type": "string"
           },
+          "status": {
+            "$ref": "#/components/schemas/EnvelopeStatus",
+            "default": "THRESHOLD"
+          },
           "target_leg_id": {
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
             "title": "Target Leg Id",
             "type": "string"
+          },
+          "tested_max_delay_min": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tested Max Delay Min"
           }
         },
         "required": [
           "source_leg_id",
-          "target_leg_id",
-          "absorbable_delay_min",
-          "binding_constraint"
+          "target_leg_id"
         ],
         "title": "ConnectionEnvelope",
         "type": "object"
@@ -774,6 +996,33 @@
           }
         },
         "title": "CostModelV2",
+        "type": "object"
+      },
+      "CreateAcknowledgementLinks": {
+        "additionalProperties": false,
+        "properties": {
+          "driver_ids": {
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Driver Ids",
+            "type": "array"
+          },
+          "hours": {
+            "default": 24,
+            "maximum": 72.0,
+            "minimum": 1.0,
+            "title": "Hours",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "driver_ids"
+        ],
+        "title": "CreateAcknowledgementLinks",
         "type": "object"
       },
       "CreateAnalysis": {
@@ -1285,6 +1534,48 @@
         ],
         "title": "EndpointStatus",
         "type": "object"
+      },
+      "EnvelopePoint": {
+        "additionalProperties": false,
+        "description": "The plan's outcome with `delay_min` extra minutes on the inbound leg.",
+        "properties": {
+          "critical_breaches": {
+            "minimum": 0.0,
+            "title": "Critical Breaches",
+            "type": "integer"
+          },
+          "delay_min": {
+            "minimum": 0.0,
+            "title": "Delay Min",
+            "type": "integer"
+          },
+          "feasible": {
+            "title": "Feasible",
+            "type": "boolean"
+          },
+          "objective": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "delay_min",
+          "feasible",
+          "critical_breaches",
+          "objective"
+        ],
+        "title": "EnvelopePoint",
+        "type": "object"
+      },
+      "EnvelopeStatus": {
+        "description": "What a connection's envelope result means (FEATURE_SPECS \u00a71.4).",
+        "enum": [
+          "THRESHOLD",
+          "LOWER_BOUND",
+          "NON_MONOTONE",
+          "UNAVAILABLE"
+        ],
+        "title": "EnvelopeStatus",
+        "type": "string"
       },
       "ErrorBody": {
         "properties": {
@@ -1882,6 +2173,40 @@
         ],
         "title": "IssueSeverity",
         "type": "string"
+      },
+      "IssuedAcknowledgementLink": {
+        "additionalProperties": false,
+        "properties": {
+          "driver_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Driver Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "link_id": {
+            "format": "uuid",
+            "title": "Link Id",
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 100,
+            "minLength": 16,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "link_id",
+          "driver_id",
+          "token",
+          "expires_at"
+        ],
+        "title": "IssuedAcknowledgementLink",
+        "type": "object"
       },
       "JobEvent": {
         "additionalProperties": false,
@@ -3841,6 +4166,19 @@
             "title": "Connections",
             "type": "array"
           },
+          "plan_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plan the envelope was computed for (no action when null).",
+            "title": "Plan Id"
+          },
           "provenance": {
             "$ref": "#/components/schemas/Provenance"
           }
@@ -5156,6 +5494,17 @@
       "Vulnerability": {
         "additionalProperties": false,
         "properties": {
+          "action_cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Action cost of the best evaluated recovery (`best_plan_id`), same meaning as\n`ScenarioMetricsV2.action_cost`. Null when no plan beat doing nothing or it was not\ncomputed; never an invented zero."
+          },
           "best_plan_id": {
             "anyOf": [
               {
@@ -5168,11 +5517,37 @@
             ],
             "title": "Best Plan Id"
           },
+          "binding_constraints": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BindingConstraint"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Constraints binding in the best evaluated outcome (no action when no plan helped).\nNull = not computed; empty = computed and nothing binding.",
+            "title": "Binding Constraints"
+          },
           "cost_after_recovery": {
             "$ref": "#/components/schemas/Money"
           },
           "cost_without_recovery": {
             "$ref": "#/components/schemas/Money"
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchCoverage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Search coverage of this row's bounded recovery search (FEATURE_SPECS \u00a71.1)."
           },
           "critical_breaches_after_recovery": {
             "minimum": 0.0,
@@ -6031,21 +6406,20 @@
         ]
       }
     },
-    "/api/v2/acknowledgements/{token}": {
+    "/api/v2/acknowledgements": {
       "post": {
-        "description": "Permission: `none (see preconditions)`. Idempotency: repeatable. Pagination: none. Preconditions: token signed, unexpired, single decision. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.",
-        "operationId": "post__acknowledgements__token__api_v2_acknowledgements__token__post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "token",
-            "required": true,
-            "schema": {
-              "title": "Token",
-              "type": "string"
+        "description": "Permission: `none (see preconditions)`. Idempotency: repeatable: the first acknowledgement time is kept. Pagination: none. Preconditions: no login; token issued by TRACE, unexpired, not revoked (else 404 unknown, 410 expired/revoked); receipt only, not proof of execution; rate-limited per client. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.",
+        "operationId": "post__acknowledgements_api_v2_acknowledgements_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcknowledgeRequest"
+              }
             }
-          }
-        ],
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -6081,11 +6455,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Validation failed (VALIDATION_ERROR)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Quota or rate limit (RATE_LIMITED)"
           },
           "501": {
             "content": {
@@ -6108,7 +6492,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-08, Aya 1] Driver acknowledges an instruction (signed link)",
+        "summary": "[PLANNED TEN-08, Aya 1] Driver confirms receipt of an instruction (link token in the body)",
         "tags": [
           "v2:notifications"
         ]
@@ -7405,6 +7789,356 @@
         "summary": "[PLANNED ENG-06, Wassim] Approve a plan with fresh-state validation",
         "tags": [
           "v2:decisions"
+        ]
+      }
+    },
+    "/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links": {
+      "get": {
+        "description": "Permission: `decision:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.",
+        "operationId": "get__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "title": "Decision Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AcknowledgementLinkStatus"
+                  },
+                  "title": "Response Get  Orgs  Org Id  Decisions  Decision Id  Acknowledgement Links Api V2 Orgs  Org Id  Decisions  Decision Id  Acknowledgement Links Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not authenticated (UNAUTHORIZED)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission or outside site scope / approval limit (FORBIDDEN)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown or belongs to another organization (NOT_FOUND)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
+          }
+        },
+        "summary": "[PLANNED TEN-08, Aya 1] Receipt status per driver (no tokens)",
+        "tags": [
+          "v2:notifications"
+        ]
+      },
+      "post": {
+        "description": "Permission: `decision:approve`. Idempotency: no: a retry answers 409 for drivers with a live link (revoke, then reissue). Pagination: none. Preconditions: decision APPROVED in this tenant (409 otherwise); drivers exist in the decision's snapshot (404); at most one live (pending, unexpired, unrevoked) link per driver (409); issuing is audited without tokens; response Cache-Control: no-store. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.",
+        "operationId": "post__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "title": "Decision Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAcknowledgementLinks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcknowledgementLinks"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not authenticated (UNAUTHORIZED)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission or outside site scope / approval limit (FORBIDDEN)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown or belongs to another organization (NOT_FOUND)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation failed (VALIDATION_ERROR)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Quota or rate limit (RATE_LIMITED)"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
+          }
+        },
+        "summary": "[PLANNED TEN-08, Aya 1] Issue one receipt link per driver of an approved decision (tokens shown once)",
+        "tags": [
+          "v2:notifications"
+        ]
+      }
+    },
+    "/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links/{link_id}": {
+      "delete": {
+        "description": "Permission: `decision:approve`. Idempotency: repeatable: revoking a revoked link answers 204. Pagination: none. Preconditions: 409 if already acknowledged (the receipt is kept). Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.",
+        "operationId": "delete__orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "title": "Decision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not authenticated (UNAUTHORIZED)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission or outside site scope / approval limit (FORBIDDEN)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown or belongs to another organization (NOT_FOUND)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
+          }
+        },
+        "summary": "[PLANNED TEN-08, Aya 1] Revoke a pending link (audited); a new link may then be issued",
+        "tags": [
+          "v2:notifications"
         ]
       }
     },
