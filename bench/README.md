@@ -26,3 +26,10 @@ Real engine (origin ENGINE), synthetic data, gemini-3.1-flash-lite, one run per 
 - The AI plan was worse than no action in 3 cases. The recommendation ranks all plans together.
 - Expanded search beat normal search in 2 cases (EUR 75 vs 160): the bounded search is not optimal.
 - Held-out cases had already been run once with the AI before the action-format fix.
+
+## Findings, 2026-12-05 (results/20261205T163043Z.json)
+
+- Real engine, synthetic data, gemini-3.1-flash-lite, one run per case.
+- Search was at least as good as the AI in 14 of 14 cases.
+- Main AI failure: it moves cargo to L-14 but never holds L-30. See `docs/implementation/AI_PLAN.md`.
+- The intake score (5/5) measures the rule-based parser, not Gemini.
