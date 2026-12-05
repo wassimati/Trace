@@ -41,7 +41,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Soultane
-- Depends on: ENG-05 (Wassim, todo)
+- Depends on: ENG-05 (Wassim, in_review)
 - Paths: backend/app/resilience/ (new)
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
@@ -51,7 +51,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Wassim
-- Depends on: TEN-03 (Aya 1, todo), PLT-03 (Wassim, todo)
+- Depends on: TEN-03 (Aya 1, todo), PLT-03 (Wassim, in_review)
 - Paths: backend/tests/, web/e2e/
 - Spec: docs/architecture/security-tenancy.md
 - Acceptance:
@@ -61,7 +61,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Wassim
-- Depends on: ENG-01 (Wassim, todo)
+- Depends on: ENG-01 (Wassim, in_review)
 - Paths: backend/app/resilience/ (new)
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:

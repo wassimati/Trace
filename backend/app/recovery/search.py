@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from app.domain.actions import HoldDeparture, PlanSource, ReassignLegs, TransferShipment
-from app.domain.incident import Incident
+from app.domain.incident import Incident, absent_driver_id, broken_vehicle_id
 from app.domain.world import World
-from app.recovery.greedy import affected_legs
+from app.recovery.greedy import affected_legs, replacement_drivers
 from app.recovery.ports import EnginePort
 from app.recovery.scoring import Evaluated, make_plan, rank, signature
 
@@ -25,10 +25,16 @@ def candidate_actions(engine: EnginePort, world: World, incident: Incident) -> l
                     actions.append(
                         TransferShipment(shipment_id=sid, from_leg=source.id, to_leg=alt.leg_id)
                     )
+    absent = absent_driver_id(incident)
     for lg in legs:
+        if absent is not None and lg.driver_id == absent:
+            actions += _driver_swaps(world, incident, lg)
+            continue
+        if lg.planned_dep <= incident.decision_time:
+            continue  # under way (a delayed leg): only transfers and holds downstream can help
         # ineligible options are kept: a transfer may remove the reason; evaluate() decides
         for option in engine.options_for_leg(world, lg.id):
-            if option.vehicle_id not in (lg.vehicle_id, incident.target_vehicle_id):
+            if option.vehicle_id not in (lg.vehicle_id, broken_vehicle_id(incident)):
                 actions.append(
                     ReassignLegs(
                         leg_ids=(lg.id,), vehicle_id=option.vehicle_id, driver_id=lg.driver_id
@@ -40,6 +46,25 @@ def candidate_actions(engine: EnginePort, world: World, incident: Incident) -> l
         HoldDeparture(leg_id=i, minutes=m) for i in onward for m in HOLD_STEPS if m <= limit
     ]
     return actions
+
+
+def _driver_swaps(world: World, incident: Incident, leg) -> list:
+    """Driver incidents (ENG-04): give `leg` to another driver on the same vehicle; if the absent
+    driver comes back, also let them take over that driver's next leg (a swap in two steps)."""
+    out: list = []
+    for d in replacement_drivers(world, incident, leg):
+        out.append(ReassignLegs(leg_ids=(leg.id,), vehicle_id=leg.vehicle_id, driver_id=d.id))
+        if incident.available_again_at is None:
+            continue
+        theirs = sorted(
+            (x for x in world.legs if x.driver_id == d.id and x.planned_dep > leg.planned_dep),
+            key=lambda x: (x.planned_dep, x.id),
+        )[:1]
+        out += [
+            ReassignLegs(leg_ids=(x.id,), vehicle_id=x.vehicle_id, driver_id=leg.driver_id)
+            for x in theirs
+        ]
+    return out
 
 
 def _beam(children: list[Evaluated], width: int) -> list[Evaluated]:

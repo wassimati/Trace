@@ -14,12 +14,17 @@ Scheduling rule per leg (integer minutes):
                      previous vehicle activity end (+ turnaround after a SERVICE leg),
                      previous driver activity end + driver_gap,
                      planned_dep + hold - load_min,
-                     incident repair end   [broken vehicle, if the leg would depart after `at`])
+                     incident repair end   [broken vehicle, if the leg would depart after `at`],
+                     driver return         [absent driver, same condition; ENG-04],
+                     site reopening        [site disruption: loading would start inside it])
+arrival   = dep + travel_min (+ delay_min for a LEG_DELAY leg)
+unload    = starts at arrival, or at the site reopening if arrival falls inside a closure
 A vehicle that is not at the leg's origin is moved by an explicit DEADHEAD leg (`DH-<leg>`),
 driven by the driver who brought it (FX-10), starting at max(vehicle end + turnaround,
 driver end + gap). By default no turnaround follows a DEADHEAD arrival (FX-12 / OA-01);
 `DeterministicEngine(turnaround_after_deadhead=True)` gives the alternative reading.
-A repair of unknown duration cancels the broken vehicle's remaining legs.
+A repair of unknown duration cancels the broken vehicle's remaining legs; an absence of unknown
+duration cancels the absent driver's remaining legs (and deadheads they would drive).
 Lateness and unfulfilled shipments are soft penalties; only ViolationCodes are infeasible.
 """
 
@@ -27,11 +32,20 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 
 from app.domain.actions import NoAction, PlanSource, RecoveryPlan
 from app.domain.events import SimulationEventType as E
-from app.domain.incident import Incident
+from app.domain.incident import (
+    DriverUnavailableIncident,
+    Incident,
+    LegDelayIncident,
+    SiteDisruptionIncident,
+    VehicleBreakdownIncident,
+    absent_driver_id,
+    broken_vehicle_id,
+)
 from app.domain.results import (
     ConstraintViolation,
     LegOption,
@@ -48,7 +62,9 @@ from app.domain.results import (
 from app.domain.world import LegKind, Priority, VehicleType, World
 from app.engine.causal import EventLog, causal_paths, hhmm
 from app.engine.graph import build_dependency_graph, find_cycle, schedule_order
-from app.engine.interventions import WorkingLeg, WorkingState, apply_actions
+from app.engine.interventions import WorkingLeg, WorkingState, apply_actions, tariff_of
+from app.engine.money import Amount
+from app.engine.snapshot_input import SnapshotWorld
 from app.engine.validator import validate_static
 from app.recovery.ports import EngineInputError, UnknownEntityError
 
@@ -59,6 +75,8 @@ NO_ACTION_PLAN_ID = "P-NO_ACTION"
 # Binding-constraint priority when several terms give the same start time.
 _BINDING_ORDER = (
     "INCIDENT_REPAIR",
+    "INCIDENT_DRIVER",
+    "INCIDENT_SITE",
     "HOLD",
     "VEHICLE_SEQUENCE",
     "DRIVER_SEQUENCE",
@@ -86,6 +104,25 @@ class Scheduled:
 
 
 @dataclass
+class _Outcome:
+    """A shipment outcome before money is expressed in a result unit."""
+
+    fields: dict
+    penalty: Amount
+    cause_key: str | None
+
+
+@dataclass
+class _Run:
+    """Everything one evaluation computed, before it is shaped into a result."""
+
+    state: WorkingState
+    log: EventLog
+    schedule: list[Scheduled] = field(default_factory=list)
+    outcomes: list[_Outcome] = field(default_factory=list)
+
+
+@dataclass
 class _Resource:
     location: str
     end: int | None = None
@@ -110,6 +147,11 @@ class DeterministicEngine:
         return self.evaluate(world, incident, plan)
 
     def evaluate(self, world: World, incident: Incident, plan: RecoveryPlan) -> SimulationResult:
+        run = self._run(world, incident, plan)
+        return self._result(world, incident, plan, run)
+
+    def _run(self, world, incident: Incident, plan: RecoveryPlan) -> _Run:
+        """The scheduling core, shared by v1 worlds and v2 snapshots (app.engine.snapshot)."""
         self._check_incident(world, incident)
         state = apply_actions(world, incident, plan)
         state.violations += validate_static(world, state)
@@ -124,11 +166,11 @@ class DeterministicEngine:
                 f"Dependency cycle: {' -> '.join(cycle)}.",
                 tuple(cycle),
             )
-            return self._result(world, incident, plan, state, log, [], [])
+            return _Run(state, log)
 
         schedule = self._schedule(world, incident, state, log, schedule_order(graph))
         outcomes = self._outcomes(world, state, schedule, log)
-        return self._result(world, incident, plan, state, log, schedule, outcomes)
+        return _Run(state, log, schedule, outcomes)
 
     def options_for_leg(self, world: World, leg_id: str) -> list[VehicleOption]:
         leg = self._leg(world, leg_id)
@@ -226,24 +268,77 @@ class DeterministicEngine:
         return world.leg(leg_id)
 
     @staticmethod
-    def _check_incident(world: World, incident: Incident) -> None:
-        if incident.target_vehicle_id not in {v.id for v in world.vehicles}:
+    def _check_incident(world, incident: Incident) -> None:
+        if isinstance(incident, DriverUnavailableIncident):
+            if incident.target_driver_id not in {d.id for d in world.drivers}:
+                raise UnknownEntityError("driver", incident.target_driver_id)
+        elif isinstance(incident, LegDelayIncident):
+            if incident.target_leg_id not in {lg.id for lg in world.legs}:
+                raise UnknownEntityError("leg", incident.target_leg_id)
+            leg = world.leg(incident.target_leg_id)
+            if leg.planned_dep + leg.travel_min <= incident.at:
+                raise EngineInputError(
+                    f"{leg.id} was planned to arrive before the delay was reported"
+                )
+        elif isinstance(incident, SiteDisruptionIncident):
+            if incident.target_site_id not in {x.id for x in world.locations}:
+                raise UnknownEntityError("site", incident.target_site_id)
+        elif incident.target_vehicle_id not in {v.id for v in world.vehicles}:
             raise UnknownEntityError("vehicle", incident.target_vehicle_id)
-        if incident.at >= 1440 or incident.decision_time >= 1440:
-            raise EngineInputError("incident must happen within the operating day (< 24:00)")
+        if not isinstance(world, SnapshotWorld):  # v1 World: one operating day
+            if incident.at >= 1440 or incident.decision_time >= 1440:
+                raise EngineInputError("incident must happen within the operating day (< 24:00)")
+            return
+        horizon = world.horizon_min
+        if incident.at >= horizon or incident.decision_time >= horizon:
+            raise EngineInputError(
+                f"incident must happen within the snapshot horizon (< {horizon} min)"
+            )
 
     @staticmethod
     def _log_roots(world: World, incident: Incident, state: WorkingState, log: EventLog) -> None:
         repair = incident.available_again_at
-        log.add(
-            "incident",
-            incident.at,
-            E.INCIDENT_APPLIED,
-            incident.target_vehicle_id,
-            repair_min=incident.repair_min,
-            available_at=repair,
-        )
-        if repair is not None:
+        if isinstance(incident, DriverUnavailableIncident):
+            # No event type for a driver's return exists in the v1 contract: the return time is
+            # a detail of the incident event, which is the cause of every leg it delays.
+            log.add(
+                "incident",
+                incident.at,
+                E.INCIDENT_APPLIED,
+                incident.target_driver_id,
+                incident_type=incident.type,
+                unavailable_min=incident.unavailable_min,
+                available_at=repair,
+            )
+        elif isinstance(incident, LegDelayIncident):
+            log.add(
+                "incident",
+                incident.at,
+                E.INCIDENT_APPLIED,
+                incident.target_leg_id,
+                incident_type=incident.type,
+                delay_min=incident.delay_min,
+            )
+        elif isinstance(incident, SiteDisruptionIncident):
+            log.add(
+                "incident",
+                incident.at,
+                E.INCIDENT_APPLIED,
+                incident.target_site_id,
+                incident_type=incident.type,
+                closed_min=incident.closed_min,
+                available_at=repair,
+            )
+        else:
+            log.add(
+                "incident",
+                incident.at,
+                E.INCIDENT_APPLIED,
+                incident.target_vehicle_id,
+                repair_min=incident.repair_min,
+                available_at=repair,
+            )
+        if repair is not None and isinstance(incident, VehicleBreakdownIncident):
             log.add("repaired", repair, E.VEHICLE_AVAILABLE, incident.target_vehicle_id, "incident")
         for a in state.applied:
             log.add(
@@ -271,6 +366,9 @@ class DeterministicEngine:
         vstate = {v.id: _Resource(v.location) for v in world.vehicles}
         dstate = {d.id: _Resource(d.initial_location) for d in world.drivers}
         repair_end = incident.available_again_at
+        broken, absent = broken_vehicle_id(incident), absent_driver_id(incident)
+        delayed = incident.target_leg_id if isinstance(incident, LegDelayIncident) else None
+        closed = incident.target_site_id if isinstance(incident, SiteDisruptionIncident) else None
         out: list[Scheduled] = []
 
         for leg_id in order:
@@ -290,6 +388,10 @@ class DeterministicEngine:
             # Vehicle position: explicit DEADHEAD if it is elsewhere (nothing teleports).
             if vs.location != leg.origin:
                 dh = self._deadhead(world, incident, state, log, leg, vs, dstate, links, blame)
+                if dh is not None and dh.cancelled:  # its driver is gone: the leg cannot run
+                    out.append(dh)
+                    out.append(self._cancelled(leg, incident, log, "INCIDENT_DRIVER"))
+                    continue
                 if dh is not None:
                     out.append(dh)
             if vs.end is not None:
@@ -310,38 +412,45 @@ class DeterministicEngine:
             planned = leg.planned_load_start
             start = max([planned] + [t for t, _, _ in terms])
             # Pre-departure breakdown: the broken vehicle waits for the repair (or never runs).
-            if v.id == incident.target_vehicle_id and start + leg.load_min > incident.at:
+            if v.id == broken and start + leg.load_min > incident.at:
                 if repair_end is None:
-                    t_cancel = max(incident.at, planned)
-                    log.add(f"cancel-{leg.id}", t_cancel, E.LEG_CANCELLED, leg.id, "incident")
-                    out.append(
-                        Scheduled(
-                            leg,
-                            None,
-                            None,
-                            None,
-                            None,
-                            "INCIDENT_REPAIR",
-                            "incident",
-                            cancelled=True,
-                        )
-                    )
+                    out.append(self._cancelled(leg, incident, log, "INCIDENT_REPAIR"))
                     continue
                 if start < repair_end:
                     terms.append((repair_end, "INCIDENT_REPAIR", "repaired"))
                     start = repair_end
+            # Driver absence (ENG-04): same rule for the absent driver's legs.
+            if d.id == absent and start + leg.load_min > incident.at:
+                if repair_end is None:
+                    out.append(self._cancelled(leg, incident, log, "INCIDENT_DRIVER"))
+                    continue
+                if start < repair_end:
+                    terms.append((repair_end, "INCIDENT_DRIVER", "incident"))
+                    start = repair_end
+            # Site disruption (ENG-04): loading cannot start at a closed site.
+            if leg.origin == closed and incident.at <= start < repair_end:
+                terms.append((repair_end, "INCIDENT_SITE", "incident"))
+                start = repair_end
 
             binding, cause = None, f"action-{blame}" if blame is not None else None
             if start > planned:
                 best = [x for x in terms if x[0] == start]
                 best.sort(key=lambda x: _BINDING_ORDER.index(x[1]))
                 binding, cause = best[0][1], best[0][2]
+            arrival = start + leg.load_min + leg.travel_min
+            arrival_cause = f"dep-{leg.id}"
+            if leg.id == delayed:  # en-route delay (ENG-04)
+                arrival += incident.delay_min
+                arrival_cause = "incident"
+            unload_start, unload_cause = arrival, f"arr-{leg.id}"
+            if leg.destination == closed and incident.at <= arrival < repair_end:
+                unload_start, unload_cause = repair_end, "incident"  # waits for the reopening
             item = Scheduled(
                 leg,
                 start,
                 start + leg.load_min,
-                start + leg.load_min + leg.travel_min,
-                start + leg.load_min + leg.travel_min + leg.unload_min,
+                arrival,
+                unload_start + leg.unload_min,
                 binding,
                 cause,
             )
@@ -376,13 +485,13 @@ class DeterministicEngine:
                 binding=binding,
             )
             log.add(f"dep-{k}", item.dep, E.LEG_DEPARTED, k, f"load-{k}", planned=leg.planned_dep)
-            log.add(f"arr-{k}", item.arrival, E.LEG_ARRIVED, k, f"dep-{k}")
+            log.add(f"arr-{k}", item.arrival, E.LEG_ARRIVED, k, arrival_cause)
             log.add(
                 f"unl-{k}",
                 item.unload_end,
                 E.LEG_UNLOADED,
                 k,
-                f"arr-{k}",
+                unload_cause,
                 planned=leg.planned_unload_end,
             )
             vs.location, vs.end, vs.end_key, vs.after_deadhead = (
@@ -395,6 +504,12 @@ class DeterministicEngine:
             ds.location, ds.end, ds.end_key = leg.destination, item.unload_end, f"unl-{k}"
             ds.end_planned = leg.planned_unload_end
         return out
+
+    @staticmethod
+    def _cancelled(leg: WorkingLeg, incident: Incident, log: EventLog, binding: str) -> Scheduled:
+        t_cancel = max(incident.at, leg.planned_load_start)
+        log.add(f"cancel-{leg.id}", t_cancel, E.LEG_CANCELLED, leg.id, "incident")
+        return Scheduled(leg, None, None, None, None, binding, "incident", cancelled=True)
 
     def _deadhead(self, world, incident, state, log, leg, vs, dstate, links, blame):
         """Move the vehicle to `leg.origin`, driven by whoever brought it (FX-10)."""
@@ -421,23 +536,30 @@ class DeterministicEngine:
             (vs.end + rules.vehicle_turnaround_min) if vs.end is not None else 0,
             (ds.end + rules.driver_gap_min) if ds.end is not None else 0,
         )
-        arrival = start + link.travel_min
         dh_id = f"DH-{leg.id}"[:48]
-        dh = WorkingLeg(
-            id=dh_id,
-            kind=LegKind.DEADHEAD,
-            origin=vs.location,
-            destination=leg.origin,
-            vehicle_id=leg.vehicle_id,
-            driver_id=driver_id,
-            planned_dep=start,
-            load_min=0,
-            travel_min=link.travel_min,
-            unload_min=0,
-            shipment_ids=[],
-            reassigned_by=blame,
-        )
         cause = vs.end_key or (f"action-{blame}" if blame is not None else None)
+        if driver_id == absent_driver_id(incident) and start > incident.at:
+            back = incident.available_again_at
+            if back is None:  # FX-10: nobody else may move it; the deadhead and its leg are off
+                log.add(
+                    f"cancel-{dh_id}", max(incident.at, start), E.LEG_CANCELLED, dh_id, "incident"
+                )
+                dh = self._deadhead_leg(dh_id, vs, leg, driver_id, start, link, blame)
+                return Scheduled(
+                    dh,
+                    None,
+                    None,
+                    None,
+                    None,
+                    "INCIDENT_DRIVER",
+                    "incident",
+                    cancelled=True,
+                    deadhead=True,
+                )
+            if start < back:
+                start, cause = back, "incident"
+        arrival = start + link.travel_min
+        dh = self._deadhead_leg(dh_id, vs, leg, driver_id, start, link, blame)
         log.add(
             f"dh-{dh_id}",
             start,
@@ -458,7 +580,7 @@ class DeterministicEngine:
                 (driver_id, dh_id),
                 blame,
             )
-        state.action_cost_eur += link.distance_km * world.cost_model.deadhead_per_km_eur
+        state.action_cost += tariff_of(world).deadhead(link.distance_km)
         vs.location, vs.end, vs.end_key, vs.after_deadhead = (
             leg.origin,
             arrival,
@@ -468,6 +590,23 @@ class DeterministicEngine:
         vs.end_planned = None
         ds.location, ds.end, ds.end_key, ds.end_planned = leg.origin, arrival, f"arr-{dh_id}", None
         return Scheduled(dh, start, start, arrival, arrival, None, cause, deadhead=True)
+
+    @staticmethod
+    def _deadhead_leg(dh_id, vs, leg, driver_id, start, link, blame) -> WorkingLeg:
+        return WorkingLeg(
+            id=dh_id,
+            kind=LegKind.DEADHEAD,
+            origin=vs.location,
+            destination=leg.origin,
+            vehicle_id=leg.vehicle_id,
+            driver_id=driver_id,
+            planned_dep=start,
+            load_min=0,
+            travel_min=link.travel_min,
+            unload_min=0,
+            shipment_ids=[],
+            reassigned_by=blame,
+        )
 
     @staticmethod
     def _slack(leg: WorkingLeg, vs: _Resource, ds: _Resource, rules) -> int:
@@ -483,8 +622,8 @@ class DeterministicEngine:
         return used
 
     @staticmethod
-    def _outcomes(world, state, schedule, log) -> list[ShipmentOutcome]:
-        rules, cm = world.rules, world.cost_model
+    def _outcomes(world, state, schedule, log) -> list[_Outcome]:
+        rules, tariff = world.rules, tariff_of(world)
         by_leg = {s.leg.id: s for s in schedule}
         out = []
         for ship in sorted(world.shipments, key=lambda s: s.id):
@@ -534,7 +673,7 @@ class DeterministicEngine:
                 or cause is not None
                 or any(s is None or s.cancelled for s in route)
             ):
-                fee = cm.critical_unfulfilled_eur if critical else cm.standard_unfulfilled_eur
+                fee = tariff.unfulfilled(critical)
                 key = log.add(
                     f"unfulfilled-{ship.id}",
                     t_fail if t_fail is not None else 0,
@@ -544,28 +683,27 @@ class DeterministicEngine:
                     deadline=ship.deadline,
                 )
                 out.append(
-                    ShipmentOutcome(
-                        shipment_id=ship.id,
-                        priority=ship.priority,
-                        status=ShipmentStatus.UNFULFILLED,
-                        deadline=ship.deadline,
-                        delivered_at=None,
-                        penalty_eur=fee,
-                        missed_connection_leg_id=missed_leg,
-                        cause_event_id=key,
+                    _Outcome(
+                        {
+                            "shipment_id": ship.id,
+                            "priority": ship.priority,
+                            "status": ShipmentStatus.UNFULFILLED,
+                            "deadline": ship.deadline,
+                            "delivered_at": None,
+                            "missed_connection_leg_id": missed_leg,
+                        },
+                        fee,
+                        key,
                     )
                 )
                 continue
             last = route[-1]
             late = max(0, last.unload_end - ship.deadline)
             if late == 0:
-                status, fee = ShipmentStatus.DELIVERED_ON_TIME, 0.0
-            elif critical:
-                status = ShipmentStatus.DELIVERED_LATE
-                fee = cm.critical_late_base_eur + cm.critical_late_per_min_eur * late
+                status, fee = ShipmentStatus.DELIVERED_ON_TIME, tariff.zero()
             else:
                 status = ShipmentStatus.DELIVERED_LATE
-                fee = cm.standard_late_base_eur + cm.standard_late_per_min_eur * late
+                fee = tariff.late(critical, late)
             key = log.add(
                 f"delivered-{ship.id}",
                 last.unload_end,
@@ -576,20 +714,37 @@ class DeterministicEngine:
                 late_min=late,
             )
             out.append(
-                ShipmentOutcome(
-                    shipment_id=ship.id,
-                    priority=ship.priority,
-                    status=status,
-                    deadline=ship.deadline,
-                    delivered_at=last.unload_end,
-                    late_min=late,
-                    penalty_eur=fee,
-                    cause_event_id=key,
+                _Outcome(
+                    {
+                        "shipment_id": ship.id,
+                        "priority": ship.priority,
+                        "status": status,
+                        "deadline": ship.deadline,
+                        "delivered_at": last.unload_end,
+                        "late_min": late,
+                    },
+                    fee,
+                    key,
                 )
             )
         return out
 
-    def _result(self, world, incident, plan, state, log, schedule, outcomes) -> SimulationResult:
+    def _result(
+        self,
+        world,
+        incident: Incident,
+        plan: RecoveryPlan,
+        run: _Run,
+        *,
+        identity: list | None = None,
+        to_eur: Callable[[Amount], float] | None = None,
+    ) -> SimulationResult:
+        """Shape a run as the v1 SimulationResult. `identity` names the input in the scenario
+        id and state hash (v1: world id + version). `to_eur` converts the tariff's amounts to
+        euros for display (v1: the amounts already are euros)."""
+        state, log, schedule = run.state, run.log, run.schedule
+        identity = identity if identity is not None else [world.world_id, world.version]
+        eur = to_eur or (lambda amount: amount)
         events = log.finalize()
         timings = tuple(
             LegTiming(
@@ -616,11 +771,15 @@ class DeterministicEngine:
             for s in sorted(schedule, key=lambda s: s.leg.id)
         )
         outcomes = tuple(
+            ShipmentOutcome(**o.fields, penalty_eur=eur(o.penalty), cause_event_id=o.cause_key)
+            for o in run.outcomes
+        )
+        outcomes = tuple(
             o.model_copy(update={"cause_event_id": log.id_of(o.cause_event_id)}) for o in outcomes
         )
         violations = tuple(_unique(state.violations))
         penalty = sum(o.penalty_eur for o in outcomes)
-        action_cost = round(state.action_cost_eur, 2)
+        action_cost = eur(tariff_of(world).settle(state.action_cost))
         count = {s: sum(o.status == s for o in outcomes) for s in ShipmentStatus}
         metrics = ScenarioMetrics(
             objective_eur=round(action_cost + penalty, 2),
@@ -680,7 +839,7 @@ class DeterministicEngine:
 
         canonical = json.dumps(
             {
-                "world": [world.world_id, world.version],
+                "world": identity,
                 "incident": incident.model_dump(mode="json", exclude={"source_text"}),
                 "plan": plan.model_dump(mode="json"),
                 "engine": {"turnaround_after_deadhead": self.turnaround_after_deadhead},
@@ -696,8 +855,7 @@ class DeterministicEngine:
         digest = hashlib.sha256(canonical.encode()).hexdigest()
         scenario_key = json.dumps(
             [
-                world.world_id,
-                world.version,
+                *identity,
                 incident.model_dump(mode="json", exclude={"source_text"}),
                 plan.model_dump(mode="json"),
                 self.turnaround_after_deadhead,

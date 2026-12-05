@@ -11,6 +11,22 @@ from collections import defaultdict
 
 BUCKETS = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0)
 
+DECISION_OUTCOMES = frozenset(
+    {
+        "approved",
+        "replayed",
+        "stale",
+        "conflict",
+        "forbidden",
+        "unverified_constraints",
+        "infeasible",
+        "invalid",
+        "not_found",
+        "error",
+    }
+)
+"""Closed label set of trace_decision_approvals_total (no tenant, decision or error text)."""
+
 
 class Registry:
     def __init__(self) -> None:
@@ -18,6 +34,12 @@ class Registry:
         self.requests: dict[tuple[str, str, str], int] = defaultdict(int)
         self.latency: dict[tuple[str, str], list[float]] = {}
         self.latency_sum: dict[tuple[str, str], float] = defaultdict(float)
+        self.decisions: dict[str, int] = defaultdict(int)
+
+    def decision(self, outcome: str) -> None:
+        """Counts one approval attempt by outcome (ENG-06)."""
+        with self._lock:
+            self.decisions[outcome if outcome in DECISION_OUTCOMES else "error"] += 1
 
     def observe(self, method: str, route: str, status: int, seconds: float) -> None:
         with self._lock:
@@ -59,6 +81,12 @@ class Registry:
                 lines.append(
                     f"trace_http_request_duration_seconds_count{{{labels}}} {int(counts[-1])}"
                 )
+            lines += [
+                "# HELP trace_decision_approvals_total Decision approval attempts by outcome.",
+                "# TYPE trace_decision_approvals_total counter",
+            ]
+            for outcome, n in sorted(self.decisions.items()):
+                lines.append(f'trace_decision_approvals_total{{outcome="{outcome}"}} {n}')
         for name, value in sorted((gauges or {}).items()):
             lines += [f"# TYPE {name} gauge", f"{name} {value}"]
         return "\n".join(lines) + "\n"

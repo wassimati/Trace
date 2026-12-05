@@ -1,10 +1,12 @@
 # WorldSnapshotV2
 
-Status: contracts, the v1 ↔ v2 adapter and validation are **foundation (in progress)** in
-`backend/app/domain/v2/` (`adapter.py`, `validation.py`). The compiler, snapshot store,
-activation and engine v2 extensions are **designed, not implemented**. Decision record:
-[ADR 0007](../adr/0007-world-snapshot-v2-and-engine.md). Where this page and the code
-differ, the code (and its fixed-vector tests) is normative and this page is corrected.
+Status: contracts, the v1 ↔ v2 adapter and validation are **foundation** in
+`backend/app/domain/v2/` (`adapter.py`, `validation.py`). **The engine evaluates snapshots
+directly (ENG-01, in review)**: `backend/app/engine/snapshot_engine.py`; see
+[Engine on snapshots](#engine-on-snapshots-eng-01). The compiler, snapshot store, activation,
+driving-time rules and end-of-horizon terms are **designed, not implemented**. Decision record:
+[ADR 0007](../adr/0007-world-snapshot-v2-and-engine.md). Where this page and the code differ,
+the code (and its fixed-vector tests) is normative and this page is corrected.
 
 ## Pipeline
 
@@ -105,6 +107,47 @@ fixture with expected errors is part of the contract tests.
 - This is **not a legal compliance claim**. TRACE flags plans that break the modelled rules;
   it does not certify that a plan is lawful.
 - Status: designed, not implemented.
+
+## Engine on snapshots (ENG-01)
+
+```python
+engine = SnapshotEngine()
+prepared = engine.prepare(snapshot)             # validate_snapshot: any ERROR -> SnapshotInvalid
+result = engine.evaluate(prepared, incident, plan)
+result.metrics          # ScenarioMetricsV2, integer Money in the snapshot currency
+result.provenance       # origin ENGINE, snapshot content hash, engine version
+result.detail           # v1-shaped SimulationResult (timeline, events, causal paths) or None
+```
+
+- **One engine.** The v2 path calls the same scheduling, validation and causal core as v1
+  (`DeterministicEngine._run`). Nothing is re-implemented and the frozen `EnginePort` v1 is
+  unchanged. `SnapshotWorld` (`app/engine/snapshot_input.py`) reads the snapshot directly; it
+  does not go through the lossy v1 projection.
+- **v1 unchanged.** Every v1 output is byte-identical before and after the change: 15,838
+  recorded outputs (evaluations, options, alternatives, graphs, errors) over 16 worlds and
+  both deadhead readings. All v1 golden cases pass, and the golden v2 case passes natively
+  with its hand values. v1 search speed is unchanged (176 ms vs 180 ms for 361 evaluations).
+- **Time.** Integer minutes across the whole horizon (up to 14 days). The incident must fall
+  before `horizon_min`; the v1 engine keeps its one-day rule.
+- **Money (D-21).** Integer minor units of the snapshot currency, never binary floats. Fees and
+  penalties are integers. Deadhead km × rate is accumulated exactly (`Decimal` of the
+  distance's shortest decimal form) and rounded once per plan, half to even. No currency
+  conversion: a MAD snapshot is priced in MAD.
+- **Capacity (D-22).** Pallets as in v1. kg and m³ are enforced where the vehicle declares a
+  limit and every load on the leg declares a value; partly known loads are listed in
+  `unchecked`. `validate_snapshot` still checks pallets only, so an overweight snapshot passes
+  validation and the engine reports `CAPACITY_EXCEEDED`.
+- **Not modelled, and listed per snapshot in `not_modelled`:** driving-time rules, shipment
+  temperature ranges (vehicles declare no range; `requires_reefer` is checked), site opening
+  hours, and per-vehicle cost per km.
+- **Limits of the frozen contracts** (see the
+  [proposal](../contracts/proposals/ENG-01-multi-day-detail.md)):
+  - `detail` uses the frozen v1 `SimulationResult`, which caps minutes at 2880 and states money
+    in euros. It is omitted, with a reason, for non-EUR snapshots and for timelines past 48 h.
+    `metrics` is always computed.
+  - The v1 `VehicleBreakdownIncident` caps `at` at minute 2880, so incidents on day 3 or later
+    need the v2 incident contract (ENG-04).
+  - `options_for_leg` and `alternatives` remain v1-only (pallets).
 
 ## Cache keys
 
