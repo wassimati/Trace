@@ -19,6 +19,7 @@ and states exactly what exists today. The v1 description of the running demo is
 | [analyses.md](analyses.md) | Incidents and recover analyses on the worker as built (ENG-05): flows, data model, failure handling, measurements, limits |
 | [decisions.md](decisions.md) | Decision approval as built (ENG-06): fresh-state revalidation, locks, invariants, audit and outbox, authorization, measurements |
 | [snapshot-v2.md](snapshot-v2.md) | WorldSnapshotV2, hashing, v1 adapter, cache keys, replay |
+| [integrations.md](integrations.md) | Fuel and geo providers as built (PLT-09): licence per source, FIXTURE values, status, persistence status, limits |
 
 Status labels used everywhere in this folder:
 
@@ -139,7 +140,8 @@ Rules (checked by `backend/tests/architecture/`, foundation):
 | N-1 vulnerability scan, robustness, Pareto, why-not | Designed, not implemented | [capability-map.md](capability-map.md) |
 | Outbox, notifications, approval with stale check, audit log | Designed, not implemented | [jobs-and-events.md](jobs-and-events.md) |
 | Driver acknowledgement links | Designed, not implemented | [ADR 0003](../adr/0003-scope-and-positioning.md) |
-| Fuel observations, provider status, geo tiers 2 and 3 | Designed, not implemented | [ADR 0010](../adr/0010-fuel-and-geo-data.md) |
+| Fuel and geo provider adapters: licence registry, France pump prices, Spain disabled, Morocco FIXTURE, OSRM tier 2 adapter, provider status (in-process store, no API) | Implemented, in review (PLT-09) | `backend/app/integrations/`, [integrations.md](integrations.md) |
+| Persisted observations and status, provider endpoints, geo tier 3 | Designed, not implemented | [ADR 0010](../adr/0010-fuel-and-geo-data.md), [integrations.md](integrations.md) |
 | OpenTelemetry tracing | Designed, not implemented (planned ticket) | [ADR 0011](../adr/0011-release-and-deployment.md) |
 
 ## Key flows (target)

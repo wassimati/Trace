@@ -24,7 +24,7 @@ not exist yet; its final name is fixed by the ticket that creates it.
 | Runs and jobs | v1: `backend/app/api/service.py`, `backend/app/persistence/`; v2: `backend/app/jobs/` | `web/src/features/trace/` | Wassim (PLT-\*) | v1 runs implemented (demo); v2 job store and worker: foundation |
 | Decisions (approval, ledger, outcome, audit) | `backend/app/decisions/` *(proposed)* | `web/src/features/decision/` (exists), `web/src/features/approvals/` *(proposed)* | Wassim (PLT-\*) backend; Aya 1 (TEN-\*) approval UI | Designed, not implemented |
 | Notifications and acknowledgement links | `backend/app/notifications/` *(proposed)* | driver acknowledgement page *(proposed)* | INT-\* (shared slice) | Designed, not implemented |
-| Integrations, geo, fuel | `backend/app/integrations/` *(proposed; geo and fuel as sub-packages)* | `web/src/features/settings/` provider status *(proposed)* | INT-\* (shared slice) | Designed, not implemented |
+| Integrations, geo, fuel | `backend/app/integrations/` (flat modules: `fuel_fr`, `fuel_es`, `fuel_ma`, `geo_osrm`, `runner`) | `web/src/features/settings/` provider status *(proposed)* | Wassim (PLT-09) adapters; INT-\* (shared slice) | Adapters, licence registry and status implemented, in review (PLT-09); persistence and API designed, not implemented ([integrations.md](integrations.md)) |
 | Observability | `backend/app/observability/` *(proposed)*; `/metrics` opt-in | Grafana dashboards (Compose `observability` profile) | Wassim (PLT-\*) metrics; Aya 2 (RES-\*) dashboards | `/metrics`: foundation. OpenTelemetry: designed, not implemented (planned ticket) |
 
 The anonymous demo shell (`web/src/app/`, `web/src/ui/`, `web/src/api/`,
