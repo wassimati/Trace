@@ -9,15 +9,18 @@ ScenarioDetail are stored, so a client that sees RUN_COMPLETED can read complete
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import secrets
+import time
+import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from app.agents.budget import DailyLimit
 from app.agents.gemini_adapter import build_llm
 from app.agents.orchestrator import RunOutcome, run_recovery
 from app.api.errors import TraceError
+from app.api.ratelimit import SlidingWindow
 from app.api.schemas import CreateRunRequest, LlmUsage, RunMode, RunView
 from app.config import REPO_ROOT, Settings
 from app.domain.actions import HoldDeparture, PlanSource, ReassignLegs, TransferShipment
@@ -29,11 +32,15 @@ from app.engine.graph import build_dependency_graph, dependency_edges, world_gra
 from app.engine.interventions import apply_actions
 from app.engine.simulator import DeterministicEngine
 from app.persistence.db import Database
-from app.persistence.repository import Repository
+from app.persistence.quota import PersistentDailyLimit
+from app.persistence.repository import AdmissionRefused, Repository, RunLimits
 
 SEED_WORLD = REPO_ROOT / "backend/app/data/worlds/demo_mini.json"
 MAX_ACTIVE_RUNS_PER_SESSION = 1
 MAX_ACTIVE_RUNS = 8
+HEARTBEAT_S = 15.0
+SESSION_TOUCH = timedelta(minutes=1)
+GC_EVERY_S = 600.0
 HOLD_BACK = {
     RunEventType.RUN_COMPLETED,
     RunEventType.RUN_FAILED,
@@ -71,21 +78,53 @@ class TraceService:
     tasks: dict[str, asyncio.Task] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        self.world = World.model_validate_json(SEED_WORLD.read_text())
+        self.world = World.model_validate_json(SEED_WORLD.read_text(encoding="utf-8"))
         self.graph = world_graph(self.world)
-        self.repo = Repository(Database(self.settings.db_path))
-        self.daily = DailyLimit(self.settings.trace_daily_llm_call_limit)
+        db = Database(self.settings.db_path)
+        self.repo = Repository(db)
+        self.daily = PersistentDailyLimit(self.settings.trace_daily_llm_call_limit, db)
         self.llm_lock = asyncio.Lock()
+        self.instance_id = uuid.uuid4().hex
+        self.limits = RunLimits(MAX_ACTIVE_RUNS_PER_SESSION, MAX_ACTIVE_RUNS)
+        self._last_gc = 0.0
+        per_client = self.settings.trace_session_create_per_minute
+        self._session_limits = (SlidingWindow(per_client), SlidingWindow(per_client * 20))
+        self.interrupted_at_start = self.reconcile()
+
+    def reconcile(self) -> int:
+        """Fail runs that can no longer finish (P0-01). Safe to call often (indexed query)."""
+        return self.repo.fail_stale_runs(
+            instance_id=self.instance_id,
+            single_instance=self.settings.trace_single_instance,
+            stale_after=timedelta(seconds=self.settings.trace_run_stale_after_s),
+        )
+
+    def collect_garbage(self, *, force: bool = False) -> int:
+        """Delete idle demo sessions (P0-03). Runs at most every GC_EVERY_S unless forced."""
+        if not force and time.monotonic() - self._last_gc < GC_EVERY_S:
+            return 0
+        self._last_gc = time.monotonic()
+        return self.repo.expire_sessions(timedelta(hours=self.settings.trace_session_ttl_hours))
 
     # ------------------------------------------------------------------ sessions
+
+    def allow_session_creation(self, client: str) -> bool:
+        per_client, everyone = self._session_limits
+        return per_client.allow(client) and everyone.allow("*")
 
     def require_session(self, session_id: str) -> None:
         if not self.repo.session_exists(session_id):
             raise TraceError(
                 404, "NOT_FOUND", "Unknown session. Create one with POST /api/sessions."
             )
+        self.repo.touch_session(session_id, min_interval=SESSION_TOUCH)
 
     def create_session(self) -> str:
+        self.collect_garbage()
+        if self.repo.count_sessions() >= self.settings.trace_max_sessions:
+            self.collect_garbage(force=True)
+            if self.repo.count_sessions() >= self.settings.trace_max_sessions:
+                raise TraceError(503, "UNAVAILABLE", "The demo is at capacity. Try again later.")
         return self.repo.create_session(self.world.version)
 
     async def reset_session(self, header_session: str, path_session: str) -> None:
@@ -106,14 +145,7 @@ class TraceService:
 
     async def create_run(self, session_id: str, body: CreateRunRequest) -> RunView:
         self.require_session(session_id)
-        if body.idempotency_key:
-            existing = self.repo.run_by_key(session_id, body.idempotency_key)
-            if existing:
-                return existing
-        if self.repo.active_runs(session_id) >= MAX_ACTIVE_RUNS_PER_SESSION:
-            raise TraceError(429, "RATE_LIMITED", "This session already has a run in progress.")
-        if self.repo.active_runs() >= MAX_ACTIVE_RUNS:
-            raise TraceError(429, "RATE_LIMITED", "Too many runs in progress; retry shortly.")
+        self.reconcile()
         stamp = datetime.now(UTC)
         view = RunView(
             run_id=f"run-{secrets.token_hex(8)}",
@@ -126,7 +158,19 @@ class TraceService:
             created_at=stamp,
             updated_at=stamp,
         )
-        self.repo.create_run(view, body.idempotency_key)
+        try:
+            admitted = self.repo.admit_run(
+                view, body.idempotency_key, self.limits, self.instance_id
+            )
+        except AdmissionRefused as refused:
+            message = (
+                "This session already has a run in progress."
+                if refused.scope == "session"
+                else "Too many runs in progress; retry shortly."
+            )
+            raise TraceError(429, "RATE_LIMITED", message) from None
+        if admitted.run_id != view.run_id:  # idempotent replay of an earlier request
+            return admitted
         task = asyncio.create_task(self._execute(view, body))
         self.tasks[view.run_id] = task
         task.add_done_callback(lambda _: self.tasks.pop(view.run_id, None))
@@ -153,6 +197,7 @@ class TraceService:
 
         hybrid = body.mode == RunMode.HYBRID
         outcome: RunOutcome | None = None
+        beat = asyncio.create_task(self._heartbeat(view.run_id))
         try:
             if hybrid and self.settings.llm_enabled and not self.llm_lock.locked():
                 async with self.llm_lock:  # one LLM run at a time (free-tier quota)
@@ -179,7 +224,16 @@ class TraceService:
                 held,
             )
             return
+        finally:
+            beat.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await beat
         self.repo.add_events(held)
+
+    async def _heartbeat(self, run_id: str) -> None:
+        while True:
+            await asyncio.sleep(HEARTBEAT_S)
+            self.repo.heartbeat(run_id)
 
     async def _recover(self, view, body, llm, hybrid, on_event) -> RunOutcome:
         return await run_recovery(
