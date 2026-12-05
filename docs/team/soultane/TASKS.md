@@ -119,5 +119,5 @@ dependency is `done` or its contract is frozen (PLT-01).
 | ENG-04 | Incident kinds v2 (driver unavailable, leg delay, site disruption) + incidents API | Wassim | Soultane | P1 | todo | ENG-01 |
 | ENG-05 | analysis.recover job handler on the worker + analyses API | Wassim | Soultane | P1 | todo | PLT-03, ENG-01 |
 | ENG-06 | Atomic decision approval: fresh-state validation, 409 STALE_SNAPSHOT, hash-chained records | Wassim | Soultane | P1 | todo | PLT-02, ENG-05 |
-| ENG-07 | FX-06: end-of-horizon and repositioning cost term | Wassim | Soultane | P2 | todo | ENG-01 |
+| ENG-07 | FX-06: positioning-deadline cost (explicit obligation on empty last legs) | Wassim | Soultane | P2 | in_review | ENG-01 |
 | RES-04 | Robust grid over uncertain repair durations (minimax regret) | Aya 2 | Soultane | P1 | todo | ENG-05 |
