@@ -3194,7 +3194,8 @@
           "NO_ACTION",
           "GREEDY",
           "SEARCH",
-          "LLM"
+          "LLM",
+          "OPERATOR"
         ],
         "title": "PlanSource",
         "type": "string"

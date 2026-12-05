@@ -80,6 +80,7 @@ class PlanSource(StrEnum):
     GREEDY = "GREEDY"
     SEARCH = "SEARCH"
     LLM = "LLM"
+    OPERATOR = "OPERATOR"
 
 
 class RecoveryPlan(Frozen):

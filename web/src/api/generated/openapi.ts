@@ -2252,7 +2252,7 @@ export interface components {
          * PlanSource
          * @enum {string}
          */
-        PlanSource: "NO_ACTION" | "GREEDY" | "SEARCH" | "LLM";
+        PlanSource: "NO_ACTION" | "GREEDY" | "SEARCH" | "LLM" | "OPERATOR";
         /**
          * Priority
          * @enum {string}
