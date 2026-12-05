@@ -89,3 +89,9 @@ Fixed before any live-model run of `bench/matrix.py`:
   deterministic result; fits the free-tier daily limit.
 - If the gate does not pass, guided recovery stays out of the app and the result is reported as is.
 - Not covered: a larger synthetic world, a separate LLM+revision arm, other budgets.
+
+### Result (2026-12-05, bench/results/matrix/20261205T225001Z.json)
+
+Gate NOT passed: 18/18 runs valid, guided beat or tied search-only in 8/18 (strictly better
+in 2), required 90%. No extra critical breaches; never worse than deterministic. Guided
+recovery stays out of the app.
