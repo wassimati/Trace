@@ -64,3 +64,15 @@ sign-off table in `docs/golden/demo_worked.md` is for each member to tick.
 | FX-06 (L-14 empty) | T-03 runs L-12: €160 (reassign 40 + deadhead 120), 0 breaches; T-03 returns by deadhead 11:00→13:00 and the **empty** L-14 departs 13:10 (+260 min), D-04 works until 15:30 (shift ends 17:00) | Feasible under the model; **needs a team decision** whether a 260-min delay of an empty repositioning leg is acceptable. It beats greedy (€1,660), not the compound (€65) |
 | FX-09 | Engine uses `cost_model.deadhead_per_km_eur` (1.20); `Vehicle.cost_per_km` is ignored | Proposed single source |
 | FX-01…05, 07, 08, 11 | Used as written in the fixture; no engine evidence against them | Unchanged, awaiting sign-off |
+
+## Phase 0 stabilization notes (2026-12-05)
+
+- **FX-06 stays open and becomes engine-v2 ticket `ENG-07`** (end-of-horizon and
+  repositioning cost). Engine v1 charges nothing for an empty repositioning leg that departs
+  late or for vehicles ending the day away from their home site, so the €160 plan above is
+  "feasible under the model", not validated as operationally acceptable. v1 behaviour and the
+  golden expectations are unchanged; the fix needs an explicit cost term in WorldSnapshotV2
+  and a new hand-calculated golden case. See `docs/implementation/TASKS.yaml`.
+- Interrupted runs (server restart while a run was in progress) are now failed at startup with
+  a terminal `RUN_FAILED` event; they no longer count toward the per-session (1) and global (8)
+  run limits.

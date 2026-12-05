@@ -12,16 +12,18 @@ Clients must use fetch-based SSE because native EventSource cannot send X-Trace-
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from typing import Annotated
 
-from fastapi import APIRouter, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import StreamingResponse
 
-from app.api.deps import COMMON_ERRORS, PLANNED, Service, SessionHeader
-from app.api.errors import ApiError, TraceError, not_implemented
-from app.api.schemas import CreateRunRequest, RunAccepted, RunView
+from app.api.deps import COMMON_ERRORS, Service, SessionHeader
+from app.api.errors import ApiError, TraceError
+from app.api.schemas import BenchmarkReport, CreateRunRequest, RunAccepted, RunView
 from app.api.service import sse_frame
+from app.config import Settings, get_settings
 from app.domain.events import RunEvent
 from app.domain.results import ScenarioDetail
 
@@ -120,8 +122,20 @@ def get_scenario(
 
 @router.get(
     "/benchmarks/latest",
-    responses=PLANNED,
-    summary="PLANNED: latest real benchmark report JSON (AI-05)",
+    response_model=BenchmarkReport,
+    responses={404: {"model": ApiError, "description": "No benchmark has been run (NOT_FOUND)"}},
+    summary="Latest real benchmark report (bench/run.py on the deterministic engine)",
 )
-def latest_benchmark() -> dict[str, object]:
-    raise not_implemented("AI-05 + SYS-05", "soultane + wassim")
+def latest_benchmark(settings: Annotated[Settings, Depends(get_settings)]) -> BenchmarkReport:
+    reports = sorted(settings.bench_dir.glob("*.json")) if settings.bench_dir.is_dir() else []
+    for path in reversed(reports):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return BenchmarkReport.model_validate({**data, "run_id": path.stem})
+        except (ValueError, TypeError):
+            continue  # older report format or not an engine report: never served
+    raise TraceError(
+        404,
+        "NOT_FOUND",
+        "No benchmark results yet. Run: cd backend && uv run python ../bench/run.py",
+    )

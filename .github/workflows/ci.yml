@@ -20,7 +20,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2 # no floating "v10" tag exists for this action
         with:
           version: "0.11.2"
       - name: Install Python 3.12 and locked dependencies
@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2 # no floating "v10" tag exists for this action
         with:
           version: "0.11.2"
       - uses: actions/setup-node@v7

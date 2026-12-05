@@ -30,13 +30,14 @@ types in `web/src/api/generated/openapi.ts` are generated from it. Examples:
 | `GET /runs/{id}/events` | header, `?after_seq=` or `Accept: text/event-stream` | `200 RunEvent[]` / SSE | **Implemented** (SYS-05) |
 | `GET /runs/{id}/scenarios/{sid}` | header | `200 ScenarioDetail` | **Implemented** (SYS-05) |
 | `POST /sessions/{id}/reset` | header | `200 SessionReset` | **Implemented** (SYS-05) |
-| `GET /benchmarks/latest` | — | `200` benchmark report JSON (schema TBD in AI-05) | Planned → `501` |
+| `GET /benchmarks/latest` | — | `200 BenchmarkReport` (newest valid `ENGINE` report) / `404` | **Implemented** (P0) |
 | `POST /runs/{id}/approve` | `base_version`, `scenario_id` | `200` / `409` if stale | **P1**, not registered |
 
-Planned routes are registered with their real schemas so OpenAPI and TypeScript types
-exist today, but they answer `501 NOT_IMPLEMENTED` with `details.ticket` and
-`details.owner` — never fake data. `/api/health` reports `engine_ready: false` and
-`agents_ready: false` until those subsystems are wired in.
+Every v1 route is implemented. Future routes follow the same rule: registered with their real
+schemas and answering `501 NOT_IMPLEMENTED` (with `details.ticket` and `details.owner`) until
+implemented — never fake data. `/api/health` reports `engine_ready: true`.
+`POST /sessions` answers `429 RATE_LIMITED` (per client/global) or `503 UNAVAILABLE` (capacity).
+New multi-tenant endpoints are versioned under `/api/v2` (docs/contracts/ENDPOINT_CATALOG.md).
 
 ## Errors
 

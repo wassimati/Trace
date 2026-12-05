@@ -38,6 +38,17 @@ class Settings(BaseSettings):
     trace_llm_timeout_seconds: float = Field(default=30, gt=0, le=120)
 
     trace_db_path: str = "./data/trace.sqlite3"
+    trace_single_instance: bool = True
+    """One API process owns all demo runs (the Docker image runs one uvicorn worker). On
+    startup, runs left unfinished by a previous process are failed. Set False only when several
+    processes share the database; then only runs with an expired heartbeat are failed."""
+    trace_run_stale_after_s: int = Field(default=120, ge=30, le=3600)
+    trace_session_ttl_hours: float = Field(default=24, gt=0, le=24 * 30)
+    trace_max_sessions: int = Field(default=10_000, ge=1)
+    trace_session_create_per_minute: int = Field(default=10, ge=1)
+    """Per client address. A global cap of 20x this value also applies."""
+    trace_bench_dir: str = "./bench/results"
+    """Directory of real benchmark reports written by bench/run.py (newest file is served)."""
     trace_static_dir: str = ""
     """Built SPA directory served in production. Empty = auto-detect web/dist."""
 
@@ -52,6 +63,11 @@ class Settings(BaseSettings):
     @property
     def db_path(self) -> Path:
         p = Path(self.trace_db_path)
+        return p if p.is_absolute() else (REPO_ROOT / p).resolve()
+
+    @property
+    def bench_dir(self) -> Path:
+        p = Path(self.trace_bench_dir)
         return p if p.is_absolute() else (REPO_ROOT / p).resolve()
 
     @property

@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import platform
+import subprocess
 import sys
 import time
 from datetime import UTC, datetime
@@ -19,10 +21,11 @@ sys.path[:0] = [str(ROOT / "backend")]
 
 from app.agents.intake import investigate  # noqa: E402
 from app.agents.orchestrator import run_recovery  # noqa: E402
+from app.config import APP_VERSION  # noqa: E402
 from app.domain.actions import PlanSource  # noqa: E402
 from app.domain.incident import ClarificationRequest, VehicleBreakdownIncident  # noqa: E402
 from app.domain.world import World  # noqa: E402
-from app.engine.simulator import DeterministicEngine  # noqa: E402
+from app.engine.simulator import ENGINE_VERSION, DeterministicEngine  # noqa: E402
 from app.recovery.greedy import greedy_plan  # noqa: E402
 from app.recovery.scoring import rank  # noqa: E402
 from app.recovery.search import search_plans  # noqa: E402
@@ -157,8 +160,26 @@ def llm_factory():
     return settings.gemini_model, lambda: build_llm(settings, daily)
 
 
+SEARCH_BUDGETS = (("search", 100, 6), ("search_expanded", 1000, 20))
+
+
+def git_commit() -> str | None:
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return out.stdout.strip() or None
+
+
 def main() -> int:
     stub = "--stub" in sys.argv
+    started = datetime.now(UTC)
+    clock = time.perf_counter()
     if stub:
         sys.path.append(str(ROOT / "backend/tests/agents"))
         from stub_engine import StubEngine
@@ -173,7 +194,7 @@ def main() -> int:
         for name, world, incident in cases():
             entry = report[name] = {"no_action": row(engine.impact(world, incident), 1)}
             entry["greedy"] = row(greedy_plan(engine, world, incident))
-            for label, budget, width in (("search", 100, 6), ("search_expanded", 1000, 20)):
+            for label, budget, width in SEARCH_BUDGETS:
                 start = time.perf_counter()
                 found, used = search_plans(engine, world, incident, budget, beam_width=width)
                 ms = round((time.perf_counter() - start) * 1000, 2)
@@ -192,10 +213,36 @@ def main() -> int:
     intake = intake_report()
     print("intake", f"{sum(v['ok'] for v in intake.values())}/{len(intake)} as expected")
     if not stub:
-        out = ROOT / "bench/results" / f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}.json"
+        run_id = f"{started:%Y%m%dT%H%M%SZ}"
+        world = cases()[0][1]
+        meta = {
+            "run_id": run_id,
+            "created_at": started.isoformat(),
+            "duration_ms": round((time.perf_counter() - clock) * 1000),
+            "mode": "HYBRID" if model else "DETERMINISTIC",
+            "engine_version": ENGINE_VERSION,
+            "app_version": APP_VERSION,
+            "git_commit": git_commit(),
+            "world_id": world.world_id,
+            "world_version": world.version,
+            "case_count": len(report),
+            "seed": None,  # every approach is deterministic; no randomness to seed
+            "search_budgets": {
+                label: {"max_simulations": b, "beam_width": w} for label, b, w in SEARCH_BUDGETS
+            },
+            "python": platform.python_version(),
+        }
+        out = ROOT / "bench/results" / f"{run_id}.json"
         out.write_text(
             json.dumps(
-                {"origin": "ENGINE", "model": model, "cases": report, "intake": intake}, indent=2
+                {
+                    "origin": "ENGINE",
+                    "model": model,
+                    "meta": meta,
+                    "cases": report,
+                    "intake": intake,
+                },
+                indent=2,
             )
         )
         print(out)

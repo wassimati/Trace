@@ -6,9 +6,10 @@ event stream, scenario and reset verifies that the session owns the resource (el
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app.api.deps import COMMON_ERRORS, Service, SessionHeader
+from app.api.errors import ApiError, TraceError
 from app.api.schemas import SessionCreated, SessionReset
 
 router = APIRouter(tags=["sessions"])
@@ -19,8 +20,15 @@ router = APIRouter(tags=["sessions"])
     response_model=SessionCreated,
     status_code=201,
     summary="Create an isolated sandbox session with the seed world",
+    responses={
+        429: {"model": ApiError, "description": "Too many sessions created (RATE_LIMITED)"},
+        503: {"model": ApiError, "description": "Demo at capacity (UNAVAILABLE)"},
+    },
 )
-def create_session(service: Service) -> SessionCreated:
+def create_session(request: Request, service: Service) -> SessionCreated:
+    client = request.client.host if request.client else "unknown"
+    if not service.allow_session_creation(client):
+        raise TraceError(429, "RATE_LIMITED", "Too many sessions created; retry in a minute.")
     return SessionCreated(
         session_id=service.create_session(),
         world_id=service.world.world_id,

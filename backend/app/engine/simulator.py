@@ -52,6 +52,8 @@ from app.engine.interventions import WorkingLeg, WorkingState, apply_actions
 from app.engine.validator import validate_static
 from app.recovery.ports import EngineInputError, UnknownEntityError
 
+# Bump when a scheduling, validation or cost rule changes (results stop being comparable).
+ENGINE_VERSION = "1.0.0"
 NO_ACTION_PLAN_ID = "P-NO_ACTION"
 
 # Binding-constraint priority when several terms give the same start time.

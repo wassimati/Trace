@@ -1,6 +1,6 @@
 # Benchmark
 
-Owner: **Soultane** (AI-05). Status: **no benchmark results exist yet.**
+Owner: **Soultane** (AI-05). Status: **one real benchmark run** (`results/20261204T231419Z.json`), see Findings.
 `bench/results/` receives JSON only from real runs of the engine (`origin: ENGINE`) — never
 fixtures, FakeEngine output or playbook expectations.
 
@@ -17,7 +17,7 @@ fixtures, FakeEngine output or playbook expectations.
 - Report every outcome, including cases where AI does not help or loses.
 - Run AI cases only within the measured free quota; record model id and date.
 
-Results feed `GET /api/benchmarks/latest` (planned) and the evidence table (Aya 2).
+Results feed `GET /api/benchmarks/latest` (implemented: newest valid report) and the evidence table (Aya 2).
 
 ## Findings, 2026-12-04 (results/20261204T231419Z.json)
 Real engine (origin ENGINE), synthetic data, gemini-3.1-flash-lite, one run per case.
@@ -26,4 +26,3 @@ Real engine (origin ENGINE), synthetic data, gemini-3.1-flash-lite, one run per 
 - The AI plan was worse than no action in 3 cases. The recommendation ranks all plans together.
 - Expanded search beat normal search in 2 cases (EUR 75 vs 160): the bounded search is not optimal.
 - Held-out cases had already been run once with the AI before the action-format fix.
-- The status line "no benchmark results exist yet" above is superseded by this section.
