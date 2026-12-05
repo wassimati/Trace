@@ -54,7 +54,7 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | AI-07 | Search-guided Gemini revision with baseline retention | Soultane | Aya 1 | P1 | in_review | AI-06 |
 | AI-08 | Benchmark matrix at matched evaluation budgets + promotion gate report | Soultane | Aya 1 | P1 | todo | AI-07 |
 | AI-09 | Pareto set, lexicographic tie-break, SearchCoverage, exhaustive certificate on small worlds | Soultane | Aya 1 | P1 | in_review | PLT-01 |
-| AI-10 | Why-not (ContrastiveExplanation) + ActionAttribution + grounding check | Soultane | Aya 1 | P1 | todo | AI-09 |
+| AI-10 | Why-not (ContrastiveExplanation) + ActionAttribution + grounding check | Soultane | Aya 1 | P1 | in_review | AI-09 |
 | AI-11 | My Plan backend (needs PlanSource OPERATOR contract change) | Soultane | Wassim | P1 | todo | PLT-01 |
 | AI-12 | Intake v2: IncidentDraft / ClarificationRequest for every kind | Soultane | Aya 1 | P2 | todo | ENG-04 |
 | AI-13 | Durable LLM reservations and global quota in PostgreSQL | Soultane | Wassim | P2 | todo | PLT-02 |

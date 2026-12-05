@@ -51,7 +51,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-10 — Why-not (ContrastiveExplanation) + ActionAttribution + grounding check
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Aya 1
 - Depends on: AI-09 (Soultane, in_review)
 - Paths: backend/app/recovery/, backend/app/agents/
@@ -95,7 +95,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Aya 1
-- Depends on: AI-10 (Soultane, todo)
+- Depends on: AI-10 (Soultane, in_review)
 - Paths: backend/app/agents/
 - Spec: docs/implementation/AI_PLAN.md
 - Acceptance:
