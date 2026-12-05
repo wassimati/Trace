@@ -28,9 +28,10 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
+from pydantic import TypeAdapter
 from sqlalchemy import Engine, text
 
-from app.domain.incident import VehicleBreakdownIncident
+from app.domain.incident import Incident
 from app.engine.cache_keys import EvaluationCache, incident_hash
 from app.engine.recover_run import RecoverRun, compute_recover, result_summary
 from app.engine.replay import ReplayOutcome, ReplayRecord, compare, incident_json, outcome
@@ -57,6 +58,7 @@ class AnalysisReplay:
     run: RecoverRun
 
 
+_INCIDENT: TypeAdapter[Incident] = TypeAdapter(Incident)
 _ROW_FIELDS = ("scenario_id", "plan_id", "source", "feasible", "rank", "metrics", "unchecked")
 
 
@@ -105,7 +107,7 @@ def replay_analysis(
         raise ReplayUnavailable("SNAPSHOT_NOT_FOUND", "the analysed snapshot is not stored")
     snapshot_engine = SnapshotEngine(DeterministicEngine(**json.loads(record.engine_settings)))
     prepared = snapshot_engine.prepare(snapshot)
-    inc = VehicleBreakdownIncident.model_validate(record.incident)
+    inc = _INCIDENT.validate_python(record.incident)  # any kind, by its `type` field
 
     diffs: list[str] = []
     if incident_hash(inc) != record.incident_hash:
