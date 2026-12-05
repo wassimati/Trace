@@ -41,6 +41,8 @@ def test_v2_health_lists_every_endpoint_and_is_honest(tmp_path):
         "/api/v2/orgs/{org_id}/analyses",
         "/api/v2/orgs/{org_id}/analyses/{analysis_id}",
         "/api/v2/orgs/{org_id}/analyses/{analysis_id}/scenarios/{scenario_id}",
+        "/api/v2/orgs/{org_id}/decisions",
+        "/api/v2/orgs/{org_id}/decisions",
         "/api/v2/orgs/{org_id}/incidents",
         "/api/v2/orgs/{org_id}/incidents",
         "/api/v2/orgs/{org_id}/jobs",

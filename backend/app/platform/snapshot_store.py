@@ -34,7 +34,7 @@ from app.domain.v2.snapshot import (
 )
 from app.domain.v2.validation import validate_snapshot
 from app.domain.world import OperationalRules
-from app.platform.db import tenant_tx
+from app.platform.db import lock_operational_state, tenant_tx
 from app.platform.errors import Conflict, NotFound, TraceDomainError
 from app.platform.ids import new_id
 from app.platform.network_store import read_all
@@ -283,8 +283,16 @@ class SnapshotStore:
 
     def activate(self, tenant_id: UUID, snapshot_uuid: UUID) -> SnapshotRow:
         """Make a stored snapshot the active one. Activating the active snapshot is a no-op
-        (no second outbox event). Concurrent activations serialise on the tenant's rows."""
+        (no second outbox event). Concurrent activations of one tenant serialise on an
+        advisory lock."""
         with tenant_tx(self.engine, tenant_id) as conn:
+            lock_operational_state(conn, tenant_id, exclusive=False)  # vs approvals (ENG-06)
+            # activations of one tenant run one at a time: row locks on two different targets
+            # do not serialise them, and the second would break snapshots_one_active
+            conn.execute(
+                text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 19))"),
+                {"k": f"{tenant_id}|activate"},
+            )
             target = conn.execute(
                 text(f"SELECT {_COLUMNS} FROM snapshots WHERE id = :i FOR UPDATE"),
                 {"i": snapshot_uuid},

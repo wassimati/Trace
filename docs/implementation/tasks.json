@@ -550,7 +550,7 @@
     "approval limit enforced"
    ],
    "spec": "docs/architecture/jobs-and-events.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "ENG-07",

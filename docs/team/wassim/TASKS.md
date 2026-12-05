@@ -61,7 +61,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## ENG-06 — Atomic decision approval: fresh-state validation, 409 STALE_SNAPSHOT, hash-chained records
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Soultane
 - Depends on: PLT-02 (Wassim, in_review), ENG-05 (Wassim, in_review)
 - Paths: backend/app/api/v2/, backend/migrations/
@@ -170,7 +170,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: integration / P1 / todo
 - Reviewer: Aya 2
-- Depends on: TEN-06 (Aya 1, todo), ENG-05 (Wassim, in_review), AI-10 (Soultane, in_review), RES-06 (Aya 2, todo), ENG-06 (Wassim, todo)
+- Depends on: TEN-06 (Aya 1, todo), ENG-05 (Wassim, in_review), AI-10 (Soultane, in_review), RES-06 (Aya 2, todo), ENG-06 (Wassim, in_review)
 - Paths: backend/tests/integration/ (new), web/e2e/
 - Spec: docs/implementation/ROADMAP.md
 - Acceptance:
