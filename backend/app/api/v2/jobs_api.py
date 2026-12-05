@@ -14,7 +14,7 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Annotated
 from uuid import UUID
 
@@ -374,27 +374,82 @@ def build_jobs_router() -> APIRouter:
 
 
 def job_metrics(engine: Engine | None) -> str:
-    """Prometheus text for job queues (labels: queue, status: both closed sets) and open SSE
-    streams. No tenant, job or user identifiers."""
-    lines = [
-        "# HELP trace_sse_streams Open job event streams in this process.",
-        "# TYPE trace_sse_streams gauge",
-        f"trace_sse_streams {STREAMS.total}",
-    ]
-    if engine is None:
-        return "\n".join(lines) + "\n"
-    from app.jobs.store import JobStore
+    """Prometheus text for job queues and open SSE streams (PLT-06).
 
-    stats = JobStore(engine).stats()
-    lines += ["# HELP trace_jobs Jobs by queue and status.", "# TYPE trace_jobs gauge"]
-    lines += [f'trace_jobs{{queue="{q}",status="{s}"}} {n}' for q, s, n, _ in stats]
-    lines += [
-        "# HELP trace_job_oldest_queued_seconds Age of the oldest queued job per queue.",
-        "# TYPE trace_job_oldest_queued_seconds gauge",
-    ]
-    lines += [
-        f'trace_job_oldest_queued_seconds{{queue="{q}"}} {age:.3f}'
-        for q, s, _, age in stats
-        if s == "queued" and age is not None
-    ]
-    return "\n".join(lines) + "\n"
+    Queue state is read from PostgreSQL at scrape time (JobStore.queue_metrics), so it is
+    correct whatever the number of API and worker processes; several API replicas report the
+    same values (aggregate with max(), not sum()). Labels: queue, status and kind are closed
+    sets (unknown kinds become `other`). No tenant, job or user identifiers."""
+    from app.jobs.metrics import KINDS
+    from app.platform.metrics import OTHER, render_gauges
+
+    text_ = render_gauges(
+        "trace_sse_streams", "Open job event streams in this API process.", [({}, STREAMS.total)]
+    )
+    if engine is None:
+        return text_
+    from app.jobs.store import JobStore
+    from app.platform.db import pool_status
+
+    snapshot = JobStore(engine).queue_metrics()
+    by_status: dict[tuple[str, str], int] = defaultdict(int)
+    by_kind: dict[tuple[str, str, str], int] = defaultdict(int)
+    oldest: dict[str, float] = {}
+    ready: dict[str, float] = {}
+    expired: dict[str, int] = defaultdict(int)
+    for row in snapshot.rows:
+        by_status[(row.queue, row.status)] += row.jobs
+        if row.kind is not None:
+            kind = row.kind if row.kind in KINDS else OTHER
+            by_kind[(row.queue, kind, row.status)] += row.jobs
+        if row.status == "queued":
+            if row.oldest_queued_s is not None:
+                oldest[row.queue] = max(oldest.get(row.queue, 0.0), row.oldest_queued_s)
+            if snapshot.detailed:
+                ready.setdefault(row.queue, 0.0)
+                if row.oldest_ready_s is not None:
+                    ready[row.queue] = max(ready[row.queue], row.oldest_ready_s)
+        if snapshot.detailed:
+            expired[row.queue] += row.expired_leases
+    text_ += render_gauges(
+        "trace_jobs",
+        "Jobs by queue and status (all tenants, from PostgreSQL).",
+        [({"queue": q, "status": st}, n) for (q, st), n in sorted(by_status.items())],
+    )
+    text_ += render_gauges(
+        "trace_job_oldest_queued_seconds",
+        "Age since creation of the oldest queued job per queue (includes retry backoff).",
+        [({"queue": q}, round(age, 3)) for q, age in sorted(oldest.items())],
+    )
+    text_ += render_gauges(
+        "trace_job_detail_metrics_available",
+        "1 if the database offers per-kind and lease metrics (trace_job_metrics()).",
+        [({}, int(snapshot.detailed))],
+    )
+    if snapshot.detailed:
+        text_ += render_gauges(
+            "trace_jobs_by_kind",
+            "Jobs by queue, kind and status (all tenants, from PostgreSQL).",
+            [
+                ({"queue": q, "kind": k, "status": st}, n)
+                for (q, k, st), n in sorted(by_kind.items())
+            ],
+        )
+        text_ += render_gauges(
+            "trace_job_oldest_ready_seconds",
+            "Time the oldest claimable queued job has waited since it became claimable.",
+            [({"queue": q}, round(age, 3)) for q, age in sorted(ready.items())],
+        )
+        text_ += render_gauges(
+            "trace_job_expired_leases",
+            "Running jobs whose lease expired and that no reaper has recovered yet.",
+            [({"queue": q}, n) for q, n in sorted(expired.items())],
+        )
+    text_ += render_gauges(
+        "trace_db_pool_connections",
+        "Connections of this process's database pool.",
+        [({"state": k}, v) for k, v in sorted(pool_status(engine).items())],
+    )
+    return text_ + render_gauges(
+        "trace_job_metrics_up", "1 if job metrics were read from PostgreSQL.", [({}, 1)]
+    )

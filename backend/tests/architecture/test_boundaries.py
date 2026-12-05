@@ -125,9 +125,14 @@ def _system_tx_functions(path: str) -> set[str]:
 
 def test_job_store_uses_tenant_context_except_for_claim_and_recovery():
     """Repositories are tenant-aware: only the SECURITY DEFINER calls run without context:
-    claim and lease recovery (cross-tenant by design) and stats (aggregate counts per queue
-    and status, no tenant identifiers; for /metrics)."""
-    assert _system_tx_functions("jobs/store.py") == {"claim", "requeue_expired", "stats"}
+    claim and lease recovery (cross-tenant by design) and stats / queue_metrics (aggregate
+    counts per queue, kind and status, no tenant identifiers; for /metrics, PLT-06)."""
+    assert _system_tx_functions("jobs/store.py") == {
+        "claim",
+        "requeue_expired",
+        "stats",
+        "queue_metrics",
+    }
 
 
 @pytest.mark.parametrize("path", ["platform/network_store.py", "platform/snapshot_store.py"])
