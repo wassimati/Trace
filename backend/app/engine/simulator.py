@@ -56,7 +56,9 @@ from app.engine.validator import validate_static
 from app.recovery.ports import EngineInputError, UnknownEntityError
 
 # Bump when a scheduling, validation or cost rule changes (results stop being comparable).
-ENGINE_VERSION = "1.0.0"
+# 1.1.0 (ENG-07): positioning-deadline cost. Every snapshot valid under 1.0.0 evaluates
+# identically; only snapshots using the new fields (which 1.0.0 rejected) are priced by it.
+ENGINE_VERSION = "1.1.0"
 NO_ACTION_PLAN_ID = "P-NO_ACTION"
 
 # Binding-constraint priority when several terms give the same start time.
@@ -97,6 +99,20 @@ class _Outcome:
     cause_key: str | None
 
 
+@dataclass(frozen=True)
+class PositioningOutcome:
+    """ENG-07: one leg with a positioning deadline, as evaluated (modelled penalty, not an
+    expense). `arrived_at` is the leg's unload end; None when the leg was cancelled."""
+
+    leg_id: str
+    vehicle_id: str
+    destination: str
+    deadline: int
+    arrived_at: int | None
+    late_min: int
+    penalty: Amount
+
+
 @dataclass
 class _Run:
     """Everything one evaluation computed, before it is shaped into a result."""
@@ -105,6 +121,7 @@ class _Run:
     log: EventLog
     schedule: list[Scheduled] = field(default_factory=list)
     outcomes: list[_Outcome] = field(default_factory=list)
+    positioning: list[PositioningOutcome] = field(default_factory=list)
 
 
 @dataclass
@@ -155,7 +172,8 @@ class DeterministicEngine:
 
         schedule = self._schedule(world, incident, state, log, schedule_order(graph))
         outcomes = self._outcomes(world, state, schedule, log)
-        return _Run(state, log, schedule, outcomes)
+        positioning = self._positioning(world, schedule)
+        return _Run(state, log, schedule, outcomes, positioning)
 
     def options_for_leg(self, world: World, leg_id: str) -> list[VehicleOption]:
         leg = self._leg(world, leg_id)
@@ -517,6 +535,36 @@ class DeterministicEngine:
         return used
 
     @staticmethod
+    def _positioning(world, schedule) -> list[PositioningOutcome]:
+        """ENG-07. For every leg of the INPUT with a positioning deadline (v1 worlds have
+        none): late = max(0, unload_end - deadline); a cancelled leg never arrives inside the
+        horizon, so late = horizon_min - deadline. Cost = base + per_min x late when late > 0,
+        else 0. The deadline belongs to the leg as planned, whoever runs it after a plan."""
+        legs = [lg for lg in world.legs if getattr(lg, "positioning_deadline", None) is not None]
+        if not legs:
+            return []
+        tariff = tariff_of(world)
+        by_leg = {s.leg.id: s for s in schedule}
+        out = []
+        for lg in sorted(legs, key=lambda x: x.id):
+            step = by_leg.get(lg.id)
+            arrived = None if step is None or step.cancelled else step.unload_end
+            end = world.horizon_min if arrived is None else arrived
+            late = max(0, end - lg.positioning_deadline)
+            out.append(
+                PositioningOutcome(
+                    leg_id=lg.id,
+                    vehicle_id=step.leg.vehicle_id if step is not None else lg.vehicle_id,
+                    destination=lg.destination,
+                    deadline=lg.positioning_deadline,
+                    arrived_at=arrived,
+                    late_min=late,
+                    penalty=tariff.positioning_late(late) if late > 0 else tariff.zero(),
+                )
+            )
+        return out
+
+    @staticmethod
     def _outcomes(world, state, schedule, log) -> list[_Outcome]:
         rules, tariff = world.rules, tariff_of(world)
         by_leg = {s.leg.id: s for s in schedule}
@@ -674,6 +722,8 @@ class DeterministicEngine:
         )
         violations = tuple(_unique(state.violations))
         penalty = sum(o.penalty_eur for o in outcomes)
+        if run.positioning:  # ENG-07; never true for v1 worlds, whose float sums stay as before
+            penalty += sum(eur(p.penalty) for p in run.positioning)
         action_cost = eur(tariff_of(world).settle(state.action_cost))
         count = {s: sum(o.status == s for o in outcomes) for s in ShipmentStatus}
         metrics = ScenarioMetrics(
