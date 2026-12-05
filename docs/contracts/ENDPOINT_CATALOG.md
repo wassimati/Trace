@@ -53,11 +53,11 @@ Rules for every v2 endpoint:
 | GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/robustness` | analysis:read | — | RobustnessReport | 200 | 401, 403, 404, 501 | no | — | — | RES-04 / Aya 2 | PLANNED |
 | GET | `/api/v2/orgs/{org_id}/vulnerabilities` | analysis:read | — | VulnerabilityReport | 200 | 401, 403, 404, 501 | no | — | — | RES-02 / Aya 2 | PLANNED |
 | GET | `/api/v2/orgs/{org_id}/safety-envelope` | analysis:read | — | SafetyEnvelope | 200 | 401, 403, 404, 501 | no | — | — | RES-03 / Aya 2 | PLANNED |
-| POST | `/api/v2/orgs/{org_id}/decisions` | decision:approve | DecisionApprovalRequest | DecisionRecord | 201 | 401, 403, 404, 409, 422, 501 | no | body idempotency_key | 409 STALE_SNAPSHOT if base_snapshot_hash is not active; 409 if the fresh evaluation differs from expected_objective; 403 above approval_limit | ENG-06 / Wassim | PLANNED |
-| GET | `/api/v2/orgs/{org_id}/decisions` | decision:read | — | Page[DecisionRecord] | 200 | 401, 403, 404, 501 | yes | — | — | ENG-06 / Wassim | PLANNED |
+| POST | `/api/v2/orgs/{org_id}/decisions` | decision:approve | DecisionApprovalRequest | DecisionRecord | 201 | 401, 403, 404, 409, 422 | no | body idempotency_key | 409 STALE_SNAPSHOT if base_snapshot_hash is not active; 409 if the fresh evaluation differs from expected_objective; 403 above approval_limit | ENG-06 / Wassim | IMPLEMENTED |
+| GET | `/api/v2/orgs/{org_id}/decisions` | decision:read | — | Page[DecisionRecord] | 200 | 401, 403, 404 | yes | — | — | ENG-06 / Wassim | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/copilot/messages` | analysis:read | CopilotMessage | CopilotReply | 200 | 401, 403, 404, 422, 429, 503, 501 | no | — | — | AI-14 / Soultane | PLANNED |
 | GET | `/api/v2/orgs/{org_id}/integrations/status` | integration:admin | — | list | 200 | 401, 403, 404, 501 | no | — | — | PLT-09 / Wassim | PLANNED |
 | GET | `/api/v2/orgs/{org_id}/fuel-prices` | network:read | — | Page[FuelPriceObservation] | 200 | 401, 403, 404, 501 | yes | — | — | PLT-09 / Wassim | PLANNED |
 | POST | `/api/v2/acknowledgements/{token}` | — | — | Acknowledgement | 200 | 404, 410, 501 | no | repeatable | token signed, unexpired, single decision | TEN-08 / Aya 1 | PLANNED |
 
-39 endpoints: 13 implemented, 26 planned.
+39 endpoints: 15 implemented, 24 planned.

@@ -40,6 +40,7 @@ from app.domain.v2.integrations import ImportValidationReport
 from app.domain.v2.snapshot import WorldSnapshotV2
 from app.domain.v2.validation import validate_snapshot
 from app.domain.world import Priority
+from app.engine.approval_policy import limitations
 from app.engine.simulator import ENGINE_VERSION, NO_ACTION_PLAN_ID, DeterministicEngine, _unique
 from app.engine.snapshot_input import SnapshotWorld
 from app.engine.validator import DIMENSIONS
@@ -85,19 +86,7 @@ class SnapshotEvaluation:
 
 
 def _not_modelled(s: WorldSnapshotV2) -> tuple[str, ...]:
-    notes = []
-    if any(d.driving_rules is not None for d in s.drivers):
-        notes.append("driver driving-time rules")
-    if any(sh.temperature is not None for sh in s.shipments):
-        notes.append(
-            "shipment temperature ranges (vehicles declare no range; only requires_reefer "
-            "is checked)"
-        )
-    if any(site.open_min > 0 or site.close_min < s.horizon_min for site in s.sites):
-        notes.append("site opening hours")
-    if any(v.cost_per_km_minor for v in s.vehicles):
-        notes.append("per-vehicle cost per km (deadhead uses costs.deadhead_per_km)")
-    return tuple(notes)
+    return tuple(x.text for x in limitations(s))
 
 
 class SnapshotEngine:

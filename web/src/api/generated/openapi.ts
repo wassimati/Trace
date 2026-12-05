@@ -389,16 +389,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED ENG-06, Wassim] Decision log (append-only)
-         * @description Permission: `decision:read`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until ENG-06 lands.
+         * Decision log (append-only)
+         * @description Permission: `decision:read`. Idempotency: n/a. Pagination: cursor. Ticket: ENG-06. Append-only decision log, newest first (chain sequence). Each record carries `previous_record_hash` and `record_hash` (sha256 chain per tenant): tamper-evident, not tamper-proof.
          */
-        get: operations["get__orgs__org_id__decisions_api_v2_orgs__org_id__decisions_get"];
+        get: operations["list_decisions_api_v2_orgs__org_id__decisions_get"];
         put?: never;
         /**
-         * [PLANNED ENG-06, Wassim] Approve a plan with fresh-state validation
-         * @description Permission: `decision:approve`. Idempotency: body idempotency_key. Pagination: none. Preconditions: 409 STALE_SNAPSHOT if base_snapshot_hash is not active; 409 if the fresh evaluation differs from expected_objective; 403 above approval_limit. Status: answers 501 NOT_IMPLEMENTED until ENG-06 lands.
+         * Approve a plan with fresh-state validation
+         * @description Permission: `decision:approve`. Idempotency: body idempotency_key. Pagination: none. Ticket: ENG-06. Approves one stored plan of a succeeded analysis (never client-supplied actions or metrics). The server re-evaluates the plan on its snapshot and requires: the snapshot is still active and the network records still compile to it (409 STALE_SNAPSHOT, with `changed` entities); the fresh evaluation equals the stored one (409 EVALUATION_CHANGED / ENGINE_VERSION_CHANGED) and `expected_objective` (409 OBJECTIVE_MISMATCH); the plan is feasible (422 PLAN_INFEASIBLE) and every applicable hard constraint was verified (422 UNVERIFIED_CONSTRAINTS); objective within the approval limit and sites within the scope (403 APPROVAL_LIMIT_EXCEEDED / OUTSIDE_SITE_SCOPE); no other approved decision on the snapshot (409 DECISION_EXISTS). 201 new decision; 200 idempotent replay (same key, same body); 409 IDEMPOTENCY_CONFLICT. Requires the X-TRACE-CSRF: 1 header. Approval is not execution: nothing is dispatched.
          */
-        post: operations["post__orgs__org_id__decisions_api_v2_orgs__org_id__decisions_post"];
+        post: operations["approve_plan_api_v2_orgs__org_id__decisions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4502,9 +4502,12 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__decisions_api_v2_orgs__org_id__decisions_get: {
+    list_decisions_api_v2_orgs__org_id__decisions_get: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path: {
                 org_id: string;
@@ -4558,15 +4561,6 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -4578,7 +4572,7 @@ export interface operations {
             };
         };
     };
-    post__orgs__org_id__decisions_api_v2_orgs__org_id__decisions_post: {
+    approve_plan_api_v2_orgs__org_id__decisions_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4593,6 +4587,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Idempotent replay: existing job */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionRecord"];
+                };
+            };
             /** @description Successful Response */
             201: {
                 headers: {
@@ -4640,15 +4643,6 @@ export interface operations {
             };
             /** @description Validation failed (VALIDATION_ERROR) */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };

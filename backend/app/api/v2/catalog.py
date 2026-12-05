@@ -498,6 +498,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
             "evaluation differs from expected_objective; 403 above approval_limit"
         ),
         tags=("decisions",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -509,6 +510,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.Page[DecisionRecord],
         paginated=True,
         tags=("decisions",),
+        status=IMPLEMENTED,
     ),
     # -------------------------------------------------------------- AI
     E(

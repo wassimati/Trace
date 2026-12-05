@@ -139,6 +139,34 @@ class RequestContext:
             raise Forbidden("missing permission", permission=permission)
 
 
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+CSRF_HEADER = "X-TRACE-CSRF"
+
+
+class CsrfRejected(Forbidden):
+    code = "CSRF_REJECTED"
+
+
+def check_csrf(request: Request) -> None:
+    """CSRF defence for cookie-authenticated writes (security-tenancy.md, D-40).
+
+    Every state-changing /api/v2 request must carry `X-TRACE-CSRF: 1`. A cross-site form
+    cannot set a custom header, and a cross-site script cannot send one without a CORS
+    preflight, which this API never approves (no CORS middleware). If the browser sends an
+    `Origin`, its host must also be the request's host (the dev proxy keeps the Host header).
+    TEN-02 may replace this with a session-bound token; the dependency stays the seam."""
+    if request.method in SAFE_METHODS:
+        return
+    if request.headers.get(CSRF_HEADER) != "1":
+        raise CsrfRejected(f"missing {CSRF_HEADER} header on a state-changing request")
+    origin = request.headers.get("origin")
+    if origin is not None:
+        from urllib.parse import urlsplit
+
+        if origin == "null" or urlsplit(origin).netloc != request.headers.get("host", ""):
+            raise CsrfRejected("cross-origin state-changing request")
+
+
 def requires(permission: str):
     """FastAPI dependency: an authenticated member of `org_id` holding `permission`."""
 
@@ -149,6 +177,7 @@ def requires(permission: str):
         engine: Annotated[Any, Depends(platform_engine)],
     ) -> RequestContext:
         principal = identity_for(settings).authenticate(request.cookies.get(SESSION_COOKIE))
+        check_csrf(request)  # after authentication: 401 first, then 403 CSRF_REJECTED
         try:
             tenant_id = UUID(org_id)
         except ValueError:

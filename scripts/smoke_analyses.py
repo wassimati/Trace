@@ -87,7 +87,7 @@ def main() -> int:
 
     http = httpx.Client(
         base_url=f"{api}/api/v2/orgs/{org}",
-        headers={"Cookie": f"trace_session=dev.{user}"},
+        headers={"Cookie": f"trace_session=dev.{user}", "X-TRACE-CSRF": "1"},
         timeout=30,
     )
 

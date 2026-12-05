@@ -95,7 +95,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Aya 2
-- Depends on: ENG-06 (Wassim, todo)
+- Depends on: ENG-06 (Wassim, in_review)
 - Paths: web/src/features/decision/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
@@ -105,7 +105,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Aya 2
-- Depends on: ENG-06 (Wassim, todo)
+- Depends on: ENG-06 (Wassim, in_review)
 - Paths: backend/app/notifications/ (new), web/src/features/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
