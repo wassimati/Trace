@@ -14,7 +14,7 @@ export const DEMO_INCIDENT: Incident = {
   source_text: null,
 }
 
-/** Route state that opens New incident with the demo incident loaded (and Hybrid selected). */
+/** Route state that opens the Incident form with the demo incident loaded (and Hybrid selected). */
 export const DEMO_STATE = { demo: true } as const
 
 export function isDemoState(state: unknown): boolean {

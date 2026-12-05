@@ -7,7 +7,7 @@ import { cn } from '@/ui/utils'
 const NAV = [
   { to: '/', label: 'Overview', end: true, expert: false },
   { to: '/guided', label: 'Handle an incident', end: false, expert: false },
-  { to: '/incident', label: 'New incident', end: false, expert: true },
+  { to: '/incident', label: 'Incident form', end: false, expert: true },
   { to: '/workspace', label: 'Workspace', end: false, expert: true },
 ]
 

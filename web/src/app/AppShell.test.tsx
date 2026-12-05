@@ -42,12 +42,12 @@ describe('AppShell', () => {
     const toggle = screen.getByRole('switch', { name: 'Expert view' })
     expect(toggle).toHaveAttribute('aria-checked', 'false')
     expect(screen.queryByRole('link', { name: 'Workspace' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'New incident' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Incident form' })).not.toBeInTheDocument()
     await userEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-checked', 'true')
     expect(isExpertView()).toBe(true)
     expect(screen.getByRole('link', { name: 'Workspace' })).not.toHaveAttribute('aria-current')
-    expect(screen.getByRole('link', { name: 'New incident' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Incident form' })).toBeInTheDocument()
   })
 
   it('keeps the open run when switching between the guided steps and the workspace', async () => {

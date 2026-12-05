@@ -67,7 +67,7 @@ describe('demo flow (mock mode)', () => {
   it('T-07: incident → trace with the rejected LLM plan → Scenario Lab → proof card', async () => {
     const user = userEvent.setup()
     const router = renderApp('/incident')
-    expect(document.title).toBe('New incident · TRACE')
+    expect(document.title).toBe('Incident form · TRACE')
 
     await user.click(screen.getByRole('button', { name: 'Load demo incident' }))
     await user.click(screen.getByRole('radio', { name: /hybrid/i }))
