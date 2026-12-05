@@ -40,7 +40,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-09 — Pareto set, lexicographic tie-break, SearchCoverage, exhaustive certificate on small worlds
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Aya 1
 - Depends on: PLT-01 (Wassim, in_review)
 - Paths: backend/app/recovery/
@@ -53,7 +53,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Aya 1
-- Depends on: AI-09 (Soultane, todo)
+- Depends on: AI-09 (Soultane, in_review)
 - Paths: backend/app/recovery/, backend/app/agents/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
