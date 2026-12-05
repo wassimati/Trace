@@ -80,6 +80,9 @@ describe('guided flow (mock mode)', () => {
         await screen.findByText('Truck T-07 (refrigerated, at North Hub) breaks down at 08:20; the repair takes 1 h 30 min.', {}, WAIT),
       ).toHaveAttribute('data-testid', 'incident-sentence')
       expect(screen.getByText(/TRACE models truck breakdowns only/)).toBeInTheDocument()
+      const askAi = screen.getByRole('checkbox', { name: 'Also ask the AI for ideas' })
+      expect(askAi).toBeChecked() // arriving from the demo
+      expect(askAi).toHaveAccessibleDescription('The AI suggests recovery plans; the engine checks every one before you see it.')
       // Steps 2-4 cannot be opened before a run exists.
       expect(within(steps()).queryAllByRole('link')).toHaveLength(0)
       expect(within(steps()).getByText('What happened').closest('[aria-current]')).toHaveAttribute('aria-current', 'step')

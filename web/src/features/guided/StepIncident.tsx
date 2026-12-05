@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { LoaderCircle, PencilLine, Play, Truck } from 'lucide-react'
+import { Lightbulb, LoaderCircle, PencilLine, Play, Truck } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { createRun } from '@/api/client'
@@ -29,7 +29,7 @@ export function StepIncident() {
   const navigate = useNavigate()
   const fromDemo = isDemoState(useLocation().state)
   const { index: world, data } = useWorld()
-  const ids = { truck: useId(), time: useId(), repair: useId(), text: useId(), hint: useId(), ai: useId() }
+  const ids = { truck: useId(), time: useId(), repair: useId(), text: useId(), hint: useId(), ai: useId(), aiTitle: useId(), aiHint: useId() }
   const [breakdown, setBreakdown] = useState<Breakdown>(DEMO_BREAKDOWN)
   const [ownWords, setOwnWords] = useState(false)
   const [text, setText] = useState('')
@@ -178,10 +178,31 @@ export function StepIncident() {
           <PencilLine aria-hidden /> {ownWords ? 'Choose from the list instead' : 'Describe it in your own words instead'}
         </Button>
 
-        <label htmlFor={ids.ai} className="flex items-start gap-2 text-sm">
-          <input id={ids.ai} type="checkbox" checked={askAi} onChange={(e) => setAskAi(e.target.checked)} className="mt-1" />
+        {/* A card, not a footnote: this choice decides whether the AI proposes plans at all. */}
+        <label
+          htmlFor={ids.ai}
+          className={cn(
+            'flex cursor-pointer items-start gap-3 rounded-md border-2 p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
+            askAi ? 'border-primary bg-primary-soft' : 'border-border-strong bg-card hover:bg-muted',
+          )}
+        >
+          <input
+            id={ids.ai}
+            type="checkbox"
+            checked={askAi}
+            onChange={(e) => setAskAi(e.target.checked)}
+            aria-labelledby={ids.aiTitle}
+            aria-describedby={ids.aiHint}
+            className="mt-0.5 size-5 shrink-0 accent-[var(--trace-primary)] focus-visible:outline-none"
+          />
+          <Lightbulb className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
           <span>
-            Also ask the AI for ideas. <span className="text-muted-foreground">The engine still checks every idea.</span>
+            <span id={ids.aiTitle} className="block font-semibold">
+              Also ask the AI for ideas
+            </span>
+            <span id={ids.aiHint} className="mt-0.5 block text-sm text-muted-foreground">
+              The AI suggests recovery plans; the engine checks every one before you see it.
+            </span>
           </span>
         </label>
 
