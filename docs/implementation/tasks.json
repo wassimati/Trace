@@ -177,7 +177,7 @@
     "fails if any request falls back to fixtures"
    ],
    "spec": "docs/implementation/GATES.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "AI-06",

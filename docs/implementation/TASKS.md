@@ -21,7 +21,7 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | ID | Task | Owner | Reviewer | Priority | Status | Depends on |
 |---|---|---|---|---|---|---|
 | PLT-07 | Deploy the v0.2-stable demo on an approved free host, warm-up and smoke | Wassim | Soultane | P0 | todo | P0-07 |
-| RES-08 | Real-API end-to-end test (Playwright against the built image) in CI | Aya 2 | Wassim | P0 | todo | P0-07 |
+| RES-08 | Real-API end-to-end test (Playwright against the built image) in CI | Aya 2 | Wassim | P0 | in_review | P0-07 |
 | AI-06 | Benchmark forensics: store proposed plans and prompts; explain the EUR 3,075 plateau | Soultane | Aya 1 | P0 | in_review | — |
 | TEN-09 | Honest AI page: benchmark results from /api/benchmarks/latest and what AI did in this run | Aya 1 | Aya 2 | P1 | todo | P0-06 |
 | RES-02 | N-1 vulnerability scan on the demo world (engine v1 via adapter) -> VulnerabilityReport | Aya 2 | Wassim | P1 | todo | PLT-01 |

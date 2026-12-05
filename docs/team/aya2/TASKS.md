@@ -5,7 +5,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## RES-08 — Real-API end-to-end test (Playwright against the built image) in CI
 
-- Phase / priority / status: submission / P0 / todo
+- Phase / priority / status: submission / P0 / in_review
 - Reviewer: Wassim
 - Depends on: P0-07 (Wassim, done)
 - Paths: web/e2e/, .github/workflows/
