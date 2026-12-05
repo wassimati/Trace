@@ -5,7 +5,7 @@
 import { graphlib, layout } from '@dagrejs/dagre'
 
 export const NODE_WIDTH = 232
-export const NODE_HEIGHT = 84
+export const NODE_HEIGHT = 96
 
 export interface LayoutInput {
   nodes: readonly { id: string }[]

@@ -26,6 +26,9 @@ const LAB_ID = 'scenario-lab'
 const DependencyGraph = lazy(() =>
   import('@/features/graph/DependencyGraph').then((m) => ({ default: m.DependencyGraph })),
 )
+const QuickFixVsTrace = lazy(() =>
+  import('@/features/graph/QuickFixVsTrace').then((m) => ({ default: m.QuickFixVsTrace })),
+)
 const ScenarioLab = lazy(() => import('@/features/scenarios/ScenarioLab').then((m) => ({ default: m.ScenarioLab })))
 
 function showScenarioLab() {
@@ -159,6 +162,11 @@ function RunWorkspace({ runId }: { runId: string }) {
           )}
         </div>
       </div>
+
+      {/* Aya 2: the quick fix and TRACE's plan replayed side by side on one clock. */}
+      <Suspense fallback={<LoadingState label="Loading the two futures…" />}>
+        <QuickFixVsTrace runId={runId} />
+      </Suspense>
 
       <div className="grid shrink-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <EventTimeline scenario={activeDetail} />

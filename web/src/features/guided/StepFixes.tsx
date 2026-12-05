@@ -1,12 +1,19 @@
 import { useQueries } from '@tanstack/react-query'
 import { Ban, CircleCheck, Hourglass, Lightbulb, Wrench, Zap, type LucideIcon } from 'lucide-react'
+import { Suspense, lazy } from 'react'
 import type { RunView, ScenarioDetail, ScenarioSummary } from '@/api/types'
 import { scenarioDetailQuery } from '@/features/scenarios/scenarioDisplay'
 import { formatEur } from '@/features/trace/eventDisplay'
+import { LoadingState } from '@/ui/states'
 import { cn } from '@/ui/utils'
 import { EntityTag } from './EntityTag'
 import { labelIdsIn, type WorldIndex } from './labels'
 import { cardLine, fixCards, impactOf, planLabel, planSentence, rejections, tradeOff, type FixRole } from './story'
+
+// Aya 2's comparison brings React Flow: load it on demand, like the other graph screens.
+const QuickFixVsTrace = lazy(() =>
+  import('@/features/graph/QuickFixVsTrace').then((m) => ({ default: m.QuickFixVsTrace })),
+)
 
 const ROLE_ICON: Record<FixRole, LucideIcon> = { nothing: Hourglass, quick: Zap, trace: Wrench }
 
@@ -63,6 +70,10 @@ export function StepFixes({ runId, run, world }: { runId: string; run: RunView; 
           )
         })}
       </ul>
+      {/* Aya 2: the quick fix and TRACE's plan replayed side by side on one clock. */}
+      <Suspense fallback={<LoadingState label="Loading the two futures…" />}>
+        <QuickFixVsTrace runId={runId} />
+      </Suspense>
 
       {refused.length > 0 && (
         <section aria-labelledby="refused-h" className="space-y-3">

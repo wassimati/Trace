@@ -12,7 +12,8 @@ describe('workspace store (VIS-02)', () => {
       selectedNodeId: null,
       timeCursor: null,
       focusedEventId: null,
-      affectedOnly: false,
+      affectedOnly: true,
+      player: null,
     })
   })
 
@@ -46,11 +47,19 @@ describe('workspace store (VIS-02)', () => {
   })
 
   it('toggles the affected-only filter and resets everything', () => {
-    s().setAffectedOnly(true)
-    expect(s().affectedOnly).toBe(true)
+    s().setAffectedOnly(false)
+    expect(s().affectedOnly).toBe(false)
     s().selectScenario('sc-01')
     s().reset()
-    expect(s().affectedOnly).toBe(false)
+    expect(s().affectedOnly).toBe(true)
     expect(s().activeScenarioId).toBeNull()
+  })
+
+  it('has one player at a time; switching scenario stops it', () => {
+    s().setPlayer('timeline')
+    s().setPlayer('compare')
+    expect(s().player).toBe('compare')
+    s().selectScenario('sc-03')
+    expect(s().player).toBeNull()
   })
 })

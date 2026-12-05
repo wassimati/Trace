@@ -54,7 +54,7 @@ export function CausalInspector({ graph, scenario }: { graph: WorldGraph; scenar
   if (!node) {
     return (
       <aside aria-label="Inspector" className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
-        Select a node in the graph to inspect its causal path.
+        Click any box in the map to see why it is affected, traced back to where it started.
       </aside>
     )
   }
