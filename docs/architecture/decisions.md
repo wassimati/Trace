@@ -9,8 +9,9 @@ as it stands **at commit time** and writes one append-only, hash-chained `Decisi
 an audit entry and a `decision.approved` outbox row, all in one transaction.
 
 **Approval is not execution.** Nothing is dispatched, no driver is contacted, no external
-system is called, and network records are not changed. The outbox row is *written*; no relay
-exists yet (PLT-04), so nothing is *delivered*. `INVALIDATED` and `EXECUTED` exist in the
+system is called, and network records are not changed. The outbox row is *written*; the PLT-04
+relay delivers it to registered consumers, and no consumer of `decision.approved` exists
+yet, so nothing is dispatched or notified. `INVALIDATED` and `EXECUTED` exist in the
 frozen contract but no endpoint writes them (no such endpoints are in the catalog).
 
 | Endpoint | Permission | Result |
@@ -36,7 +37,7 @@ flowchart LR
     R --> C{Commit checks<br/>under tenant lock}
     C -->|ok| D[(decisions + audit_log<br/>+ outbox, one tx)]
     C -->|refused| E[409 / 403 / 422<br/>nothing written]
-    D -.->|PLT-04, not built| X[Relay / dispatch]
+    D -.->|PLT-04 relay; no dispatch consumer| X[Relay / dispatch]
 ```
 
 The client never sends actions, metrics or feasibility. `plan_id` selects a stored scenario;
@@ -275,6 +276,6 @@ time. Replacing it with a per-record version comparison is the scaling path (D-3
 
 ## Not implemented (and not claimed)
 
-Apply/execute, dispatch, invalidation, the outbox relay (PLT-04), an external anchor for the
+Apply/execute, dispatch, invalidation, a consumer of `decision.approved`, an external anchor for the
 hash chains, "no affected leg is frozen" (WorldSnapshotV2 has no frozen/dispatched leg
 state), per-user decision UI, approval of non-recover analyses.

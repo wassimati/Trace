@@ -41,7 +41,8 @@ from app.engine.snapshot_port import (
     SnapshotEnginePort,
     engine_incident,
 )
-from app.jobs.handlers import Finalize, JobContext, JobSpec, PermanentError, register
+from app.jobs.handlers import Cancelled, Finalize, JobContext, JobSpec, PermanentError, register
+from app.jobs.metrics import WORKER
 from app.platform.analysis_store import RESULT_SCHEMA, AnalysisStore, ScenarioRow
 from app.recovery.greedy import greedy_plan
 from app.recovery.ports import EngineInputError
@@ -70,6 +71,25 @@ class RecoverJob(V2Model):
 
 
 def recover(ctx: JobContext, p: RecoverJob) -> Finalize:
+    """The handler, timed for trace_analysis_recover_seconds (PLT-06)."""
+    started = time.monotonic()
+    try:
+        out = _recover(ctx, p)
+    except Cancelled:
+        WORKER.recover_seconds.observe(time.monotonic() - started, result="cancelled")
+        raise
+    except Exception:
+        WORKER.recover_seconds.observe(time.monotonic() - started, result="error")
+        raise
+    found = out.result["recommended_plan_id"] is not None
+    WORKER.recover_seconds.observe(
+        time.monotonic() - started, result="feasible_found" if found else "no_feasible"
+    )
+    WORKER.engine_evaluations.inc(out.result["search"]["evaluations_used"])
+    return out
+
+
+def _recover(ctx: JobContext, p: RecoverJob) -> Finalize:
     store = AnalysisStore(ctx.engine)
     incident, exists = store.incident_and_request(ctx.tenant_id, p.analysis_id)
     if not exists:

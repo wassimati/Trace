@@ -35,7 +35,10 @@ def get_service(
     services: dict = request.app.state.__dict__.setdefault("trace_services", {})
     key = str(settings.db_path)
     if key not in services:
-        services[key] = TraceService(settings)
+        registry = getattr(request.app.state, "metrics", None)
+        services[key] = TraceService(
+            settings, observe_run=registry.demo_run if registry is not None else None
+        )
     return services[key]
 
 

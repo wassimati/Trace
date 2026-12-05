@@ -25,6 +25,7 @@ State machine (canonical names, app.domain.v2.jobs.JobStatus):
 from __future__ import annotations
 
 import json
+import logging
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -44,13 +45,14 @@ from app.domain.v2.jobs import (
 )
 from app.platform.db import system_tx, tenant_tx
 from app.platform.errors import Conflict, LeaseLost, TraceDomainError
-from app.platform.ids import new_id
+from app.platform.ids import current_correlation_id, new_id
 
 _VIEW_COLUMNS = (
     "id, tenant_id, kind, queue, status, attempt, max_attempts, progress, cancel_requested,"
     " created_at, started_at, finished_at, error_code, error_message, result, last_event_seq"
 )
 MAX_BACKOFF_S = 300.0
+log = logging.getLogger("trace.jobs")
 
 
 class IdempotencyConflict(Conflict):
@@ -79,6 +81,27 @@ class Claim:
 @dataclass(frozen=True)
 class LeaseState:
     cancel_requested: bool
+
+
+@dataclass(frozen=True)
+class QueueRow:
+    queue: str
+    kind: str | None
+    """None when the database only offers per-(queue, status) aggregates."""
+    status: str
+    jobs: int
+    oldest_queued_s: float | None
+    """Age since creation of the oldest queued job (includes retry backoff)."""
+    oldest_ready_s: float | None = None
+    """Age since it became claimable (max(created_at, run_after)) of the oldest claimable job."""
+    expired_leases: int = 0
+    """Running jobs whose lease has expired and that no reaper has recovered yet."""
+
+
+@dataclass(frozen=True)
+class QueueMetrics:
+    detailed: bool
+    rows: list[QueueRow]
 
 
 def _view(row) -> JobView:
@@ -183,6 +206,21 @@ class JobStore:
                 "INSERT INTO job_events (job_id, tenant_id, seq, type) VALUES (:j, :t, 1, 'QUEUED')"
             ),
             {"j": row.id, "t": tenant_id},
+        )
+        # Joins the API request (correlation id) to the worker's job.claimed/job.finished log
+        # lines (job id). No tenant id, payload or idempotency key. Logged inside the
+        # transaction: an enqueue that later rolls back (with its analysis) still logs.
+        log.info(
+            json.dumps(
+                {
+                    "event": "job.enqueued",
+                    "job_id": str(row.id),
+                    "kind": row.kind,
+                    "queue": row.queue,
+                    "correlation_id": current_correlation_id(),
+                },
+                sort_keys=True,
+            )
         )
         return _view(row), True
 
@@ -316,6 +354,60 @@ class JobStore:
         with system_tx(self.engine) as conn:
             rows = conn.execute(text("SELECT * FROM trace_job_stats()")).all()
         return [(r.queue, r.status, r.jobs, r.oldest_queued_s) for r in rows]
+
+    def queue_wait_seconds(self, claim: Claim) -> float | None:
+        """How long the claimed job was claimable before this claim (metrics only):
+        now - max(created_at, run_after), so a retry's backoff does not count as waiting."""
+        with tenant_tx(self.engine, claim.tenant_id) as conn:
+            return conn.execute(
+                text(
+                    "SELECT extract(epoch FROM now() - GREATEST(created_at, run_after))::float8"
+                    " FROM jobs WHERE id = :j"
+                ),
+                {"j": claim.job_id},
+            ).scalar_one_or_none()
+
+    def queue_metrics(self) -> QueueMetrics:
+        """Cross-tenant job aggregates for /metrics, read at scrape time (PLT-06).
+
+        The app role cannot aggregate across tenants (forced RLS), so this goes through
+        SECURITY DEFINER functions that return counts only, never tenant or job ids:
+
+        * `trace_job_metrics()` (proposed migration, see docs/observability/METRICS.md):
+          per (queue, kind, status) counts, oldest claimable age and expired leases;
+        * otherwise `trace_job_stats()` (migration 0002): per (queue, status) counts and
+          the oldest queued age only (`detailed` is False).
+        """
+        with system_tx(self.engine) as conn:
+            detailed = conn.execute(
+                text(
+                    "SELECT CASE WHEN to_regprocedure('trace_job_metrics()') IS NULL THEN false"
+                    " ELSE has_function_privilege(to_regprocedure('trace_job_metrics()'),"
+                    " 'EXECUTE') END"
+                )
+            ).scalar_one()
+            if detailed:
+                rows = conn.execute(text("SELECT * FROM trace_job_metrics()")).all()
+                return QueueMetrics(
+                    True,
+                    [
+                        QueueRow(
+                            r.queue,
+                            r.kind,
+                            r.status,
+                            r.jobs,
+                            r.oldest_queued_s,
+                            r.oldest_ready_s,
+                            r.expired_leases,
+                        )
+                        for r in rows
+                    ],
+                )
+            rows = conn.execute(text("SELECT * FROM trace_job_stats()")).all()
+        return QueueMetrics(
+            False,
+            [QueueRow(r.queue, None, r.status, r.jobs, r.oldest_queued_s) for r in rows],
+        )
 
     def heartbeat(self, claim: Claim, lease_seconds: int = 30) -> LeaseState:
         """Extends the lease (fenced). Raises LeaseLost if another attempt owns the job."""

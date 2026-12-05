@@ -42,6 +42,33 @@ Another organization's job or snapshot is always **404**, never 403. Generate a 
 `idempotency_key` per user intent (for example a UUID when the user clicks "Run"), and reuse
 it when retrying the same request after a network error.
 
+## Everyone: reacting to events (outbox consumers, PLT-04)
+
+State changes write an outbox row in their own transaction (`job.completed`,
+`snapshot.created`, `decision.approved`). The io worker's relay delivers each row **at least
+once** to the consumers registered for its topic, in **no guaranteed order**. To react to one
+(for example a notification on `decision.approved`, TEN-*):
+
+```python
+from app.jobs.outbox import Consumer, ConsumerError, OutboxEvent, register_consumer
+
+def on_decision(conn, event: OutboxEvent) -> None:
+    # runs inside tenant_tx(event.tenant_id), once per event id for this consumer name;
+    # write only through `conn`. For an e-mail/HTTP call, enqueue an io job here
+    # (JobStore.enqueue_in(conn, ..., idempotency_key=f"notify-{event.event_id}")).
+    ...
+
+register_consumer(Consumer("notifications.decision", {"decision.approved"}, on_decision))
+```
+
+Raise `ConsumerError("SOME_CODE")` for a retryable failure, `retryable=False` to send the
+event straight to the dead letter; any other exception counts as `CONSUMER_ERROR` (retried).
+Never put secrets or exception text in codes. Never rename a consumer that has run in
+production (the name is its dedupe key). Add a fixed import of your module to
+`_register_module_consumers()` at the end of `app/jobs/outbox.py` so the io worker loads it
+(that file is Wassim's: say so in your PR). Semantics and operator
+note: [jobs-and-events.md](../architecture/jobs-and-events.md#relay-as-implemented-plt-04).
+
 ## Soultane: writing a job handler (analysis.*, ai.intake)
 
 `analysis.recover` now exists (ENG-05, `backend/app/jobs/analysis_recover.py`, see

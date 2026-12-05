@@ -18,6 +18,17 @@ def make_engine(url: str, *, pool_size: int = 5) -> Engine:
     return create_engine(url, pool_size=pool_size, max_overflow=0, pool_pre_ping=True)
 
 
+def pool_status(engine: Engine) -> dict[str, int]:
+    """Connection counts of the engine's QueuePool (PLT-06 metrics; no query is run)."""
+    pool = engine.pool
+    status: dict[str, int] = {}
+    for state, attr in (("size", "size"), ("checked_out", "checkedout"), ("idle", "checkedin")):
+        fn = getattr(pool, attr, None)
+        if callable(fn):
+            status[state] = int(fn())
+    return status
+
+
 @contextmanager
 def tenant_tx(engine: Engine, tenant_id: UUID) -> Iterator[Connection]:
     with engine.begin() as conn:

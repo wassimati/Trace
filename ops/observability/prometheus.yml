@@ -1,4 +1,16 @@
-# Scrapes a locally running API started with TRACE_METRICS_ENABLED=true (make backend).
+# Prometheus scrape configuration (compose profile "observability"). PLT-06.
+#
+# Every TRACE process exposes its OWN metrics; Prometheus scrapes each one as a target:
+#   trace-api     the API (`make backend`, port 8000) with TRACE_METRICS_ENABLED=true.
+#                 It also reports queue state read from PostgreSQL at scrape time
+#                 (trace_jobs, trace_job_oldest_queued_seconds, ...), valid for all workers.
+#   trace-worker  every worker container of the compose "platform" profile, found by DNS
+#                 (one target per replica, so `--scale worker-cpu=3` is scraped 3 times).
+#                 Workers expose per-process counters on TRACE_WORKER_METRICS_PORT (9101).
+#
+# Authentication: if TRACE_METRICS_TOKEN is set for the API or the workers, add to the job
+#   authorization: {type: Bearer, credentials_file: /etc/prometheus/trace-metrics-token}
+# and mount that file read-only. Never write the token into this file.
 global:
   scrape_interval: 15s
 scrape_configs:
@@ -6,3 +18,20 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets: ["host.docker.internal:8000"]
+
+  - job_name: trace-worker
+    metrics_path: /metrics
+    dns_sd_configs:
+      - names: [worker-cpu]
+        type: A
+        port: 9101
+        refresh_interval: 30s
+      - names: [worker-io]
+        type: A
+        port: 9101
+        refresh_interval: 30s
+    relabel_configs:
+      # queue label from the service name (cpu|io); the instance stays <container ip>:9101
+      - source_labels: [__meta_dns_name]
+        regex: worker-(cpu|io)
+        target_label: worker_queue

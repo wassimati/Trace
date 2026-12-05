@@ -42,6 +42,12 @@ class Settings(BaseSettings):
     """Mount /api/v2 (contract skeleton; every route answers 501 until implemented)."""
     trace_metrics_enabled: bool = False
     """Expose Prometheus metrics at /metrics."""
+    trace_otel_enabled: bool = False
+    """Export OpenTelemetry traces (OTLP/HTTP, standard OTEL_* variables). Needs the optional
+    `otel` dependency group; off by default (app.platform.tracing)."""
+    trace_metrics_token: SecretStr | None = None
+    """If set, /metrics (API and workers) requires `Authorization: Bearer <token>`. Use it
+    whenever the metrics port is reachable from outside a private network. Never logged."""
     trace_single_instance: bool = True
     """One API process owns all demo runs (the Docker image runs one uvicorn worker). On
     startup, runs left unfinished by a previous process are failed. Set False only when several
@@ -73,7 +79,7 @@ class Settings(BaseSettings):
     trace_static_dir: str = ""
     """Built SPA directory served in production. Empty = auto-detect web/dist."""
 
-    @field_validator("trace_database_url", mode="before")
+    @field_validator("trace_database_url", "trace_metrics_token", mode="before")
     @classmethod
     def _empty_url_is_unset(cls, value):
         return None if isinstance(value, str) and not value.strip() else value
