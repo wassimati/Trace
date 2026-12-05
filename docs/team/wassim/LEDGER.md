@@ -15,9 +15,14 @@ Registry: `docs/implementation/tasks.json` (develop shows `todo` for work that i
 | ENG-07 | parked: contract approval + Aya 2 oracle | `feat/v2-wassim-eng07-fx06` @ cac08c4 | #14 | CI green | approvals |
 | PLT-07 | deployed and verified; docs in review | `docs/plt07-public-demo` | #17 | smoke, browser, cold start | review |
 | Cloud plan + DB preflight | in review | `feat/v2-wassim-cloud-infra` | #18 | CI green | review |
-| ENG-04 driver part | in review | `feat/v2-wassim-eng04-driver` @ c17687e | #19 | 305 passed; with Aya 2's branch 338 passed | v2 API wiring, LEG_DELAY, SITE_DISRUPTION |
-| PLT-06 | in progress | `feat/v2-wassim-plt06-observability` | — | — | — |
-| PLT-04 | in progress | `feat/v2-wassim-plt04-outbox-relay` | — | — | — |
+| ENG-04 engine (3 kinds) | in review | `feat/v2-wassim-eng04-driver` @ 135ed03 | #19 | CI green; 314 passed | Soultane review (app/recovery) |
+| ENG-04 v2 wiring | in review | `feat/v2-wassim-eng04-api` @ 833fc6d | #21 | CI green; PG 113 passed | review |
+| PLT-04 | in review | `feat/v2-wassim-plt04-outbox-relay` @ 830165a | #20 | CI green; PG 136 passed (26 relay) | review |
+| PLT-06 | in review (on #20; migration 0006) | `feat/v2-wassim-plt06-observability` | #23 | CI green; PG 143 passed; real compose scrape | Aya 2 review; RES-07 can start |
+| PLT-08 | in review (on #20) | `feat/v2-wassim-plt08-backup` @ 7d6fe6e | #24 | CI green (drill runs in CI); 3 real drills | review |
+| ENG-02 | in review | `feat/v2-wassim-eng02-replay` @ bafff19 | #25 | CI green; PG 117 passed | Soultane: LLM-output recording |
+| Staging image | in review | `feat/v2-wassim-staging-image` | #28 | CI green incl. image job; measured 512 MB / 0.1 CPU | review; not deployed |
 | ENG-03 | in progress | `feat/v2-wassim-eng03-scale` | — | — | — |
-| Staging image (cloud) | in progress | `feat/v2-wassim-staging-image` | — | — | — |
-| ENG-02, PLT-08, PLT-09, INT-01 | not started | — | — | — | see the report |
+| Integration candidate 2 | built and verified locally | `rc/v2-integration-2` @ 6a4983e | — (not a PR) | make check: 401 passed/11 skipped, 265 vitest; PG 164 passed, 0 skipped | GitHub CI |
+| PLT-09 | not started: licences per source need a human decision | — | — | — | — |
+| INT-01 | blocked: TEN-06, AI-10, RES-06 | — | — | — | — |
