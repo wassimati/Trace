@@ -29,6 +29,23 @@ jobs:
       - run: uv run ruff format --check . ../scripts
       - run: uv run pytest
 
+  backend-windows:
+    # Teammates develop on Windows: the backend suite (default dependency set, no PostgreSQL)
+    # must pass there too (tzdata for zoneinfo, POSIX paths in messages).
+    name: Backend on Windows (pytest)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # no floating "v10" tag exists for this action
+        with:
+          version: "0.11.2"
+      - name: Install Python 3.12 and locked dependencies
+        run: uv sync --locked
+      - run: uv run pytest
+
   frontend:
     name: Frontend (eslint + tsc + vitest + build)
     runs-on: ubuntu-latest

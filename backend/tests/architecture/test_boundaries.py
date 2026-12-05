@@ -96,7 +96,7 @@ def violations(package: str, app: Path = APP) -> list[str]:
                 if name == prefix or name.startswith(prefix + "."):
                     if (package, path.name, prefix) in ALLOWED_EXCEPTIONS:
                         continue
-                    bad.append(f"{path.relative_to(app)} imports {name}")
+                    bad.append(f"{path.relative_to(app).as_posix()} imports {name}")  # / on Windows too
     return bad
 
 

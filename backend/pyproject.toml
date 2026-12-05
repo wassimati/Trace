@@ -11,6 +11,9 @@ dependencies = [
     "networkx>=3.7",
     "pydantic>=2",
     "pydantic-settings>=2.16.4",
+    # zoneinfo needs an IANA database: Linux and macOS ship one; Windows does not (snapshot
+    # timezone validation, app/domain/v2/snapshot.py)
+    "tzdata>=2025.2; sys_platform == 'win32'",
     "uvicorn[standard]>=0.55.0",
 ]
 
