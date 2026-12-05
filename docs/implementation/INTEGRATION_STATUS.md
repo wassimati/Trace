@@ -64,7 +64,7 @@ commit 11bde32's test fix (`ENGINE_VERSION` instead of `"1.0.0"` in `test_decisi
 | Orgs, network CRUD, imports, activation API, v2 web client, approval UI (TEN-01, TEN-03…07) | Aya 1 | **Not started**. No v2 code in `web/src` except generated types |
 | Golden re-check (RES-01), real-API e2e in CI (RES-08), vulnerability/robustness (RES-02…05), two-tenant tests (RES-06) | Aya 2 | **Not started** |
 | ENG-07 independent golden case | Aya 2 | Not started (handoff: `docs/team/ENG07_POSITIONING_HANDOFF.md` on #14) |
-| Deployment (PLT-07) | Wassim | **Not deployed.** Needs a host account (§7) |
+| Deployment (PLT-07) | Wassim | **Deployed and verified** (2026-12-05): https://trace-demo-mf8k.onrender.com, Render Free, `main` (§7) |
 
 ## 3. Release candidate verification (`rc/v2-integration`, 11bde32)
 
@@ -120,24 +120,23 @@ deterministic engine; the engine rejects infeasible ones.
 | **ENG-07 finding (new):** a cancelled leg is charged as arriving at the horizon, which is cheaper than arriving after it and makes a missed obligation's cost depend on the horizon length (€1,590 at 1 day, €39,030 at 14 days). No effect on current rankings. Proposal: `positioning_unfulfilled` (default = today's value). `docs/architecture/positioning-cost.md` §9 on #14 | Reviewers decide before #14 merges |
 | Network records cannot carry `positioning_deadline` | Aya 1 (TEN-04), separate change |
 
-## 7. Deployment (PLT-07): not done, needs one human step
+## 7. Deployment (PLT-07): deployed and verified
 
-No hosting account or CLI is available to Claude; nothing was deployed or purchased. The
-stable image is verified locally (§4). Recommended: **Render free web service** (Docker).
+Public demo: **https://trace-demo-mf8k.onrender.com** (Render Free, service `trace-demo`, branch
+`main`, `TRACE_ENV=production`, `TRACE_LLM_ENABLED=false`).
 
-1. render.com → sign in with GitHub → grant access to the private repository `wassimati/Trace`.
-2. New → **Web Service** → repository → branch **`main`** → Runtime **Docker** (uses `Dockerfile`)
-   → Instance type **Free**.
-3. Environment: `TRACE_ENV=production`, `TRACE_LLM_ENABLED=false` (no key needed). Do **not**
-   set `TRACE_FEATURE_API_V2` or `TRACE_DEV_AUTH`. Health check path `/api/health`.
-   Auto-deploy: **off** (deploy only verified commits).
-4. After the first deploy: `python3 scripts/smoke.py https://<service>.onrender.com --spa`, then
-   the browser walkthrough (Load demo incident → Analyse → €65).
-5. Free instances sleep after ~15 min idle (cold start ~1 min). Before judging or recording,
-   open `/api/health` once. Run history is lost on restart (SQLite in the container), which
-   the sandbox accepts.
-6. Rollback: Render → Deploys → redeploy the previous deploy, or redeploy tag `v0.2-stable`'s
-   commit (800cf6a). Never point the public service at `develop` or `rc/v2-integration`.
+- **Smoke test:** `scripts/smoke.py --spa` passes (SMOKE OK).
+- **Browser walkthrough:** €3,300, €1,660 and €65 recommended, all `ENGINE`, equal to the golden file. 0 errors.
+- **Deployed version:** the served frontend is byte-identical to a build of 800cf6a.
+- **Exposure:** no v2 or dev-login routes are reachable.
+- **Latency:** health p50 154 ms; analysis 1.0–1.4 s.
+
+Evidence, cold-start behaviour and the V2 cloud plan are in `docs/infrastructure/` (PR "cloud
+infrastructure"). Remaining human steps:
+
+- turn Render auto-deploy off;
+- confirm the deployed commit in the dashboard;
+- warm the service up before judging.
 
 ## 8. Demo plan for the submission
 
@@ -167,7 +166,7 @@ disclosed.
 
 | Member | Highest-priority next action | Then |
 |---|---|---|
-| **Wassim** | PLT-07: create the Render service (§7) and smoke it | Ask for reviews of #6 → #7 → #8 → #11; keep #14 parked |
+| **Wassim** | Turn Render auto-deploy off; get reviews for #6 → #7 → #8 → #11 | Keep #14 parked; V2 staging only after TEN-02 (docs/infrastructure) |
 | **Soultane** | Review #6, then #7, #8, #11 (named reviewer) | Set AI-06…AI-10 status after review; record the benchmark run used in the video |
 | **Aya 1** | INT-02 demo video + README pitch on the public URL (P0) | PLT-01 sign-off; TEN-02 is too large for this deadline |
 | **Aya 2** | RES-01 golden re-check (P0) and RES-08 real-API e2e; ENG-07 oracle when time allows | PLT-01 sign-off |
@@ -191,7 +190,7 @@ not-started tasks. It cannot land before the deadline; the submission is the sta
 
 | Priority | Task | Status | Depends on |
 |---|---|---|---|
-| P0 | **PLT-07** deploy v0.2-stable | todo | P0-07 (done) |
+| P0 | PLT-07 deploy v0.2-stable | **done** (2026-12-05) | — |
 | P0 | PLT-01 freeze sign-off | in review | all four |
 | P1 | PLT-02, PLT-03 (#7), ENG-01 (#6), ENG-05 (#8), ENG-06 (#11) | in review | reviews |
 | P1 | ENG-04 remaining incident kinds | todo (partial) | ENG-01 |
@@ -199,5 +198,5 @@ not-started tasks. It cannot land before the deadline; the submission is the sta
 | P2 | ENG-07 (#14) | in review, gated | contract approval, oracle |
 | P2 | PLT-04 outbox relay, PLT-06 metrics/traces, PLT-08 backup drill, PLT-09 providers, ENG-02 replay store, ENG-03 scale | todo | — |
 
-**Next highest-value action:** PLT-07. It is P0, it is the only missing submission
-prerequisite owned by Wassim, and INT-02 (video) waits on it.
+**Next highest-value action:** reviews of the stacked PRs (#6, #7, #8, #11). Nothing else of
+Wassim's blocks the submission; INT-02 (video) can start now that the URL exists.
