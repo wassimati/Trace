@@ -45,3 +45,19 @@ on the bounded search).
 |---|---|---|
 | Hand calculation | Aya 2 | 2026-12-05 |
 | Independent re-check (FEATURE_SPECS §1.1 asks for 3 rows by a non-implementer) | *open* | |
+
+# Robust grid oracle (RES-04)
+
+Demo incident (T-07 at 500, decision 500) with repair r ∈ {30, 60, 90, 120, 180}.
+
+- **No action**: L-12 loads at 500 + r, unloads at 650 + r. SH-21 is ready at 670 + r, against
+  L-30's loading start of 680, so the connection is made only if r ≤ 10. For every grid value it
+  is missed (€3,000). SH-22/23 (deadline 690) are each late by r − 40 when r > 40, costing
+  50 + 2(r − 40) each:
+  r = 30: 3,000 · r = 60: 3,000 + 2 × 90 = **3,180** · r = 90: 3,000 + 2 × 150 = **3,300** ·
+  r = 120: 3,000 + 2 × 210 = **3,420** · r = 180: 3,000 + 2 × 330 = **3,660**.
+- **Greedy** (T-02 runs L-12) **€1,660** and **compound** (transfer SH-21 to L-14, hold L-30 15,
+  T-05 runs L-12) **€65**: neither uses T-07 again, so the repair time changes nothing (v1
+  oracle values).
+- Best per grid value = 65, so the maximum regrets are: no action 3,660 − 65 = **3,595**,
+  greedy 1,660 − 65 = **1,595**, compound **0**. The minimax-regret plan is the compound plan.

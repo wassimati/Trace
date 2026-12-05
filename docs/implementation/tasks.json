@@ -932,7 +932,7 @@
     "grid values and regret reproducible"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "RES-05",

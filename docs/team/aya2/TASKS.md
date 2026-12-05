@@ -39,7 +39,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## RES-04 — Robust grid over uncertain repair durations (minimax regret)
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Soultane
 - Depends on: ENG-05 (Wassim, todo)
 - Paths: backend/app/resilience/ (new)
@@ -71,7 +71,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Wassim
-- Depends on: RES-02 (Aya 2, in_progress), RES-04 (Aya 2, todo)
+- Depends on: RES-02 (Aya 2, in_progress), RES-04 (Aya 2, in_review)
 - Paths: web/src/features/graph/, web/src/features/evidence/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
