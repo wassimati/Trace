@@ -105,53 +105,188 @@ and either the target or the design is revised by team decision.
 ## 3. PostgreSQL backup and restore (platform profile)
 
 Applies once PostgreSQL is the system of record (Phase 2 onward). The demo profile keeps
-SQLite/in-memory state and needs no backup.
+SQLite/in-memory state and needs no backup. Drill tooling: `scripts/backup_restore_drill.py`
+(`make backup-drill`), reduced drill in CI: `backend/tests/platform/test_backup_restore.py`
+(PLT-08).
+
+**Roles.** Every command below runs as the **migration role** (`trace_migrator` locally and in
+compose; on Neon the console owner role, see §4.4), never as the cluster admin and never as
+`trace_app`. The migration role owns the schema and has BYPASSRLS, so it sees every tenant's
+rows. (pg_dump's documented default is `row_security = off`, which makes it stop with an error
+rather than dump a table that RLS would filter; not exercised by the drill.)
+
+**Client version.** pg_dump and pg_restore must have the **same major version as the server**
+(16). A newer client is not enough: measured on 2026-12-05, pg_restore 18.3 restoring into
+PostgreSQL 16 stops at `SET transaction_timeout = 0` (unrecognized parameter), and pg_restore 16
+refuses an archive written by pg_dump 18 (`unsupported version (1.16) in file header`). When the host has no matching client, run the tools
+inside a `postgres:16` container (the drill does this with `docker exec`; CI uses the service
+container).
 
 **Backup.**
 ```bash
-pg_dump --format=custom --no-owner --file=trace_$(date -u +%Y%m%dT%H%M%SZ).dump "$DATABASE_URL"
+# connection settings from the environment (PGHOST, PGPORT, PGUSER=<migration role>,
+# PGPASSWORD, PGDATABASE), never from the repository or a command line
+pg_dump --format=custom --no-owner --file=trace_$(date -u +%Y%m%dT%H%M%SZ).dump
+psql -Atc 'SELECT version_num FROM alembic_version' > trace_<timestamp>.revision
 ```
 - Run on a schedule from a host job, store the dump outside the database host, encrypt at rest,
-  keep a fixed number of daily and weekly copies. Connection strings come from the environment,
-  never from the repository.
-- Record the Alembic revision (`alembic current`) with each dump.
+  keep a fixed number of daily and weekly copies. *(Planned: no schedule exists yet, as no
+  platform deployment exists.)*
+- Record the Alembic revision with each dump (second line above).
 
-**Restore.**
+**Restore.** `--no-owner` makes every restored object belong to **whoever runs pg_restore**.
+Restore as the migration role into a database it owns; the ownership model then comes back
+exactly as the migrations built it:
 ```bash
-createdb trace_restore
-pg_restore --no-owner --dbname=trace_restore --exit-on-error trace_<timestamp>.dump
+# as the cluster admin (or the provider console): an empty database owned by the migration role
+createdb --owner=trace_migrator trace_restore
+# as the migration role (PGUSER=trace_migrator):
+pg_restore --no-owner --single-transaction --exit-on-error --dbname=trace_restore trace_<timestamp>.dump
 ```
-Then: check `alembic current` matches the recorded revision; run the smoke suite and the tenant
-isolation tests against the restored database; confirm row-level security is still forced on
-every tenant table (`FORCE ROW LEVEL SECURITY`).
+Do **not** run pg_restore as the cluster admin (`postgres`). Reproduced by the drill
+(`--restore-as admin`, and `test_restore_as_cluster_admin_loses_ownership`): every table and
+function then belongs to `postgres`, the six SECURITY DEFINER functions (`trace_claim_job`,
+`trace_requeue_expired`, `trace_job_stats`, `trace_claim_outbox`, `trace_prune_outbox`,
+`trace_outbox_stats`) run as a **superuser**, and the migration role can no longer read
+`alembic_version` or run any migration. Data, FORCE RLS, policies and grants to `trace_app` do
+survive in that case; only ownership is wrong. If it happened, drop the scratch database and
+restore again as the migration role (re-owning every object with `ALTER ... OWNER TO` would also
+work in principle but was not exercised). The roles themselves are
+cluster objects and are not in the dump: create them first with `ops/postgres/roles.sql`.
+
+**Checks after a restore** (all automated in the drill):
+
+| Check | How |
+|---|---|
+| Alembic revision equals the recorded one | `alembic_version` |
+| Row counts per table and per tenant equal | `count(*)` as the migration role |
+| Sequences equal | `pg_sequences.last_value` |
+| FORCE ROW LEVEL SECURITY on every tenant table | `pg_class.relforcerowsecurity` for every table with `tenant_id` |
+| Policies equal | `pg_policies` |
+| Grants to `trace_app` / PUBLIC equal | `aclexplode` on tables, sequences, functions, schema |
+| Ownership | every object owned by the migration role; `trace_app` owns nothing; SECURITY DEFINER functions owned by a BYPASSRLS role |
+| Two-tenant negative check as `trace_app` | tenant A's context sees exactly A's rows and none of B's; no context sees nothing; inserting a B row from A's context is refused |
+| Hash chains | `verify_chain` (audit log) and `DecisionStore.verify_chain` for every tenant |
+| Job claim function | a `smoke.echo` job claimed and finished by the real worker as `trace_app` |
+| Outbox claim function | the real relay claims and publishes the pending rows as `trace_app` |
+| Migration role still migrates | `alembic downgrade -1` then `upgrade head` on the scratch database |
+
+After restoring a real database also run the smoke suite against it. By design (not exercised by
+the drill): jobs that were `running` at dump time come back with their old leases and the reaper
+requeues them once the lease expires; outbox rows that were pending at dump time are delivered
+(again, if they had been published after the dump), and consumers skip what `outbox_consumed`
+already records (at-least-once delivery, PLT-04). The drill does exercise delivery of a row that
+was pending at dump time. Anything written after the dump is lost (that is the RPO).
 
 **Restore drill.** Before each release and at least monthly once there is a platform deployment:
 restore the latest dump into a scratch database, run the checks above, record date, dump age,
-duration and result in the release notes.
+duration and result in the release notes. The drill script does all of this on a throwaway
+cluster with synthetic data; for a real dump, run the restore and checks by hand as above (the
+script's populate step is for throwaway clusters only).
 
-**Targets (to be validated by the drill, not yet measured).** RPO ≤ 24 h (daily dump); RTO ≤ 2 h
-for a single-database restore. Tighter RPO needs WAL archiving or point-in-time recovery, which
-is a later decision.
+**Drill record (2026-12-05, throwaway cluster, synthetic data).** `scripts/backup_restore_drill.py
+--docker-container trace-pg-plt08 --incidents 10`, run three times; result **PASS** every time
+(17 of 17 checks).
+
+| | |
+|---|---|
+| Machine | Intel Mac, Core i7-7920HQ (8 threads, 16 GB), Docker Desktop VM (8 CPUs, 7.7 GiB); **shared and heavily loaded**: load average 117 before and 230 after run 3, not measured for run 1 |
+| Server / client | `postgres:16-alpine` (16.16) / pg_dump + pg_restore 16.16 inside the container |
+| Data (each run) | 2 tenants, `demo_mini` network (48 records), 2 snapshots, 20 incidents, 20 recover analyses produced by the real worker (100 scenarios), 1 approved decision, 25 outbox rows (runs 2–3: 20 `job.completed` + 4 `snapshot.created` published by the real relay, 1 `decision.approved` pending), 25 audit entries; 12 tenant tables |
+| Alembic revision | `0005_outbox_relay` |
+
+| Step (wall clock, `time.perf_counter`) | Run 1 22:26 UTC | Run 2 22:33 UTC | Run 3 22:34 UTC |
+|---|---|---|---|
+| Rows in 16 tables (only `job_events` varies: progress events depend on timing) | 416 | 435 | 455 |
+| Dump size (custom format) | 149,406 B | 149,720 B | 150,161 B |
+| pg_dump | 0.44 s | 1.00 s | 0.83 s |
+| Create scratch database | 0.12 s | 0.40 s | 0.43 s |
+| pg_restore | 0.77 s | 3.89 s | 0.88 s |
+| All checks above | 0.76 s | 10.41 s | 1.05 s |
+| **Restore path total** (create + restore + checks) | **1.66 s** | **14.70 s** | **2.36 s** |
+| Whole drill incl. building the source through the API and worker | 25.1 s | 43.7 s | 57.2 s |
+
+The spread (1.7–14.7 s) comes from the shared machine, not from the data, which was the same
+size each time. Same day, the same drill restoring as the cluster admin (`--restore-as admin`, 1 analysis per
+tenant) failed exactly the three ownership checks described above.
+
+**Targets (not yet validated).** RPO ≤ 24 h (daily dump); RTO ≤ 2 h for a single-database
+restore. The drill measured restore time **for this data size only** (a 150 KB dump on a loaded
+laptop, no network between client and server); it says nothing about a production-size database, a
+remote provider or the time to notice the failure, fetch the dump and redeploy. No scheduled
+backup exists yet, so the RPO target is not met by anything today. Tighter RPO needs WAL
+archiving or point-in-time recovery (on Neon: the provider's restore window, §4.4), which is a
+later decision.
 
 ---
 
 ## 4. Rollback
 
-**Application.** Every release is an immutable container image tagged with the git commit and a
-release tag. Rollback = redeploy the previous tag; no rebuild. Feature flags (N-1, robust grid,
-Pareto view, AI strategist) can be switched off without redeploying.
+Order of preference: **redeploy the previous application version** (4.1) → **migration
+downgrade** only when non-destructive or after a fresh backup (4.2) → **restore from a dump**
+as the last resort (4.3).
+
+### 4.1 Application
+
+Every release is an immutable container image tagged with the git commit and a release tag.
+Rollback = redeploy the previous tag; no rebuild. Feature flags (N-1, robust grid, Pareto view,
+AI strategist) can be switched off without redeploying.
 
 **Database: expand/contract migrations.**
 1. *Expand*: add tables/columns (nullable or with defaults); old code keeps working.
 2. Deploy code that writes both and reads the new form.
 3. *Contract*: remove the old form in a later release, after the previous image no longer needs it.
 
-Policy: every migration has a tested `downgrade`; but in production, rollback prefers **redeploying
-the previous image** on the expanded schema (which it tolerates by construction) over running a
-downgrade. Destructive downgrades (dropping data) are never run without a fresh backup and a
-team decision. A failed migration in a release is fixed forward or restored from backup (§3).
+In production, rollback prefers **redeploying the previous image** on the expanded schema (which
+it tolerates by construction) over running a downgrade. A failed migration in a release is fixed
+forward or restored from backup (4.3).
 
----
+### 4.2 Migration downgrade
+
+Every migration 0001–0005 has a `downgrade`. `test_migration_downgrade_and_upgrade_round_trip`
+runs `downgrade base` → `upgrade head` on an empty database in CI, and the drill runs
+`downgrade -1` → `upgrade head` on a populated restored database. **Every one of them destroys
+data**; none is safe to run on production without a fresh dump (§3) and a team decision:
+
+| Revision | Downgrade drops | Data lost |
+|---|---|---|
+| `0005_outbox_relay` | `outbox_consumed`, the relay columns of `outbox` (`event_id`, `attempts`, `next_attempt_at`, lease, `claim_token`, `last_error`, `failed_at`), three relay functions | consumer dedupe records and relay state; **dead-letter rows lose `failed_at` and look pending again** |
+| `0004_decisions` | `decisions` | every decision record and its hash chain (audit and outbox rows about decisions stay, orphaned) |
+| `0003_incidents_analyses` | `incidents`, `analyses`, `analysis_scenarios` | all incidents and analysis results |
+| `0002_jobs_api_network` | `network_records`, `trace_job_stats`, the 4-argument `trace_claim_job` (the 0001 3-argument one is recreated) | all network records |
+| `0001_platform_base` | every table and function | everything |
+
+Procedure if a downgrade is decided: stop the workers and the API (no writes), take a dump and
+record the revision (§3), `alembic downgrade <target>` as the migration role, deploy the image
+matching `<target>`, run the smoke suite.
+
+### 4.3 Restore from a dump (last resort)
+
+1. Stop the API and workers (or scale to zero) so nothing writes to the damaged database.
+2. Restore the chosen dump into a **new** database as the migration role (§3); never restore over
+   the damaged one, keep it until the incident is closed.
+3. Run the checks of §3 on the new database.
+4. Deploy the image whose migrations match the dump's recorded revision.
+5. Point `TRACE_DATABASE_URL` (app role) and the migration URL at the new database, start the
+   API and workers, run the smoke suite.
+6. Record what was lost (writes after the dump) in the incident notes.
+
+### 4.4 Neon (planned managed PostgreSQL, Free plan)
+
+From `docs/infrastructure/` (branch `feat/v2-wassim-cloud-infra`, not yet in this branch): no
+Neon project exists yet; the plan is Neon Free, PostgreSQL 16, the console owner role as the
+migration role (member of `neon_superuser`, BYPASSRLS) and `trace_app` created with SQL.
+
+- **Provider restore window: 6 hours on Free** (Neon's plan page, as cited in
+  `docs/infrastructure/providers.md`; re-check it before relying on it). Within that window
+  the provider can restore the database to an earlier point; it is the only point-in-time
+  recovery available, and only for 6 h. Anything older needs a dump.
+- Dumps: `pg_dump` 16 with the owner role over the **direct** (not pooled) host,
+  `sslmode=require`; restore with the owner role into a database it owns, as in §3, so the
+  objects end up owned by the same role that runs the migrations.
+- Not drilled: the drill above ran only on a local container. The first Neon drill should
+  record dump/restore times over the network and confirm the owner role's BYPASSRLS before it
+  is relied on.
 
 ## 5. Release profiles
 
