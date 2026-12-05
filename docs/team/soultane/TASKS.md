@@ -85,7 +85,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Wassim
-- Depends on: PLT-02 (Wassim, todo)
+- Depends on: PLT-02 (Wassim, in_review)
 - Paths: backend/app/agents/budget.py, backend/migrations/
 - Spec: docs/architecture/jobs-and-events.md
 - Acceptance:
@@ -107,8 +107,8 @@ dependency is `done` or its contract is frozen (PLT-01).
 |---|---|---|---|---|---|---|
 | PLT-07 | Deploy the v0.2-stable demo on an approved free host, warm-up and smoke | Wassim | Soultane | P0 | todo | P0-07 |
 | PLT-01 | Contract freeze sign-off: v2 contracts, endpoint catalog, change process (all four review) | Wassim | Soultane | P0 | in_review | — |
-| PLT-02 | PostgreSQL repositories (network, snapshots) with tenant_tx; snapshot compile job | Wassim | Soultane | P1 | todo | PLT-01 |
-| PLT-03 | Job API: POST/GET/cancel + resumable SSE on JobStore | Wassim | Soultane | P1 | todo | PLT-01 |
+| PLT-02 | PostgreSQL repositories (network, snapshots) with tenant_tx; snapshot compile job | Wassim | Soultane | P1 | in_review | PLT-01 |
+| PLT-03 | Job API: POST/GET/cancel + resumable SSE on JobStore | Wassim | Soultane | P1 | in_review | PLT-01 |
 | PLT-04 | Outbox relay with idempotent consumers | Wassim | Soultane | P2 | todo | PLT-03 |
 | PLT-06 | Metrics coverage + OpenTelemetry traces (optional profile) | Wassim | Soultane | P2 | todo | PLT-03 |
 | PLT-08 | Backup/restore drill and rollback runbook | Wassim | Soultane | P2 | todo | PLT-02 |

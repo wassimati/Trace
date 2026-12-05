@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -53,8 +53,35 @@ class Settings(BaseSettings):
     """Per client address. A global cap of 20x this value also applies."""
     trace_bench_dir: str = "./bench/results"
     """Directory of real benchmark reports written by bench/run.py (newest file is served)."""
+    trace_database_url: SecretStr | None = None
+    """PostgreSQL URL of the non-owner app role (postgresql+psycopg://...). Required by the
+    /api/v2 job, snapshot and network endpoints; without it they answer 503 DISABLED."""
+    trace_dev_auth: bool = False
+    """TEST/DEV ONLY. Accept `trace_session=dev.<user uuid>` cookies as the caller identity.
+    Refused at startup outside development/test. Production identity is OIDC (TEN-02)."""
+    trace_job_max_active_per_tenant: int = Field(default=50, ge=1, le=10_000)
+    """Queued + running jobs one organization may have (429 above)."""
+    trace_sse_poll_s: float = Field(default=0.5, gt=0, le=10)
+    trace_sse_heartbeat_s: float = Field(default=15, gt=0, le=60)
+    trace_sse_max_duration_s: float = Field(default=300, gt=0, le=3600)
+    """A stream closes after this long; the client resumes with Last-Event-ID (re-auth)."""
+    trace_sse_max_streams: int = Field(default=200, ge=1, le=10_000)
+    trace_sse_max_streams_per_tenant: int = Field(default=20, ge=1, le=10_000)
     trace_static_dir: str = ""
     """Built SPA directory served in production. Empty = auto-detect web/dist."""
+
+    @field_validator("trace_database_url", mode="before")
+    @classmethod
+    def _empty_url_is_unset(cls, value):
+        return None if isinstance(value, str) and not value.strip() else value
+
+    @model_validator(mode="after")
+    def _dev_auth_only_outside_production(self) -> Settings:
+        if self.trace_dev_auth and self.trace_env == "production":
+            raise ValueError(
+                "TRACE_DEV_AUTH is a test-only identity and is forbidden in production"
+            )
+        return self
 
     @property
     def llm_enabled(self) -> bool:
