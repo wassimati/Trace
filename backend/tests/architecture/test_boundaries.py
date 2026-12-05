@@ -113,16 +113,26 @@ def test_rules_detect_a_violation(tmp_path):
     assert violations("engine", tmp_path) == ["engine/bad.py imports sqlalchemy"]
 
 
-def test_job_store_uses_tenant_context_except_for_claim_and_recovery():
-    """Repositories are tenant-aware: only the two SECURITY DEFINER calls run without context."""
-    tree = ast.parse((APP / "jobs/store.py").read_text(encoding="utf-8"))
-    without_context = {
+def _system_tx_functions(path: str) -> set[str]:
+    tree = ast.parse((APP / path).read_text(encoding="utf-8"))
+    return {
         fn.name
         for fn in ast.walk(tree)
         if isinstance(fn, ast.FunctionDef)
         and any(isinstance(n, ast.Name) and n.id == "system_tx" for n in ast.walk(fn))
     }
-    assert without_context == {"claim", "requeue_expired"}
+
+
+def test_job_store_uses_tenant_context_except_for_claim_and_recovery():
+    """Repositories are tenant-aware: only the SECURITY DEFINER calls run without context:
+    claim and lease recovery (cross-tenant by design) and stats (aggregate counts per queue
+    and status, no tenant identifiers; for /metrics)."""
+    assert _system_tx_functions("jobs/store.py") == {"claim", "requeue_expired", "stats"}
+
+
+@pytest.mark.parametrize("path", ["platform/network_store.py", "platform/snapshot_store.py"])
+def test_network_and_snapshot_repositories_never_run_without_tenant_context(path):
+    assert _system_tx_functions(path) == set()
 
 
 def test_snapshots_cannot_be_mutated_in_memory():
