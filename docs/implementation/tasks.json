@@ -668,7 +668,7 @@
     "operator plan evaluated by the engine and compared with the recommendation"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "AI-12",
@@ -727,7 +727,7 @@
     "what-ifs are typed and evaluated by the engine, never applied automatically"
    ],
    "spec": "docs/implementation/AI_PLAN.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-01",

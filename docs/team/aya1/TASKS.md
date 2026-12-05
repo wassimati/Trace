@@ -121,4 +121,4 @@ dependency is `done` or its contract is frozen (PLT-01).
 | AI-09 | Pareto set, lexicographic tie-break, SearchCoverage, exhaustive certificate on small worlds | Soultane | Aya 1 | P1 | in_review | PLT-01 |
 | AI-10 | Why-not (ContrastiveExplanation) + ActionAttribution + grounding check | Soultane | Aya 1 | P1 | in_review | AI-09 |
 | AI-12 | Intake v2: IncidentDraft / ClarificationRequest for every kind | Soultane | Aya 1 | P2 | todo | ENG-04 |
-| AI-14 | Operator copilot: questions -> grounded answers or typed what-ifs | Soultane | Aya 1 | P2 | todo | AI-10 |
+| AI-14 | Operator copilot: questions -> grounded answers or typed what-ifs | Soultane | Aya 1 | P2 | in_review | AI-10 |

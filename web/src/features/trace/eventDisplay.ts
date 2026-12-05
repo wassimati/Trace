@@ -101,6 +101,7 @@ export const SOURCE_LABEL: Record<ScenarioSummary['source'], string> = {
   GREEDY: 'Greedy',
   SEARCH: 'Search',
   LLM: 'LLM',
+  OPERATOR: 'My plan',
 }
 
 export function describeTraceError(error: unknown): { title: string; message: string; code?: string } {
