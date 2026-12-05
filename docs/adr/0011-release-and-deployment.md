@@ -39,10 +39,25 @@ processes that ordinary demo development must not require.
 
 ### Observability
 
-7. A Prometheus endpoint `/metrics` is **opt-in** through `TRACE_METRICS_ENABLED`
-   (foundation branch). Off by default; when on, it exposes no tenant data or free text.
-8. **OpenTelemetry tracing is a planned ticket, not implemented.** No document may describe
-   tracing as available until it ships.
+7. A Prometheus endpoint `/metrics` is **opt-in** through `TRACE_METRICS_ENABLED`. Off by
+   default; when on, it exposes no tenant data or free text. PLT-06 (in review) adds:
+   - an optional bearer token, `TRACE_METRICS_TOKEN` (constant-time compare, never logged),
+     required whenever a metrics port is reachable outside a private network;
+   - **one target per process**: each worker process serves its own counters on
+     `TRACE_WORKER_METRICS_PORT` (off when unset); the API's `/metrics` never claims to
+     contain worker counters;
+   - queue state (jobs by queue and status, oldest queued age) read from PostgreSQL at
+     scrape time through a SECURITY DEFINER aggregate, so it is correct for any number of
+     processes and needs no cross-tenant access by the app role.
+   Inventory, targets, PromQL and a real sample: [METRICS.md](../observability/METRICS.md).
+8. **OpenTelemetry tracing is optional and OFF by default** (PLT-06, in review): it needs
+   `TRACE_OTEL_ENABLED=true` *and* the optional `otel` dependency group, which neither the
+   demo image nor the platform image installs by default (`ops/platform.Dockerfile`
+   `--build-arg TRACE_OTEL=true`). Spans: one per API request (route template, method,
+   status) and one per job attempt in a worker (kind, queue, attempt, outcome); attributes
+   are allowlisted, exceptions are recorded by type only, and no tenant id, payload or free
+   text is exported. API and worker spans of the same job are not linked yet (no trace
+   context column on `jobs`); logs correlate them by job id.
 9. Logs are structured; incident free text, tokens and credentials are never logged.
 
 ### Stable demo hosting
@@ -78,4 +93,5 @@ processes that ordinary demo development must not require.
 - The free host changes its terms or becomes unsuitable for the demo.
 - A pilot tenant needs a production environment (then: EU region, managed PostgreSQL with
   point-in-time recovery, secrets store, staging with manual promotion).
-- OpenTelemetry ships; this ADR's observability section is updated.
+- OpenTelemetry spans must be linked from API to worker (needs a trace context stored with
+  the job), or a collector/backend is chosen for a shared environment.

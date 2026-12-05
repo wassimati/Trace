@@ -131,7 +131,7 @@ Rules (checked by `backend/tests/architecture/`, foundation):
 | Identity port | Foundation (in progress) | `backend/app/identity/port.py` |
 | Other `/api/v2` routes answering `501 NOT_IMPLEMENTED` | Foundation (in progress) | `backend/app/api/v2/` |
 | Architecture boundary tests | Foundation (in progress) | `backend/tests/architecture/` |
-| Opt-in `/metrics` (`TRACE_METRICS_ENABLED`) | Foundation (in progress) | see [ADR 0011](../adr/0011-release-and-deployment.md) |
+| Opt-in `/metrics` (`TRACE_METRICS_ENABLED`, optional bearer token), per-worker metrics port, queue gauges from PostgreSQL; optional OpenTelemetry traces (off by default) | Implemented, in review (PLT-06) | [../observability/METRICS.md](../observability/METRICS.md), [ADR 0011](../adr/0011-release-and-deployment.md) |
 | OIDC login, BFF session, memberships, RBAC | Designed, not implemented | [security-tenancy.md](security-tenancy.md) |
 | Row-level security policies and roles | Implemented for platform tables (forced RLS, app/migrator roles, two-tenant tests) | `backend/migrations/`, `backend/tests/platform/` |
 | Network CRUD API (TEN-04), CSV/XLSX import (TEN-05) | Designed, not implemented | [data-model.md](data-model.md), [snapshot-v2.md](snapshot-v2.md) |

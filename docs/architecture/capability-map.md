@@ -25,7 +25,7 @@ not exist yet; its final name is fixed by the ticket that creates it.
 | Decisions (approval, ledger, outcome, audit) | `backend/app/decisions/` *(proposed)* | `web/src/features/decision/` (exists), `web/src/features/approvals/` *(proposed)* | Wassim (PLT-\*) backend; Aya 1 (TEN-\*) approval UI | Designed, not implemented |
 | Notifications and acknowledgement links | `backend/app/notifications/` *(proposed)* | driver acknowledgement page *(proposed)* | INT-\* (shared slice) | Designed, not implemented |
 | Integrations, geo, fuel | `backend/app/integrations/` *(proposed; geo and fuel as sub-packages)* | `web/src/features/settings/` provider status *(proposed)* | INT-\* (shared slice) | Designed, not implemented |
-| Observability | `backend/app/observability/` *(proposed)*; `/metrics` opt-in | Grafana dashboards (Compose `observability` profile) | Wassim (PLT-\*) metrics; Aya 2 (RES-\*) dashboards | `/metrics`: foundation. OpenTelemetry: designed, not implemented (planned ticket) |
+| Observability | `backend/app/platform/{metrics,metrics_server,tracing}.py`, `backend/app/jobs/metrics.py`; `/metrics` opt-in | Grafana dashboards (Compose `observability` profile) | Wassim (PLT-\*) metrics; Aya 2 (RES-\*) dashboards | `/metrics` + per-worker metrics + optional OpenTelemetry traces (off by default): implemented, in review (PLT-06, [METRICS.md](../observability/METRICS.md)). Dashboards: RES-07 |
 
 The anonymous demo shell (`web/src/app/`, `web/src/ui/`, `web/src/api/`,
 `web/src/features/{overview,guided}/`) stays owned by Aya 1 and keeps working throughout.
