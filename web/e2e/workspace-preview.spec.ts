@@ -88,10 +88,11 @@ test.describe('graph workspace preview (fixtures)', () => {
     await page.getByRole('button', { name: /^Compound/ }).click()
     const slider = page.getByRole('slider', { name: 'Simulation time' })
     await slider.focus()
+    // Home = the 5-minute lead-in before the first event (08:20), as in "Play the day".
     await page.keyboard.press('Home')
-    await expect(page.getByTestId('time-cursor')).toHaveText('08:20')
+    await expect(page.getByTestId('time-cursor')).toHaveText('08:15')
     await page.keyboard.press('ArrowRight')
-    await expect(page.getByTestId('time-cursor')).toHaveText('08:25')
+    await expect(page.getByTestId('time-cursor')).toHaveText('08:20')
   })
 })
 
@@ -113,5 +114,27 @@ test.describe('graph canvas theme', () => {
       .first()
       .evaluate((el) => getComputedStyle(el).backgroundColor)
     expect(controlBg).toBe('rgb(254, 254, 254)')
+  })
+})
+
+test.describe('Play the day', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto(PREVIEW)
+  })
+
+  test('plays from before the breakdown, lights up the root cause, and can be paused', async ({ page }) => {
+    await page.getByRole('button', { name: /^Compound/ }).click()
+    const play = page.getByTestId('play-day')
+    await play.click()
+    await expect(page.getByTestId('time-cursor')).toHaveText('08:15')
+    await expect(page.getByTestId('graph-node-T-07')).toHaveAttribute('data-status', 'NORMAL')
+    await expect(page.getByTestId('time-cursor')).toHaveText('08:20', { timeout: 3000 })
+    await expect(page.getByTestId('graph-node-T-07')).toHaveAttribute('data-status', 'ROOT')
+    await play.click()
+    await expect(play).toHaveText('Play the day')
+    const pausedAt = await page.getByTestId('time-cursor').textContent()
+    await page.waitForTimeout(1500)
+    await expect(page.getByTestId('time-cursor')).toHaveText(pausedAt ?? '')
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
   })
 })

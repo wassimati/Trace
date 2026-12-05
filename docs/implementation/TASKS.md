@@ -21,10 +21,10 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | ID | Task | Owner | Reviewer | Priority | Status | Depends on |
 |---|---|---|---|---|---|---|
 | PLT-07 | Deploy the v0.2-stable demo on an approved free host, warm-up and smoke | Wassim | Soultane | P0 | done | P0-07 |
-| RES-08 | Real-API end-to-end test (Playwright against the built image) in CI | Aya 2 | Wassim | P0 | todo | P0-07 |
+| RES-08 | Real-API end-to-end test (Playwright against the built image) in CI | Aya 2 | Wassim | P0 | in_review | P0-07 |
 | AI-06 | Benchmark forensics: store proposed plans and prompts; explain the EUR 3,075 plateau | Soultane | Aya 1 | P0 | in_review | — |
 | TEN-09 | Honest AI page: benchmark results from /api/benchmarks/latest and what AI did in this run | Aya 1 | Aya 2 | P1 | todo | P0-06 |
-| RES-02 | N-1 vulnerability scan on the demo world (engine v1 via adapter) -> VulnerabilityReport | Aya 2 | Wassim | P1 | todo | PLT-01 |
+| RES-02 | N-1 vulnerability scan on the demo world (engine v1 via adapter) -> VulnerabilityReport | Aya 2 | Wassim | P1 | in_progress | PLT-01 |
 | INT-02 | Demo video, README pitch and judging walkthrough (all four contribute) | Aya 1 | Aya 2 | P0 | todo | PLT-07 |
 
 ## foundation
@@ -32,7 +32,7 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | ID | Task | Owner | Reviewer | Priority | Status | Depends on |
 |---|---|---|---|---|---|---|
 | PLT-01 | Contract freeze sign-off: v2 contracts, endpoint catalog, change process (all four review) | Wassim | Soultane | P0 | in_review | — |
-| RES-01 | Independent re-check of golden v2 (transfer/hold) and sign-off of the v1 oracle | Aya 2 | Wassim | P0 | todo | — |
+| RES-01 | Independent re-check of golden v2 (transfer/hold) and sign-off of the v1 oracle | Aya 2 | Wassim | P0 | in_review | — |
 
 ## v2
 
@@ -67,8 +67,8 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | TEN-06 | Snapshot activation API + UI | Aya 1 | Aya 2 | P1 | todo | TEN-05, PLT-02 |
 | TEN-07 | Approval UI with stale-snapshot (409) handling | Aya 1 | Aya 2 | P1 | todo | ENG-06 |
 | TEN-08 | Driver acknowledgement links and notification records | Aya 1 | Aya 2 | P2 | todo | ENG-06 |
-| RES-03 | Safety envelope (absorbable delay per connection) | Aya 2 | Wassim | P2 | todo | ENG-01 |
-| RES-04 | Robust grid over uncertain repair durations (minimax regret) | Aya 2 | Soultane | P1 | todo | ENG-05 |
+| RES-03 | Safety envelope (absorbable delay per connection) | Aya 2 | Wassim | P2 | in_review | ENG-01 |
+| RES-04 | Robust grid over uncertain repair durations (minimax regret) | Aya 2 | Soultane | P1 | in_review | ENG-05 |
 | RES-05 | Vulnerability and robustness views on the graph | Aya 2 | Wassim | P2 | todo | RES-02, RES-04 |
 | RES-06 | Two-tenant negative tests (API + UI): IDOR, SSE, imports, jobs | Aya 2 | Wassim | P1 | todo | TEN-03, PLT-03 |
 | RES-07 | Grafana dashboards and alerts on TRACE metrics | Aya 2 | Wassim | P2 | todo | PLT-06 |

@@ -189,6 +189,15 @@ describe('NodeCardBody', () => {
     expect(card.querySelector('svg')).not.toBeNull()
   })
 
+  it('does not show a delay before it happens (replay: still NORMAL)', () => {
+    const before = new Map([['L-30', 'NORMAL' as const]])
+    const v = applyScenario(fixtureGraph, fixtureCompound, before)
+    render(<NodeCardBody node={v.nodes.find((n) => n.id === 'L-30')!} selected={false} />)
+    const card = screen.getByTestId('graph-node-L-30')
+    expect(card).toHaveTextContent('Normal')
+    expect(card).not.toHaveTextContent('+15m')
+  })
+
   it('delayed leg shows actual times as primary and planned as secondary', () => {
     const v = applyScenario(fixtureGraph, fixtureCompound)
     render(<NodeCardBody node={v.nodes.find((n) => n.id === 'L-30')!} selected={false} />)

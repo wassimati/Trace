@@ -177,7 +177,7 @@
     "fails if any request falls back to fixtures"
    ],
    "spec": "docs/implementation/GATES.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "AI-06",
@@ -239,7 +239,7 @@
     "hand-checked for 2 failures"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_progress"
   },
   {
    "id": "INT-02",
@@ -299,7 +299,7 @@
     "sign-off recorded"
    ],
    "spec": "backend/tests/contracts/golden_v2/README.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "PLT-02",
@@ -917,7 +917,7 @@
     "hand-checked on the demo world"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "RES-04",
@@ -936,7 +936,7 @@
     "grid values and regret reproducible"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "RES-05",
