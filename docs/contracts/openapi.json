@@ -8772,9 +8772,17 @@
     },
     "/api/v2/orgs/{org_id}/network/{entity}": {
       "get": {
-        "description": "Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.",
-        "operationId": "get__orgs__org_id__network__entity__api_v2_orgs__org_id__network__entity__get",
+        "description": "Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-04. Ordered by id; `cursor` is the last id.",
+        "operationId": "list_records_api_v2_orgs__org_id__network__entity__get",
         "parameters": [
+          {
+            "in": "path",
+            "name": "entity",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/NetworkEntity"
+            }
+          },
           {
             "in": "path",
             "name": "org_id",
@@ -8785,12 +8793,32 @@
             }
           },
           {
-            "in": "path",
-            "name": "entity",
-            "required": true,
+            "in": "query",
+            "name": "cursor",
+            "required": false,
             "schema": {
-              "title": "Entity",
-              "type": "string"
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           }
         ],
@@ -8845,16 +8873,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8866,30 +8884,29 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-04, Aya 1] List network records of one kind",
+        "summary": "List network records of one kind",
         "tags": [
           "v2:network"
         ]
       },
       "post": {
-        "description": "Permission: `network:write`. Idempotency: n/a. Pagination: none. Preconditions: site scope covers the record's site. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.",
-        "operationId": "post__orgs__org_id__network__entity__api_v2_orgs__org_id__network__entity__post",
+        "description": "Permission: `network:write`. Idempotency: n/a. Pagination: none. Ticket: TEN-04. `id` is the record id; `version` is ignored (starts at 1).",
+        "operationId": "create_record_api_v2_orgs__org_id__network__entity__post",
         "parameters": [
+          {
+            "in": "path",
+            "name": "entity",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/NetworkEntity"
+            }
+          },
           {
             "in": "path",
             "name": "org_id",
             "required": true,
             "schema": {
               "title": "Org Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "entity",
-            "required": true,
-            "schema": {
-              "title": "Entity",
               "type": "string"
             }
           }
@@ -8955,16 +8972,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8976,7 +8983,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-04, Aya 1] Create a network record",
+        "summary": "Create a network record",
         "tags": [
           "v2:network"
         ]
@@ -8984,9 +8991,29 @@
     },
     "/api/v2/orgs/{org_id}/network/{entity}/{record_id}": {
       "delete": {
-        "description": "Permission: `network:write`. Idempotency: DELETE. Pagination: none. Preconditions: not referenced by other records. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.",
-        "operationId": "delete__orgs__org_id__network__entity___record_id__api_v2_orgs__org_id__network__entity___record_id__delete",
+        "description": "Permission: `network:write`. Idempotency: DELETE. Pagination: none. Ticket: TEN-04. `If-Match` with the version you read; 409 if it changed.",
+        "operationId": "delete_record_api_v2_orgs__org_id__network__entity___record_id__delete",
         "parameters": [
+          {
+            "in": "path",
+            "name": "entity",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/NetworkEntity"
+            }
+          },
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "title": "Record Id",
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "org_id",
@@ -8997,20 +9024,13 @@
             }
           },
           {
-            "in": "path",
-            "name": "entity",
+            "in": "header",
+            "name": "If-Match",
             "required": true,
             "schema": {
-              "title": "Entity",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "record_id",
-            "required": true,
-            "schema": {
-              "title": "Record Id",
+              "maxLength": 20,
+              "minLength": 1,
+              "title": "If-Match",
               "type": "string"
             }
           }
@@ -9069,16 +9089,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9090,15 +9100,35 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-04, Aya 1] Delete a network record",
+        "summary": "Delete a network record",
         "tags": [
           "v2:network"
         ]
       },
       "put": {
-        "description": "Permission: `network:write`. Idempotency: PUT + If-Match version. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.",
-        "operationId": "put__orgs__org_id__network__entity___record_id__api_v2_orgs__org_id__network__entity___record_id__put",
+        "description": "Permission: `network:write`. Idempotency: PUT + If-Match version. Pagination: none. Ticket: TEN-04. Send the version you read in `If-Match`; 412 if it changed.",
+        "operationId": "replace_record_api_v2_orgs__org_id__network__entity___record_id__put",
         "parameters": [
+          {
+            "in": "path",
+            "name": "entity",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/NetworkEntity"
+            }
+          },
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "title": "Record Id",
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "org_id",
@@ -9109,20 +9139,13 @@
             }
           },
           {
-            "in": "path",
-            "name": "entity",
+            "in": "header",
+            "name": "If-Match",
             "required": true,
             "schema": {
-              "title": "Entity",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "record_id",
-            "required": true,
-            "schema": {
-              "title": "Record Id",
+              "maxLength": 20,
+              "minLength": 1,
+              "title": "If-Match",
               "type": "string"
             }
           }
@@ -9208,16 +9231,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9229,7 +9242,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-04, Aya 1] Replace a network record (If-Match)",
+        "summary": "Replace a network record (If-Match)",
         "tags": [
           "v2:network"
         ]

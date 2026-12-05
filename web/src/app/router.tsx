@@ -4,6 +4,7 @@ import { IncidentIntake } from '@/features/incident/IncidentIntake'
 import { AiPage } from '@/features/ai/AiPage'
 import { AccountPage } from '@/features/account/AccountPage'
 import { MembersPage } from '@/features/account/MembersPage'
+import { NetworkPage } from '@/features/account/NetworkPage'
 import { PracticeSignIn } from '@/features/account/PracticeSignIn'
 import { DemoTour } from '@/features/overview/DemoTour'
 import { OverviewPage } from '@/features/overview/OverviewPage'
@@ -29,6 +30,7 @@ export const routes: RouteObject[] = [
       { path: 'account', element: <AccountPage /> },
       { path: 'account/try', element: <PracticeSignIn /> },
       { path: 'account/orgs/:orgId', element: <MembersPage /> },
+      { path: 'account/orgs/:orgId/network', element: <NetworkPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

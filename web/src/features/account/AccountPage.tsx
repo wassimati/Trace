@@ -165,16 +165,20 @@ function OrgRow({ org, permissions }: { org: Organization; permissions: string[]
         <span className="font-medium">{org.name}</span>
         <span className="rounded bg-muted px-2 py-0.5 text-xs">Your role: {roleName(permissions)}</span>
       </span>
-      {admin ? (
-        <Link
-          to={`/account/orgs/${encodeURIComponent(org.org_id)}`}
-          className="text-sm font-medium text-primary hover:underline"
-        >
-          Manage members
-        </Link>
-      ) : (
-        <span className="text-sm text-muted-foreground">Only admins manage members</span>
-      )}
+      <span className="flex flex-wrap gap-4 text-sm">
+        {permissions.includes('network:read') && (
+          <Link to={`/account/orgs/${encodeURIComponent(org.org_id)}/network`} className="font-medium text-primary hover:underline">
+            Network
+          </Link>
+        )}
+        {admin ? (
+          <Link to={`/account/orgs/${encodeURIComponent(org.org_id)}`} className="font-medium text-primary hover:underline">
+            Manage members
+          </Link>
+        ) : (
+          <span className="text-muted-foreground">Only admins manage members</span>
+        )}
+      </span>
     </li>
   )
 }

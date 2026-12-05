@@ -151,6 +151,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 1",
         s.Page[s.NetworkRecord],
         paginated=True,
+        status=IMPLEMENTED,
         tags=("network",),
     ),
     E(
@@ -165,6 +166,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         201,
         (*AUTH, 409, 422),
         preconditions="site scope covers the record's site",
+        status=IMPLEMENTED,
         tags=("network",),
     ),
     E(
@@ -179,6 +181,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         200,
         (*AUTH, 404, 409, 412, 422),
         idempotent="PUT + If-Match version",
+        status=IMPLEMENTED,
         tags=("network",),
     ),
     E(
@@ -194,6 +197,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 404, 409),
         idempotent="DELETE",
         preconditions="not referenced by other records",
+        status=IMPLEMENTED,
         tags=("network",),
     ),
     # -------------------------------------------------------------- imports + snapshots

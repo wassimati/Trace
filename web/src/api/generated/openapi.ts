@@ -657,16 +657,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED TEN-04, Aya 1] List network records of one kind
-         * @description Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.
+         * List network records of one kind
+         * @description Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-04. Ordered by id; `cursor` is the last id.
          */
-        get: operations["get__orgs__org_id__network__entity__api_v2_orgs__org_id__network__entity__get"];
+        get: operations["list_records_api_v2_orgs__org_id__network__entity__get"];
         put?: never;
         /**
-         * [PLANNED TEN-04, Aya 1] Create a network record
-         * @description Permission: `network:write`. Idempotency: n/a. Pagination: none. Preconditions: site scope covers the record's site. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.
+         * Create a network record
+         * @description Permission: `network:write`. Idempotency: n/a. Pagination: none. Ticket: TEN-04. `id` is the record id; `version` is ignored (starts at 1).
          */
-        post: operations["post__orgs__org_id__network__entity__api_v2_orgs__org_id__network__entity__post"];
+        post: operations["create_record_api_v2_orgs__org_id__network__entity__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -682,16 +682,16 @@ export interface paths {
         };
         get?: never;
         /**
-         * [PLANNED TEN-04, Aya 1] Replace a network record (If-Match)
-         * @description Permission: `network:write`. Idempotency: PUT + If-Match version. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.
+         * Replace a network record (If-Match)
+         * @description Permission: `network:write`. Idempotency: PUT + If-Match version. Pagination: none. Ticket: TEN-04. Send the version you read in `If-Match`; 412 if it changed.
          */
-        put: operations["put__orgs__org_id__network__entity___record_id__api_v2_orgs__org_id__network__entity___record_id__put"];
+        put: operations["replace_record_api_v2_orgs__org_id__network__entity___record_id__put"];
         post?: never;
         /**
-         * [PLANNED TEN-04, Aya 1] Delete a network record
-         * @description Permission: `network:write`. Idempotency: DELETE. Pagination: none. Preconditions: not referenced by other records. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.
+         * Delete a network record
+         * @description Permission: `network:write`. Idempotency: DELETE. Pagination: none. Ticket: TEN-04. `If-Match` with the version you read; 409 if it changed.
          */
-        delete: operations["delete__orgs__org_id__network__entity___record_id__api_v2_orgs__org_id__network__entity___record_id__delete"];
+        delete: operations["delete_record_api_v2_orgs__org_id__network__entity___record_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5651,13 +5651,16 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__network__entity__api_v2_orgs__org_id__network__entity__get: {
+    list_records_api_v2_orgs__org_id__network__entity__get: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path: {
+                entity: components["schemas"]["NetworkEntity"];
                 org_id: string;
-                entity: string;
             };
             cookie?: never;
         };
@@ -5708,15 +5711,6 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -5728,13 +5722,13 @@ export interface operations {
             };
         };
     };
-    post__orgs__org_id__network__entity__api_v2_orgs__org_id__network__entity__post: {
+    create_record_api_v2_orgs__org_id__network__entity__post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
+                entity: components["schemas"]["NetworkEntity"];
                 org_id: string;
-                entity: string;
             };
             cookie?: never;
         };
@@ -5789,15 +5783,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -5809,14 +5794,16 @@ export interface operations {
             };
         };
     };
-    put__orgs__org_id__network__entity___record_id__api_v2_orgs__org_id__network__entity___record_id__put: {
+    replace_record_api_v2_orgs__org_id__network__entity___record_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "If-Match": string;
+            };
             path: {
-                org_id: string;
-                entity: string;
+                entity: components["schemas"]["NetworkEntity"];
                 record_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -5889,15 +5876,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -5909,14 +5887,16 @@ export interface operations {
             };
         };
     };
-    delete__orgs__org_id__network__entity___record_id__api_v2_orgs__org_id__network__entity___record_id__delete: {
+    delete_record_api_v2_orgs__org_id__network__entity___record_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "If-Match": string;
+            };
             path: {
-                org_id: string;
-                entity: string;
+                entity: components["schemas"]["NetworkEntity"];
                 record_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -5972,15 +5952,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */

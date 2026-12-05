@@ -11,7 +11,15 @@
 import { ApiRequestError } from './client'
 import { getDataMode } from './mode'
 import { isPractice, practiceApi } from './practice'
-import type { ApiError, Me, MembershipUpsert, MembershipView, Organization } from './types'
+import type {
+  ApiError,
+  Me,
+  MembershipUpsert,
+  MembershipView,
+  NetworkEntity,
+  NetworkRecord,
+  Organization,
+} from './types'
 
 /** Full-page navigation target: the backend redirects to the login provider. */
 export const LOGIN_URL = '/api/v2/auth/login'
@@ -88,4 +96,60 @@ export async function putMember(orgId: string, body: MembershipUpsert): Promise<
 export async function logout(): Promise<void> {
   if (isPractice()) return practiceApi.logout()
   return v2<void>('/auth/logout', { method: 'POST' })
+}
+
+// ---- Network records (TEN-04) ----------------------------------------------------------
+
+const net = (orgId: string, entity: NetworkEntity, id?: string) =>
+  `/orgs/${encodeURIComponent(orgId)}/network/${entity}${id ? `/${encodeURIComponent(id)}` : ''}`
+
+export async function listNetwork(
+  orgId: string,
+  entity: NetworkEntity,
+  opts: { signal?: AbortSignal } = {},
+): Promise<NetworkRecord[]> {
+  if (isPractice()) return practiceApi.listNetwork(orgId, entity)
+  const out: NetworkRecord[] = []
+  let cursor: string | null | undefined
+  do {
+    const q = `?limit=500${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
+    const page = await v2<Page<NetworkRecord>>(net(orgId, entity) + q, { signal: opts.signal })
+    out.push(...page.items)
+    cursor = page.next_cursor
+  } while (cursor)
+  return out
+}
+
+export async function createNetwork(
+  orgId: string,
+  entity: NetworkEntity,
+  id: string,
+  data: Record<string, unknown>,
+): Promise<NetworkRecord> {
+  if (isPractice()) return practiceApi.createNetwork(orgId, entity, id, data)
+  return v2<NetworkRecord>(net(orgId, entity), {
+    method: 'POST',
+    body: JSON.stringify({ id, entity, data, version: 1 }),
+  })
+}
+
+/** Replace with the version you read; a changed record fails with 412. */
+export async function replaceNetwork(
+  orgId: string,
+  entity: NetworkEntity,
+  id: string,
+  data: Record<string, unknown>,
+  version: number,
+): Promise<NetworkRecord> {
+  if (isPractice()) return practiceApi.replaceNetwork(orgId, entity, id, data, version)
+  return v2<NetworkRecord>(net(orgId, entity, id), {
+    method: 'PUT',
+    body: JSON.stringify({ id, entity, data, version }),
+    headers: { 'If-Match': String(version) },
+  })
+}
+
+export async function deleteNetwork(orgId: string, entity: NetworkEntity, id: string, version: number): Promise<void> {
+  if (isPractice()) return practiceApi.deleteNetwork(orgId, entity, id, version)
+  return v2<void>(net(orgId, entity, id), { method: 'DELETE', headers: { 'If-Match': String(version) } })
 }

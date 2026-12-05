@@ -7,7 +7,8 @@
  * the server. Outside practice mode the v2 client talks to the real API only.
  */
 import { ApiRequestError } from './client'
-import type { Me, MembershipUpsert, MembershipView, Organization } from './types'
+import sampleNetwork from '@/features/account/sampleNetwork.json'
+import type { Me, MembershipUpsert, MembershipView, NetworkEntity, NetworkRecord, Organization } from './types'
 
 const KEY = 'trace.practice'
 
@@ -28,6 +29,28 @@ interface State {
   name: string
   orgs: Organization[]
   members: MembershipView[]
+  /** org id -> its network records (a new practice team starts with the demo network) */
+  network?: Record<string, NetworkRecord[]>
+}
+
+const ENTITIES: NetworkEntity[] = ['sites', 'lanes', 'vehicles', 'drivers', 'legs', 'shipments']
+
+/** Lanes have no id of their own: their record id is origin-destination. */
+export function recordId(entity: NetworkEntity, data: Record<string, unknown>): string {
+  return entity === 'lanes' ? `${String(data.origin)}-${String(data.destination)}` : String(data.id)
+}
+
+function demoNetwork(): NetworkRecord[] {
+  const net = sampleNetwork as unknown as Record<NetworkEntity, Record<string, unknown>[]>
+  return ENTITIES.flatMap((entity) =>
+    net[entity].map((data) => ({ id: recordId(entity, data), entity, data, version: 1 })),
+  )
+}
+
+function records(s: State, orgId: string): NetworkRecord[] {
+  if (!s.orgs.some((o) => o.org_id === orgId)) throw new ApiRequestError(404, 'NOT_FOUND', 'organization not found')
+  s.network ??= {}
+  return (s.network[orgId] ??= demoNetwork())
 }
 
 function read(): State | null {
@@ -141,5 +164,47 @@ export const practiceApi = {
   },
   logout(): void {
     stopPractice()
+  },
+  listNetwork(orgId: string, entity: NetworkEntity): NetworkRecord[] {
+    const s = state()
+    const out = records(s, orgId).filter((r) => r.entity === entity)
+    write(s)
+    return out.sort((a, b) => a.id.localeCompare(b.id))
+  },
+  createNetwork(orgId: string, entity: NetworkEntity, id: string, data: Record<string, unknown>): NetworkRecord {
+    const s = state()
+    const list = records(s, orgId)
+    if (list.some((r) => r.entity === entity && r.id === id)) {
+      throw new ApiRequestError(409, 'CONFLICT', `${entity} record ${id} already exists`)
+    }
+    const record: NetworkRecord = { id, entity, data, version: 1 }
+    list.push(record)
+    write(s)
+    return record
+  },
+  replaceNetwork(orgId: string, entity: NetworkEntity, id: string, data: Record<string, unknown>, version: number): NetworkRecord {
+    const s = state()
+    const list = records(s, orgId)
+    const i = list.findIndex((r) => r.entity === entity && r.id === id)
+    const current = list[i]
+    if (!current) throw new ApiRequestError(404, 'NOT_FOUND', `${entity} record ${id} not found`)
+    if (current.version !== version) {
+      throw new ApiRequestError(412, 'PRECONDITION_FAILED', 'This record changed since you opened it: reload and retry', {
+        current_version: current.version,
+      })
+    }
+    const record: NetworkRecord = { id, entity, data, version: version + 1 }
+    list[i] = record
+    write(s)
+    return record
+  },
+  deleteNetwork(orgId: string, entity: NetworkEntity, id: string, version: number): void {
+    const s = state()
+    const list = records(s, orgId)
+    const current = list.find((r) => r.entity === entity && r.id === id)
+    if (!current) throw new ApiRequestError(404, 'NOT_FOUND', `${entity} record ${id} not found`)
+    if (current.version !== version) throw new ApiRequestError(409, 'VERSION_MISMATCH', 'This record changed: reload and retry')
+    s.network![orgId] = list.filter((r) => r !== current)
+    write(s)
   },
 }
