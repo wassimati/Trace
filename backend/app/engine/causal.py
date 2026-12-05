@@ -121,10 +121,15 @@ def chain(events: tuple[SimulationEvent, ...], last_id: str) -> list[SimulationE
     return list(reversed(out))
 
 
+_INCIDENT_WORDS = {
+    "DRIVER_UNAVAILABLE": "unavailable",
+    "LEG_DELAY": "delayed",
+    "SITE_DISRUPTION": "closed",
+}
+
+
 def _incident_word(root: SimulationEvent) -> str:
-    return (
-        "unavailable" if root.detail.get("incident_type") == "DRIVER_UNAVAILABLE" else "breakdown"
-    )
+    return _INCIDENT_WORDS.get(str(root.detail.get("incident_type")), "breakdown")
 
 
 def causal_paths(

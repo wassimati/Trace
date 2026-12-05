@@ -29,6 +29,8 @@ def candidate_actions(engine: EnginePort, world: World, incident: Incident) -> l
         if absent is not None and lg.driver_id == absent:
             actions += _driver_swaps(world, incident, lg)
             continue
+        if lg.planned_dep <= incident.decision_time:
+            continue  # under way (a delayed leg): only transfers and holds downstream can help
         # ineligible options are kept: a transfer may remove the reason; evaluate() decides
         for option in engine.options_for_leg(world, lg.id):
             if option.vehicle_id not in (lg.vehicle_id, broken_vehicle_id(incident)):

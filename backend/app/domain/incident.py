@@ -2,7 +2,7 @@
 
 Status: INITIAL CONTRACT (SYS-01) — ready for team review.
 The v1 run API accepts one incident type, a pre-departure VEHICLE_BREAKDOWN. The engine also
-evaluates DRIVER_UNAVAILABLE (ENG-04); further kinds are added as members of `Incident`.
+evaluates DRIVER_UNAVAILABLE, LEG_DELAY and SITE_DISRUPTION (ENG-04), members of `Incident`.
 """
 
 from __future__ import annotations
@@ -72,13 +72,71 @@ class DriverUnavailableIncident(Frozen):
         return None if self.unavailable_min is None else self.at + self.unavailable_min
 
 
-Incident = VehicleBreakdownIncident | DriverUnavailableIncident
+class _TimedIncident(Frozen):
+    id: EntityId = "INC-1"
+    at: Minute
+    decision_time: Minute
+    source_text: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def _times(self) -> Self:
+        if self.decision_time < self.at:
+            raise ValueError("decision_time cannot be before the incident time")
+        return self
+
+
+class LegDelayIncident(_TimedIncident):
+    """Leg `target_leg_id` arrives `delay_min` later than it otherwise would (ENG-04): an
+    en-route delay such as traffic or a border wait. Its departure is unchanged; everything
+    downstream (unloading, transfers, the vehicle's and driver's next legs) follows. The leg
+    must not have arrived as planned by `at`. The duration is required: an unknown delay is
+    analysed with a grid of durations, not guessed."""
+
+    type: Literal["LEG_DELAY"] = "LEG_DELAY"
+    target_leg_id: EntityId
+    delay_min: PositiveDurationMin
+
+    @property
+    def available_again_at(self) -> int | None:
+        return None
+
+
+class SiteDisruptionIncident(_TimedIncident):
+    """Site `target_site_id` cannot start loading or unloading from `at` for `closed_min`
+    minutes (ENG-04). Activities already started continue; legs that would start loading
+    there, or arrive and start unloading there, during the closure wait for the reopening.
+    Empty repositioning (deadhead) moves are not handling and are not affected. The duration
+    is required (see LegDelayIncident)."""
+
+    type: Literal["SITE_DISRUPTION"] = "SITE_DISRUPTION"
+    target_site_id: EntityId
+    closed_min: PositiveDurationMin
+
+    @property
+    def available_again_at(self) -> int:
+        return self.at + self.closed_min
+
+
+Incident = (
+    VehicleBreakdownIncident | DriverUnavailableIncident | LegDelayIncident | SiteDisruptionIncident
+)
 """Incidents the engine evaluates. The v1 run API still accepts `VehicleBreakdownIncident` only."""
 
 
 def broken_vehicle_id(incident: Incident) -> str | None:
     """The vehicle an incident takes out of service, or None (driver incidents)."""
     return incident.target_vehicle_id if isinstance(incident, VehicleBreakdownIncident) else None
+
+
+def subject_id(incident: Incident) -> str:
+    """The entity an incident is about (vehicle, driver, leg or site)."""
+    if isinstance(incident, VehicleBreakdownIncident):
+        return incident.target_vehicle_id
+    if isinstance(incident, DriverUnavailableIncident):
+        return incident.target_driver_id
+    if isinstance(incident, LegDelayIncident):
+        return incident.target_leg_id
+    return incident.target_site_id
 
 
 def absent_driver_id(incident: Incident) -> str | None:

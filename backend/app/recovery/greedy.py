@@ -3,14 +3,33 @@
 from __future__ import annotations
 
 from app.domain.actions import PlanSource, ReassignLegs
-from app.domain.incident import Incident, absent_driver_id, broken_vehicle_id
+from app.domain.incident import (
+    Incident,
+    LegDelayIncident,
+    SiteDisruptionIncident,
+    absent_driver_id,
+    broken_vehicle_id,
+)
 from app.domain.world import Driver, Leg, World
 from app.recovery.ports import EnginePort
 from app.recovery.scoring import Evaluated, make_plan
 
 
 def affected_legs(world: World, incident: Incident) -> list[Leg]:
-    """Legs of the broken vehicle (or the absent driver) not departed at decision time."""
+    """Legs the incident touches: the broken vehicle's or absent driver's legs not departed at
+    decision time; the delayed leg itself (it may be under way); legs that load or unload at a
+    disrupted site and have not finished by the incident time (ENG-04)."""
+    if isinstance(incident, LegDelayIncident):
+        return [world.leg(incident.target_leg_id)]
+    if isinstance(incident, SiteDisruptionIncident):
+        site = incident.target_site_id
+        legs = [
+            lg
+            for lg in world.legs
+            if site in (lg.origin, lg.destination)
+            and lg.planned_dep + lg.travel_min + lg.unload_min > incident.at
+        ]
+        return sorted(legs, key=lambda lg: (lg.planned_dep, lg.id))
     vehicle, driver = broken_vehicle_id(incident), absent_driver_id(incident)
     legs = [
         lg

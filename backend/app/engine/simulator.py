@@ -15,7 +15,10 @@ Scheduling rule per leg (integer minutes):
                      previous driver activity end + driver_gap,
                      planned_dep + hold - load_min,
                      incident repair end   [broken vehicle, if the leg would depart after `at`],
-                     driver return         [absent driver, same condition; ENG-04])
+                     driver return         [absent driver, same condition; ENG-04],
+                     site reopening        [site disruption: loading would start inside it])
+arrival   = dep + travel_min (+ delay_min for a LEG_DELAY leg)
+unload    = starts at arrival, or at the site reopening if arrival falls inside a closure
 A vehicle that is not at the leg's origin is moved by an explicit DEADHEAD leg (`DH-<leg>`),
 driven by the driver who brought it (FX-10), starting at max(vehicle end + turnaround,
 driver end + gap). By default no turnaround follows a DEADHEAD arrival (FX-12 / OA-01);
@@ -37,6 +40,9 @@ from app.domain.events import SimulationEventType as E
 from app.domain.incident import (
     DriverUnavailableIncident,
     Incident,
+    LegDelayIncident,
+    SiteDisruptionIncident,
+    VehicleBreakdownIncident,
     absent_driver_id,
     broken_vehicle_id,
 )
@@ -70,6 +76,7 @@ NO_ACTION_PLAN_ID = "P-NO_ACTION"
 _BINDING_ORDER = (
     "INCIDENT_REPAIR",
     "INCIDENT_DRIVER",
+    "INCIDENT_SITE",
     "HOLD",
     "VEHICLE_SEQUENCE",
     "DRIVER_SEQUENCE",
@@ -265,6 +272,17 @@ class DeterministicEngine:
         if isinstance(incident, DriverUnavailableIncident):
             if incident.target_driver_id not in {d.id for d in world.drivers}:
                 raise UnknownEntityError("driver", incident.target_driver_id)
+        elif isinstance(incident, LegDelayIncident):
+            if incident.target_leg_id not in {lg.id for lg in world.legs}:
+                raise UnknownEntityError("leg", incident.target_leg_id)
+            leg = world.leg(incident.target_leg_id)
+            if leg.planned_dep + leg.travel_min <= incident.at:
+                raise EngineInputError(
+                    f"{leg.id} was planned to arrive before the delay was reported"
+                )
+        elif isinstance(incident, SiteDisruptionIncident):
+            if incident.target_site_id not in {x.id for x in world.locations}:
+                raise UnknownEntityError("site", incident.target_site_id)
         elif incident.target_vehicle_id not in {v.id for v in world.vehicles}:
             raise UnknownEntityError("vehicle", incident.target_vehicle_id)
         if not isinstance(world, SnapshotWorld):  # v1 World: one operating day
@@ -292,6 +310,25 @@ class DeterministicEngine:
                 unavailable_min=incident.unavailable_min,
                 available_at=repair,
             )
+        elif isinstance(incident, LegDelayIncident):
+            log.add(
+                "incident",
+                incident.at,
+                E.INCIDENT_APPLIED,
+                incident.target_leg_id,
+                incident_type=incident.type,
+                delay_min=incident.delay_min,
+            )
+        elif isinstance(incident, SiteDisruptionIncident):
+            log.add(
+                "incident",
+                incident.at,
+                E.INCIDENT_APPLIED,
+                incident.target_site_id,
+                incident_type=incident.type,
+                closed_min=incident.closed_min,
+                available_at=repair,
+            )
         else:
             log.add(
                 "incident",
@@ -301,7 +338,7 @@ class DeterministicEngine:
                 repair_min=incident.repair_min,
                 available_at=repair,
             )
-        if repair is not None and not isinstance(incident, DriverUnavailableIncident):
+        if repair is not None and isinstance(incident, VehicleBreakdownIncident):
             log.add("repaired", repair, E.VEHICLE_AVAILABLE, incident.target_vehicle_id, "incident")
         for a in state.applied:
             log.add(
@@ -330,6 +367,8 @@ class DeterministicEngine:
         dstate = {d.id: _Resource(d.initial_location) for d in world.drivers}
         repair_end = incident.available_again_at
         broken, absent = broken_vehicle_id(incident), absent_driver_id(incident)
+        delayed = incident.target_leg_id if isinstance(incident, LegDelayIncident) else None
+        closed = incident.target_site_id if isinstance(incident, SiteDisruptionIncident) else None
         out: list[Scheduled] = []
 
         for leg_id in order:
@@ -388,18 +427,30 @@ class DeterministicEngine:
                 if start < repair_end:
                     terms.append((repair_end, "INCIDENT_DRIVER", "incident"))
                     start = repair_end
+            # Site disruption (ENG-04): loading cannot start at a closed site.
+            if leg.origin == closed and incident.at <= start < repair_end:
+                terms.append((repair_end, "INCIDENT_SITE", "incident"))
+                start = repair_end
 
             binding, cause = None, f"action-{blame}" if blame is not None else None
             if start > planned:
                 best = [x for x in terms if x[0] == start]
                 best.sort(key=lambda x: _BINDING_ORDER.index(x[1]))
                 binding, cause = best[0][1], best[0][2]
+            arrival = start + leg.load_min + leg.travel_min
+            arrival_cause = f"dep-{leg.id}"
+            if leg.id == delayed:  # en-route delay (ENG-04)
+                arrival += incident.delay_min
+                arrival_cause = "incident"
+            unload_start, unload_cause = arrival, f"arr-{leg.id}"
+            if leg.destination == closed and incident.at <= arrival < repair_end:
+                unload_start, unload_cause = repair_end, "incident"  # waits for the reopening
             item = Scheduled(
                 leg,
                 start,
                 start + leg.load_min,
-                start + leg.load_min + leg.travel_min,
-                start + leg.load_min + leg.travel_min + leg.unload_min,
+                arrival,
+                unload_start + leg.unload_min,
                 binding,
                 cause,
             )
@@ -434,13 +485,13 @@ class DeterministicEngine:
                 binding=binding,
             )
             log.add(f"dep-{k}", item.dep, E.LEG_DEPARTED, k, f"load-{k}", planned=leg.planned_dep)
-            log.add(f"arr-{k}", item.arrival, E.LEG_ARRIVED, k, f"dep-{k}")
+            log.add(f"arr-{k}", item.arrival, E.LEG_ARRIVED, k, arrival_cause)
             log.add(
                 f"unl-{k}",
                 item.unload_end,
                 E.LEG_UNLOADED,
                 k,
-                f"arr-{k}",
+                unload_cause,
                 planned=leg.planned_unload_end,
             )
             vs.location, vs.end, vs.end_key, vs.after_deadhead = (
