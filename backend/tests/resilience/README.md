@@ -61,3 +61,25 @@ Demo incident (T-07 at 500, decision 500) with repair r ∈ {30, 60, 90, 120, 18
   oracle values).
 - Best per grid value = 65, so the maximum regrets are: no action 3,660 − 65 = **3,595**,
   greedy 1,660 − 65 = **1,595**, compound **0**. The minimax-regret plan is the compound plan.
+
+# Safety envelope oracle (RES-03)
+
+Extra delay d on the inbound leg is injected as a hold (planned departure + current delay + d).
+The outcome is (feasible, critical breaches, objective €).
+
+- **Compound with hold 15**, connection L-14 → L-30 (SH-21 after the transfer). L-14 runs as
+  planned (delay 0). With d extra minutes, L-14 loads at 520 + d and unloads at 670 + d, so
+  SH-21 is ready at 690 + d. L-30 loads at max(680, 690 + 15 − 10) = 695. The connection holds
+  while 690 + d ≤ 695, so for d ≤ 5. At d = 6 SH-21 is missed (+€3,000, 1 critical breach).
+  **Absorbs 5 min, TRANSFER_CUTOFF.**
+- **Compound with hold 10**: L-30 loads at 690, so 690 + d ≤ 690 only for d = 0.
+  **Absorbs 0 min, TRANSFER_CUTOFF.** This is the spec's hold-10 vs hold-15 golden case: same
+  €65, different safety.
+- **Greedy** (T-02 runs L-12), connection L-12 → L-30. L-25 departs only after T-02 is back, and
+  SH-50 is already 50 min late, so one more minute on L-12 makes it 51 min late (+€20).
+  **Absorbs 0 min, DEADLINE.**
+- **No action, T-02 down 500–590** (nothing late): L-12 unloads at 650, so SH-21 is ready at 670,
+  against L-30 loading at 680. The connection is made while 670 + d ≤ 680; SH-22/23 (deadline
+  690, delivered 650 + d) stay on time up to d = 40. **Absorbs 10 min, TRANSFER_CUTOFF.**
+- **No action, T-07 incident**: L-12 is already 90 min late, above the 60 min hold cap, so it
+  cannot be probed (skipped, with the reason).

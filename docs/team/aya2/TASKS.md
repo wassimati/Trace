@@ -59,7 +59,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## RES-03 — Safety envelope (absorbable delay per connection)
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Wassim
 - Depends on: ENG-01 (Wassim, todo)
 - Paths: backend/app/resilience/ (new)

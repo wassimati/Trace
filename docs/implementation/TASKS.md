@@ -67,7 +67,7 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | TEN-06 | Snapshot activation API + UI | Aya 1 | Aya 2 | P1 | todo | TEN-05, PLT-02 |
 | TEN-07 | Approval UI with stale-snapshot (409) handling | Aya 1 | Aya 2 | P1 | todo | ENG-06 |
 | TEN-08 | Driver acknowledgement links and notification records | Aya 1 | Aya 2 | P2 | todo | ENG-06 |
-| RES-03 | Safety envelope (absorbable delay per connection) | Aya 2 | Wassim | P2 | todo | ENG-01 |
+| RES-03 | Safety envelope (absorbable delay per connection) | Aya 2 | Wassim | P2 | in_review | ENG-01 |
 | RES-04 | Robust grid over uncertain repair durations (minimax regret) | Aya 2 | Soultane | P1 | in_review | ENG-05 |
 | RES-05 | Vulnerability and robustness views on the graph | Aya 2 | Wassim | P2 | todo | RES-02, RES-04 |
 | RES-06 | Two-tenant negative tests (API + UI): IDOR, SSE, imports, jobs | Aya 2 | Wassim | P1 | todo | TEN-03, PLT-03 |
