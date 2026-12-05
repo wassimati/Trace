@@ -108,3 +108,25 @@ sign-off table in `docs/golden/demo_worked.md` is for each member to tick.
 - Interrupted runs (server restart while a run was in progress) are now failed at startup with
   a terminal `RUN_FAILED` event; they no longer count toward the per-session (1) and global (8)
   run limits.
+
+## Identity and organizations (TEN-02, TEN-03; 2026-12-05, Aya 1; Wassim to review)
+
+- **Login is provider-neutral OIDC** (authorization code + PKCE S256, `state` and `nonce` in a
+  10-minute HMAC-signed `trace_login` cookie). The ID token is verified against the provider's
+  JWKS with asymmetric algorithms only (`none` and HMAC are never accepted), plus `iss`, `aud`,
+  `exp`/`iat` and `nonce`. ADR 0006 (which provider) stays open: any provider is configured by
+  `TRACE_OIDC_*` without code changes. Unconfigured login answers 503 `DISABLED`.
+- **BFF session**: cookie `trace_session=s.<token>` (HttpOnly, Secure, SameSite=Lax); only its
+  SHA-256 is stored (`user_sessions`), 12 h default, revoked on logout.
+- **`/api/v2/auth/{login,callback,logout}` are outside OpenAPI** (`include_in_schema=False`):
+  they are browser redirects, not JSON endpoints, so they have no typed client.
+- **Migration `0005_identity_orgs_acks`** (in Wassim's `migrations/`): `user_sessions`,
+  `acknowledgements` (RLS ENABLE + FORCE, for TEN-08), SECURITY DEFINER functions
+  `trace_user_memberships` and `trace_acknowledge`, and INSERT/UPDATE(display_name) grants on
+  `users`/`organizations` for the app role.
+- **Storage lives in `app/platform/identity_store.py`** (the dependency rule keeps
+  `app/identity/` free of SQLAlchemy); `OidcIdentity` receives a session-lookup function.
+- **Membership grants cannot escalate**: no self-edit, no permission/site/approval limit beyond
+  the caller's own, no editing a member who holds permissions the caller lacks. Named roles
+  are not added (that would be a contract change).
+- New dependency: `pyjwt[crypto]` (ID token verification).

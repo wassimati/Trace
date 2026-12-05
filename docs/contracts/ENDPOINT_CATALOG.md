@@ -21,11 +21,11 @@ Rules for every v2 endpoint:
 | Method | Path | Permission | Request | Response | Success | Errors | Paginated | Idempotency | Preconditions | Ticket / owner | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | GET | `/api/v2/health` | — | — | V2Health | 200 | — | no | — | — | PLT-01 / Wassim | IMPLEMENTED |
-| GET | `/api/v2/me` | — | — | Me | 200 | 401, 501 | no | — | — | TEN-02 / Aya 1 | PLANNED |
-| GET | `/api/v2/orgs` | — | — | Page[Organization] | 200 | 401, 501 | yes | — | — | TEN-03 / Aya 1 | PLANNED |
-| POST | `/api/v2/orgs` | — | CreateOrganization | Organization | 201 | 401, 409, 422, 501 | no | — | — | TEN-03 / Aya 1 | PLANNED |
-| GET | `/api/v2/orgs/{org_id}/memberships` | member:admin | — | Page[MembershipView] | 200 | 401, 403, 404, 501 | yes | — | — | TEN-03 / Aya 1 | PLANNED |
-| PUT | `/api/v2/orgs/{org_id}/memberships/{user_id}` | member:admin | MembershipUpsert | MembershipView | 200 | 401, 403, 404, 422, 501 | no | PUT | cannot grant permissions the caller lacks | TEN-03 / Aya 1 | PLANNED |
+| GET | `/api/v2/me` | — | — | Me | 200 | 401 | no | — | — | TEN-02 / Aya 1 | IMPLEMENTED |
+| GET | `/api/v2/orgs` | — | — | Page[Organization] | 200 | 401 | yes | — | — | TEN-03 / Aya 1 | IMPLEMENTED |
+| POST | `/api/v2/orgs` | — | CreateOrganization | Organization | 201 | 401, 409, 422 | no | — | — | TEN-03 / Aya 1 | IMPLEMENTED |
+| GET | `/api/v2/orgs/{org_id}/memberships` | member:admin | — | Page[MembershipView] | 200 | 401, 403, 404 | yes | — | — | TEN-03 / Aya 1 | IMPLEMENTED |
+| PUT | `/api/v2/orgs/{org_id}/memberships/{user_id}` | member:admin | MembershipUpsert | MembershipView | 200 | 401, 403, 404, 422 | no | PUT | cannot grant permissions the caller lacks | TEN-03 / Aya 1 | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/network/{entity}` | network:read | — | Page[NetworkRecord] | 200 | 401, 403, 404, 501 | yes | — | — | TEN-04 / Aya 1 | PLANNED |
 | POST | `/api/v2/orgs/{org_id}/network/{entity}` | network:write | NetworkRecord | NetworkRecord | 201 | 401, 403, 409, 422, 501 | no | — | site scope covers the record's site | TEN-04 / Aya 1 | PLANNED |
 | PUT | `/api/v2/orgs/{org_id}/network/{entity}/{record_id}` | network:write | NetworkRecord | NetworkRecord | 200 | 401, 403, 404, 409, 412, 422, 501 | no | PUT + If-Match version | — | TEN-04 / Aya 1 | PLANNED |
@@ -60,4 +60,4 @@ Rules for every v2 endpoint:
 | GET | `/api/v2/orgs/{org_id}/fuel-prices` | network:read | — | Page[FuelPriceObservation] | 200 | 401, 403, 404, 501 | yes | — | — | PLT-09 / Wassim | PLANNED |
 | POST | `/api/v2/acknowledgements/{token}` | — | — | Acknowledgement | 200 | 404, 410, 501 | no | repeatable | token signed, unexpired, single decision | TEN-08 / Aya 1 | PLANNED |
 
-39 endpoints: 15 implemented, 24 planned.
+39 endpoints: 20 implemented, 19 planned.

@@ -14,7 +14,7 @@ from app.config import Settings, get_settings
 from app.domain.v2.common import Money
 from app.identity.port import DevIdentity, Membership, OidcIdentity, Principal, tenant_context
 from app.main import create_app
-from app.platform.errors import CapabilityUnavailable, Forbidden
+from app.platform.errors import CapabilityDisabled, Forbidden
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -38,6 +38,9 @@ def test_v2_health_lists_every_endpoint_and_is_honest(tmp_path):
     implemented = [e for e in body["endpoints"] if e["status"] == "IMPLEMENTED"]
     assert sorted(e["path"] for e in implemented) == [
         "/api/v2/health",
+        "/api/v2/me",
+        "/api/v2/orgs",
+        "/api/v2/orgs",
         "/api/v2/orgs/{org_id}/analyses",
         "/api/v2/orgs/{org_id}/analyses/{analysis_id}",
         "/api/v2/orgs/{org_id}/analyses/{analysis_id}/scenarios/{scenario_id}",
@@ -49,6 +52,8 @@ def test_v2_health_lists_every_endpoint_and_is_honest(tmp_path):
         "/api/v2/orgs/{org_id}/jobs/{job_id}",
         "/api/v2/orgs/{org_id}/jobs/{job_id}/cancel",
         "/api/v2/orgs/{org_id}/jobs/{job_id}/events",
+        "/api/v2/orgs/{org_id}/memberships",
+        "/api/v2/orgs/{org_id}/memberships/{user_id}",
         "/api/v2/orgs/{org_id}/snapshots",
         "/api/v2/orgs/{org_id}/snapshots",
         "/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}",
@@ -133,7 +138,7 @@ def test_dev_identity_is_refused_in_production_and_oidc_fails_explicitly():
     with pytest.raises(RuntimeError, match="forbidden"):
         DevIdentity("production", p)
     assert DevIdentity("test", p).authenticate(None) == p
-    with pytest.raises(CapabilityUnavailable):
+    with pytest.raises(CapabilityDisabled):  # implemented (TEN-02), but login not configured
         OidcIdentity().authenticate("cookie")
 
 

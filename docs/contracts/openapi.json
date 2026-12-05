@@ -6166,8 +6166,8 @@
     },
     "/api/v2/me": {
       "get": {
-        "description": "Permission: `none (see preconditions)`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-02 lands.",
-        "operationId": "get__me_api_v2_me_get",
+        "description": "Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-02. The signed-in user and their memberships (401 without a session).",
+        "operationId": "get_me_api_v2_me_get",
         "responses": {
           "200": {
             "content": {
@@ -6189,16 +6189,6 @@
             },
             "description": "Not authenticated (UNAUTHORIZED)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -6210,7 +6200,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-02, Aya 1] Current user and memberships",
+        "summary": "Current user and memberships",
         "tags": [
           "v2:identity"
         ]
@@ -6218,8 +6208,8 @@
     },
     "/api/v2/orgs": {
       "get": {
-        "description": "Permission: `none (see preconditions)`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.",
-        "operationId": "get__orgs_api_v2_orgs_get",
+        "description": "Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-03. Organizations the caller is a member of, newest first.",
+        "operationId": "list_orgs_api_v2_orgs_get",
         "responses": {
           "200": {
             "content": {
@@ -6241,16 +6231,6 @@
             },
             "description": "Not authenticated (UNAUTHORIZED)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -6262,14 +6242,14 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-03, Aya 1] Organizations the user belongs to",
+        "summary": "Organizations the user belongs to",
         "tags": [
           "v2:identity"
         ]
       },
       "post": {
-        "description": "Permission: `none (see preconditions)`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.",
-        "operationId": "post__orgs_api_v2_orgs_post",
+        "description": "Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-03. Creates an organization; the caller becomes its member with every permission. Requires the X-TRACE-CSRF: 1 header.",
+        "operationId": "create_org_api_v2_orgs_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -6321,16 +6301,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -6342,7 +6312,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-03, Aya 1] Create an organization (creator becomes org:admin)",
+        "summary": "Create an organization (creator becomes org:admin)",
         "tags": [
           "v2:identity"
         ]
@@ -8617,8 +8587,8 @@
     },
     "/api/v2/orgs/{org_id}/memberships": {
       "get": {
-        "description": "Permission: `member:admin`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.",
-        "operationId": "get__orgs__org_id__memberships_api_v2_orgs__org_id__memberships_get",
+        "description": "Permission: `member:admin`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-03. Members of the organization.",
+        "operationId": "list_members_api_v2_orgs__org_id__memberships_get",
         "parameters": [
           {
             "in": "path",
@@ -8681,16 +8651,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8702,7 +8662,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-03, Aya 1] List memberships",
+        "summary": "List memberships",
         "tags": [
           "v2:identity"
         ]
@@ -8710,24 +8670,24 @@
     },
     "/api/v2/orgs/{org_id}/memberships/{user_id}": {
       "put": {
-        "description": "Permission: `member:admin`. Idempotency: PUT. Pagination: none. Preconditions: cannot grant permissions the caller lacks. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.",
-        "operationId": "put__orgs__org_id__memberships__user_id__api_v2_orgs__org_id__memberships__user_id__put",
+        "description": "Permission: `member:admin`. Idempotency: PUT. Pagination: none. Ticket: TEN-03. Creates or replaces a membership. 403 when it would grant a permission, a site or an approval limit the caller does not hold, when the caller targets themselves, or when the member holds a permission the caller lacks. 404 unknown user. 422 when the path and body user differ. Requires the X-TRACE-CSRF: 1 header.",
+        "operationId": "upsert_member_api_v2_orgs__org_id__memberships__user_id__put",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "user_id",
             "required": true,
             "schema": {
               "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -8793,16 +8753,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8814,7 +8764,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-03, Aya 1] Create or update a membership",
+        "summary": "Create or update a membership",
         "tags": [
           "v2:identity"
         ]

@@ -83,6 +83,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 1",
         s.Me,
         errors=(401,),
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     E(
@@ -95,6 +96,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.Page[s.Organization],
         errors=(401,),
         paginated=True,
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     E(
@@ -108,6 +110,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.CreateOrganization,
         201,
         (401, 409, 422),
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     E(
@@ -119,6 +122,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 1",
         s.Page[s.MembershipView],
         paginated=True,
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     E(
@@ -134,6 +138,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 404, 422),
         idempotent="PUT",
         preconditions="cannot grant permissions the caller lacks",
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     # -------------------------------------------------------------- network CRUD

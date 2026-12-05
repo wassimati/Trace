@@ -185,10 +185,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED TEN-02, Aya 1] Current user and memberships
-         * @description Permission: `none (see preconditions)`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-02 lands.
+         * Current user and memberships
+         * @description Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-02. The signed-in user and their memberships (401 without a session).
          */
-        get: operations["get__me_api_v2_me_get"];
+        get: operations["get_me_api_v2_me_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -205,16 +205,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED TEN-03, Aya 1] Organizations the user belongs to
-         * @description Permission: `none (see preconditions)`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.
+         * Organizations the user belongs to
+         * @description Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-03. Organizations the caller is a member of, newest first.
          */
-        get: operations["get__orgs_api_v2_orgs_get"];
+        get: operations["list_orgs_api_v2_orgs_get"];
         put?: never;
         /**
-         * [PLANNED TEN-03, Aya 1] Create an organization (creator becomes org:admin)
-         * @description Permission: `none (see preconditions)`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.
+         * Create an organization (creator becomes org:admin)
+         * @description Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-03. Creates an organization; the caller becomes its member with every permission. Requires the X-TRACE-CSRF: 1 header.
          */
-        post: operations["post__orgs_api_v2_orgs_post"];
+        post: operations["create_org_api_v2_orgs_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -617,10 +617,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED TEN-03, Aya 1] List memberships
-         * @description Permission: `member:admin`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.
+         * List memberships
+         * @description Permission: `member:admin`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-03. Members of the organization.
          */
-        get: operations["get__orgs__org_id__memberships_api_v2_orgs__org_id__memberships_get"];
+        get: operations["list_members_api_v2_orgs__org_id__memberships_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -638,10 +638,10 @@ export interface paths {
         };
         get?: never;
         /**
-         * [PLANNED TEN-03, Aya 1] Create or update a membership
-         * @description Permission: `member:admin`. Idempotency: PUT. Pagination: none. Preconditions: cannot grant permissions the caller lacks. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.
+         * Create or update a membership
+         * @description Permission: `member:admin`. Idempotency: PUT. Pagination: none. Ticket: TEN-03. Creates or replaces a membership. 403 when it would grant a permission, a site or an approval limit the caller does not hold, when the caller targets themselves, or when the member holds a permission the caller lacks. 404 unknown user. 422 when the path and body user differ. Requires the X-TRACE-CSRF: 1 header.
          */
-        put: operations["put__orgs__org_id__memberships__user_id__api_v2_orgs__org_id__memberships__user_id__put"];
+        put: operations["upsert_member_api_v2_orgs__org_id__memberships__user_id__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3717,7 +3717,7 @@ export interface operations {
             };
         };
     };
-    get__me_api_v2_me_get: {
+    get_me_api_v2_me_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3744,15 +3744,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -3764,7 +3755,7 @@ export interface operations {
             };
         };
     };
-    get__orgs_api_v2_orgs_get: {
+    list_orgs_api_v2_orgs_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3791,15 +3782,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -3811,7 +3793,7 @@ export interface operations {
             };
         };
     };
-    post__orgs_api_v2_orgs_post: {
+    create_org_api_v2_orgs_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -3853,15 +3835,6 @@ export interface operations {
             };
             /** @description Validation failed (VALIDATION_ERROR) */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5539,7 +5512,7 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__memberships_api_v2_orgs__org_id__memberships_get: {
+    list_members_api_v2_orgs__org_id__memberships_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5595,15 +5568,6 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -5615,13 +5579,13 @@ export interface operations {
             };
         };
     };
-    put__orgs__org_id__memberships__user_id__api_v2_orgs__org_id__memberships__user_id__put: {
+    upsert_member_api_v2_orgs__org_id__memberships__user_id__put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                org_id: string;
                 user_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -5669,15 +5633,6 @@ export interface operations {
             };
             /** @description Validation failed (VALIDATION_ERROR) */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
