@@ -111,7 +111,10 @@ class _Family:
             key.append(value)
         return tuple(key)
 
-    def _slot(self, labels: Mapping[str, object], factory) -> list | None:
+    def _new(self) -> list:
+        return [0]
+
+    def _slot(self, labels: Mapping[str, object]) -> list | None:
         """The series for these labels (created on first use), or None past max_series."""
         key = self._key(labels)
         slot = self._series.get(key)
@@ -119,8 +122,14 @@ class _Family:
             if len(self._series) >= self.max_series:
                 self.dropped += 1
                 return None
-            slot = self._series[key] = factory()
+            slot = self._series[key] = self._new()
         return slot
+
+    def touch(self, **labels: object) -> None:
+        """Creates the series at zero, so rate()/increase() see the first event (a series
+        that appears already at 1 hides that increment)."""
+        with self._lock:
+            self._slot(labels)
 
     def header(self) -> list[str]:
         return [f"# HELP {self.name} {self.help}", f"# TYPE {self.name} {self.type_}"]
@@ -139,7 +148,7 @@ class Counter(_Family):
 
     def _add(self, amount: float, labels: Mapping[str, object]) -> None:
         with self._lock:
-            slot = self._slot(labels, lambda: [0])
+            slot = self._slot(labels)
             if slot is not None:
                 slot[0] += amount
 
@@ -168,7 +177,7 @@ class Gauge(Counter):
 
     def set(self, value: float, **labels: object) -> None:
         with self._lock:
-            slot = self._slot(labels, lambda: [0])
+            slot = self._slot(labels)
             if slot is not None:
                 slot[0] = value
 
@@ -182,10 +191,12 @@ class Histogram(_Family):
         super().__init__(*args, **kwargs)
         self.buckets = buckets
 
+    def _new(self) -> list:
+        return [0] * (len(self.buckets) + 1) + [0.0]  # count per bucket..., +Inf count, sum
+
     def observe(self, seconds: float, **labels: object) -> None:
         with self._lock:
-            # slot = [count per bucket..., +Inf count, sum]
-            slot = self._slot(labels, lambda: [0] * (len(self.buckets) + 1) + [0.0])
+            slot = self._slot(labels)
             if slot is None:
                 return
             for i, bound in enumerate(self.buckets):

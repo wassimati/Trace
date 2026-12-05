@@ -310,6 +310,7 @@ def _start_metrics(port: int | None, store: JobStore, queue: JobQueue) -> Metric
     if port is None:
         return None
     WORKER.enabled = True
+    WORKER.prime(queue.value)
     WORKER.started.set(time.time(), queue=queue.value)
     WORKER.busy.set(0, queue=queue.value)
     WORKER.pool_probe = lambda: pool_status(store.engine)

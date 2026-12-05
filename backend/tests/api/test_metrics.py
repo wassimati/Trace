@@ -240,3 +240,19 @@ def test_worker_metrics_server_serves_and_protects():
         )
     finally:
         open_server.stop()
+
+
+def test_worker_series_are_primed_at_zero_for_its_queue_only():
+    w = WorkerMetrics()
+    w.prime("io")
+    text = w.render()
+    assert 'trace_worker_claims_total{queue="io",kind="ai.intake"} 0' in text
+    assert (
+        'trace_worker_jobs_finished_total{queue="io",kind="ai.intake",outcome="failed"} 0' in text
+    )
+    assert 'trace_worker_job_duration_seconds_count{queue="io",kind="ai.intake"} 0' in text
+    assert "smoke.echo" not in text and 'queue="cpu"' not in text
+    assert "trace_analysis_recover_seconds_count" not in text  # recover runs on cpu only
+    cpu = WorkerMetrics()
+    cpu.prime("cpu")
+    assert 'trace_analysis_recover_seconds_count{result="error"} 0' in cpu.render()

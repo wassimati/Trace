@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from app.domain.v2.jobs import JobKind, JobQueue
+from app.domain.v2.jobs import QUEUE_OF, JobKind, JobQueue
 from app.platform.metrics import JOB_BUCKETS, Counter, Gauge, Histogram, MetricSet
 
 QUEUES = frozenset(q.value for q in JobQueue)
@@ -123,6 +123,25 @@ class WorkerMetrics(MetricSet):
             "Deterministic engine evaluations spent by analysis.recover in this worker.",
             registry=r,
         )
+
+    def prime(self, queue: str) -> None:
+        """Creates every series this worker can produce at zero (its queue's kinds only), so
+        Prometheus sees the first claim, failure or retry as an increase."""
+        kinds = sorted(k.value for k, q in QUEUE_OF.items() if q.value == queue)
+        for kind in kinds:
+            self.claims.touch(queue=queue, kind=kind)
+            self.duration.touch(queue=queue, kind=kind)
+            self.queue_wait.touch(queue=queue, kind=kind)
+            for outcome in sorted(OUTCOMES):
+                self.finished.touch(queue=queue, kind=kind, outcome=outcome)
+        for result in sorted(HEARTBEAT_RESULTS):
+            self.heartbeats.touch(queue=queue, result=result)
+        self.recovered.touch(queue=queue)
+        self.db_errors.touch(queue=queue)
+        if JobKind.ANALYSIS_RECOVER.value in kinds:
+            for result in sorted(RECOVER_RESULTS):
+                self.recover_seconds.touch(result=result)
+            self.engine_evaluations.touch()
 
     def outcome(self, raw: str) -> str:
         """Maps the worker's internal outcome string ('failed:CODE', 'retry:CODE', ...) to the
