@@ -435,10 +435,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [PLANNED TEN-05, Aya 1] Upload a CSV/JSON network file; validation runs as a job
-         * @description Permission: `import:run`. Idempotency: Idempotency-Key header. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-05 lands.
+         * Upload a CSV/JSON network file; validation runs as a job
+         * @description Permission: `import:run`. Idempotency: Idempotency-Key header. Pagination: none. Ticket: TEN-05. Body = the file: JSON (whole network) or CSV (one kind, `?entity=`). Max 2 MB. Returns the validation job; the same file again returns the same job.
          */
-        post: operations["post__orgs__org_id__imports_api_v2_orgs__org_id__imports_post"];
+        post: operations["create_import_api_v2_orgs__org_id__imports_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -453,10 +453,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED TEN-05, Aya 1] Validation report and preview counts
-         * @description Permission: `import:run`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-05 lands.
+         * Validation report and preview counts
+         * @description Permission: `import:run`. Idempotency: n/a. Pagination: none. Ticket: TEN-05. 404 until the validation job has finished.
          */
-        get: operations["get__orgs__org_id__imports__import_id__report_api_v2_orgs__org_id__imports__import_id__report_get"];
+        get: operations["import_report_api_v2_orgs__org_id__imports__import_id__report_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -771,10 +771,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [PLANNED TEN-06, Aya 1] Make a valid snapshot the active one
-         * @description Permission: `snapshot:activate`. Idempotency: activating the active snapshot is a no-op. Pagination: none. Preconditions: snapshot validated without errors; emits snapshot.created / plan.invalidated. Status: answers 501 NOT_IMPLEMENTED until TEN-06 lands.
+         * Make a valid snapshot the active one
+         * @description Permission: `snapshot:activate`. Idempotency: activating the active snapshot is a no-op. Pagination: none. Ticket: TEN-06. Re-validates the stored snapshot; emits snapshot.created.
          */
-        post: operations["post__orgs__org_id__snapshots__snapshot_uuid__activate_api_v2_orgs__org_id__snapshots__snapshot_uuid__activate_post"];
+        post: operations["activate_snapshot_api_v2_orgs__org_id__snapshots__snapshot_uuid__activate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -791,10 +791,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [PLANNED TEN-05, Aya 1] Validate a snapshot document (no side effects)
-         * @description Permission: `import:run`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-05 lands.
+         * Validate a snapshot document (no side effects)
+         * @description Permission: `import:run`. Idempotency: n/a. Pagination: none. Ticket: TEN-05. Stores nothing.
          */
-        post: operations["post__orgs__org_id__snapshots_validate_api_v2_orgs__org_id__snapshots_validate_post"];
+        post: operations["validate_document_api_v2_orgs__org_id__snapshots_validate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4735,17 +4735,35 @@ export interface operations {
             };
         };
     };
-    post__orgs__org_id__imports_api_v2_orgs__org_id__imports_post: {
+    create_import_api_v2_orgs__org_id__imports_post: {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                entity?: components["schemas"]["NetworkEntity"] | null;
+            };
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 org_id: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorldSnapshotV2"];
+                "text/csv": string;
+            };
+        };
         responses: {
+            /** @description Idempotent replay: existing job */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportView"];
+                };
+            };
             /** @description Successful Response */
             202: {
                 headers: {
@@ -4800,15 +4818,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -4820,13 +4829,13 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__imports__import_id__report_api_v2_orgs__org_id__imports__import_id__report_get: {
+    import_report_api_v2_orgs__org_id__imports__import_id__report_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                org_id: string;
                 import_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -4875,15 +4884,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
@@ -6259,13 +6259,13 @@ export interface operations {
             };
         };
     };
-    post__orgs__org_id__snapshots__snapshot_uuid__activate_api_v2_orgs__org_id__snapshots__snapshot_uuid__activate_post: {
+    activate_snapshot_api_v2_orgs__org_id__snapshots__snapshot_uuid__activate_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                org_id: string;
                 snapshot_uuid: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -6325,15 +6325,6 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -6345,7 +6336,7 @@ export interface operations {
             };
         };
     };
-    post__orgs__org_id__snapshots_validate_api_v2_orgs__org_id__snapshots_validate_post: {
+    validate_document_api_v2_orgs__org_id__snapshots_validate_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6398,15 +6389,6 @@ export interface operations {
             };
             /** @description Validation failed (VALIDATION_ERROR) */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };

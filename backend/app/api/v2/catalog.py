@@ -213,6 +213,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         202,
         (*AUTH, 413, 415, 422),
         idempotent="Idempotency-Key header",
+        status=IMPLEMENTED,
         tags=("imports",),
     ),
     E(
@@ -223,6 +224,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "TEN-05",
         "Aya 1",
         ImportValidationReport,
+        status=IMPLEMENTED,
         tags=("imports",),
     ),
     E(
@@ -236,6 +238,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         WorldSnapshotV2,
         200,
         (*AUTH, 413, 422),
+        status=IMPLEMENTED,
         tags=("snapshots",),
     ),
     E(
@@ -289,6 +292,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 404, 409),
         idempotent="activating the active snapshot is a no-op",
         preconditions="snapshot validated without errors; emits snapshot.created / plan.invalidated",  # noqa: E501
+        status=IMPLEMENTED,
         tags=("snapshots",),
     ),
     # -------------------------------------------------------------- incidents

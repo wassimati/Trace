@@ -13,12 +13,16 @@ import { getDataMode } from './mode'
 import { isPractice, practiceApi } from './practice'
 import type {
   ApiError,
+  ImportValidationReport,
+  ImportView,
+  JobView,
   Me,
   MembershipUpsert,
   MembershipView,
   NetworkEntity,
   NetworkRecord,
   Organization,
+  SnapshotSummary,
 } from './types'
 
 /** Full-page navigation target: the backend redirects to the login provider. */
@@ -152,4 +156,51 @@ export async function replaceNetwork(
 export async function deleteNetwork(orgId: string, entity: NetworkEntity, id: string, version: number): Promise<void> {
   if (isPractice()) return practiceApi.deleteNetwork(orgId, entity, id, version)
   return v2<void>(net(orgId, entity, id), { method: 'DELETE', headers: { 'If-Match': String(version) } })
+}
+
+// ---- Imports and snapshots (TEN-05, TEN-06) ---------------------------------------------
+
+const orgPath = (orgId: string, rest: string) => `/orgs/${encodeURIComponent(orgId)}/${rest}`
+
+/** Uploads a file: JSON = the whole network, CSV = one kind of record (`entity`). */
+export async function uploadImport(orgId: string, file: File, entity?: NetworkEntity): Promise<ImportView> {
+  const csv = file.name.toLowerCase().endsWith('.csv')
+  return v2<ImportView>(orgPath(orgId, `imports${csv && entity ? `?entity=${entity}` : ''}`), {
+    method: 'POST',
+    body: await file.text(),
+    headers: { 'Content-Type': csv ? 'text/csv' : 'application/json' },
+  })
+}
+
+export function getJob(orgId: string, jobId: string, opts: { signal?: AbortSignal } = {}): Promise<JobView> {
+  return v2<JobView>(orgPath(orgId, `jobs/${encodeURIComponent(jobId)}`), { signal: opts.signal })
+}
+
+export function getImportReport(orgId: string, importId: string): Promise<ImportValidationReport> {
+  return v2<ImportValidationReport>(orgPath(orgId, `imports/${encodeURIComponent(importId)}/report`))
+}
+
+const TERMINAL = new Set(['succeeded', 'failed', 'cancelled'])
+
+/** Waits for the validation job, then returns its report (a failed job throws its reason). */
+export async function waitForImport(orgId: string, view: ImportView, pollMs = 1000, maxPolls = 120) {
+  let job = view.job
+  for (let i = 0; !TERMINAL.has(job.status) && i < maxPolls; i++) {
+    await new Promise((r) => setTimeout(r, pollMs))
+    job = await getJob(orgId, view.import_id)
+  }
+  if (!TERMINAL.has(job.status)) throw new ApiRequestError(0, 'TIMEOUT', 'The check is taking too long. Try again later.')
+  return getImportReport(orgId, view.import_id)
+}
+
+export async function listSnapshots(orgId: string, opts: { signal?: AbortSignal } = {}): Promise<SnapshotSummary[]> {
+  if (isPractice()) return practiceApi.listSnapshots(orgId)
+  return (await v2<Page<SnapshotSummary>>(orgPath(orgId, 'snapshots?limit=50'), { signal: opts.signal })).items
+}
+
+export async function activateSnapshot(orgId: string, snapshotUuid: string): Promise<SnapshotSummary> {
+  if (isPractice()) return practiceApi.activateSnapshot(orgId, snapshotUuid)
+  return v2<SnapshotSummary>(orgPath(orgId, `snapshots/${encodeURIComponent(snapshotUuid)}/activate`), {
+    method: 'POST',
+  })
 }

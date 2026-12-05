@@ -7,8 +7,18 @@
  * the server. Outside practice mode the v2 client talks to the real API only.
  */
 import { ApiRequestError } from './client'
+import sampleImports from '@/features/account/sampleImports.json'
 import sampleNetwork from '@/features/account/sampleNetwork.json'
-import type { Me, MembershipUpsert, MembershipView, NetworkEntity, NetworkRecord, Organization } from './types'
+import type {
+  ImportValidationReport,
+  Me,
+  MembershipUpsert,
+  MembershipView,
+  NetworkEntity,
+  NetworkRecord,
+  Organization,
+  SnapshotSummary,
+} from './types'
 
 const KEY = 'trace.practice'
 
@@ -31,6 +41,8 @@ interface State {
   members: MembershipView[]
   /** org id -> its network records (a new practice team starts with the demo network) */
   network?: Record<string, NetworkRecord[]>
+  /** org id -> snapshots made from the sample files */
+  snapshots?: Record<string, SnapshotSummary[]>
 }
 
 const ENTITIES: NetworkEntity[] = ['sites', 'lanes', 'vehicles', 'drivers', 'legs', 'shipments']
@@ -161,6 +173,42 @@ export const practiceApi = {
     s.members = [...s.members.filter((m) => !(m.org_id === orgId && m.user_id === body.user_id)), view]
     write(s)
     return view
+  },
+  /** The real validator's saved report for a sample file; a valid one adds a snapshot. */
+  sampleImport(orgId: string, which: 'demo_mini' | 'invalid'): ImportValidationReport {
+    const s = state()
+    records(s, orgId)
+    const report = (sampleImports as unknown as Record<string, ImportValidationReport>)[which]!
+    if (report.valid) {
+      s.snapshots ??= {}
+      const list = (s.snapshots[orgId] ??= [])
+      if (!list.some((x) => x.content_hash === report.snapshot_hash)) {
+        list.unshift({
+          snapshot_uuid: `00000000-0000-4000-a000-${String(list.length + 1).padStart(12, '0')}`,
+          snapshot_id: 'demo-mini',
+          revision: list.length + 1,
+          content_hash: report.snapshot_hash ?? '',
+          active: false,
+          created_at: new Date().toISOString(),
+        })
+      }
+      write(s)
+    }
+    return report
+  },
+  listSnapshots(orgId: string): SnapshotSummary[] {
+    const s = state()
+    records(s, orgId)
+    return s.snapshots?.[orgId] ?? []
+  },
+  activateSnapshot(orgId: string, uuid: string): SnapshotSummary {
+    const s = state()
+    const list = s.snapshots?.[orgId] ?? []
+    const target = list.find((x) => x.snapshot_uuid === uuid)
+    if (!target) throw new ApiRequestError(404, 'NOT_FOUND', 'snapshot not found')
+    for (const x of list) x.active = x === target
+    write(s)
+    return target
   },
   logout(): void {
     stopPractice()

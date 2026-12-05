@@ -46,6 +46,8 @@ def test_v2_health_lists_every_endpoint_and_is_honest(tmp_path):
         "/api/v2/orgs/{org_id}/analyses/{analysis_id}/scenarios/{scenario_id}",
         "/api/v2/orgs/{org_id}/decisions",
         "/api/v2/orgs/{org_id}/decisions",
+        "/api/v2/orgs/{org_id}/imports",
+        "/api/v2/orgs/{org_id}/imports/{import_id}/report",
         "/api/v2/orgs/{org_id}/incidents",
         "/api/v2/orgs/{org_id}/incidents",
         "/api/v2/orgs/{org_id}/jobs",
@@ -61,6 +63,8 @@ def test_v2_health_lists_every_endpoint_and_is_honest(tmp_path):
         "/api/v2/orgs/{org_id}/snapshots",
         "/api/v2/orgs/{org_id}/snapshots",
         "/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}",
+        "/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}/activate",
+        "/api/v2/orgs/{org_id}/snapshots:validate",
     ]
 
 

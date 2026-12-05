@@ -30,13 +30,13 @@ Rules for every v2 endpoint:
 | POST | `/api/v2/orgs/{org_id}/network/{entity}` | network:write | NetworkRecord | NetworkRecord | 201 | 401, 403, 409, 422 | no | — | site scope covers the record's site | TEN-04 / Aya 1 | IMPLEMENTED |
 | PUT | `/api/v2/orgs/{org_id}/network/{entity}/{record_id}` | network:write | NetworkRecord | NetworkRecord | 200 | 401, 403, 404, 409, 412, 422 | no | PUT + If-Match version | — | TEN-04 / Aya 1 | IMPLEMENTED |
 | DELETE | `/api/v2/orgs/{org_id}/network/{entity}/{record_id}` | network:write | — | — | 204 | 401, 403, 404, 409 | no | DELETE | not referenced by other records | TEN-04 / Aya 1 | IMPLEMENTED |
-| POST | `/api/v2/orgs/{org_id}/imports` | import:run | — | ImportView | 202 | 401, 403, 413, 415, 422, 501 | no | Idempotency-Key header | — | TEN-05 / Aya 1 | PLANNED |
-| GET | `/api/v2/orgs/{org_id}/imports/{import_id}/report` | import:run | — | ImportValidationReport | 200 | 401, 403, 404, 501 | no | — | — | TEN-05 / Aya 1 | PLANNED |
-| POST | `/api/v2/orgs/{org_id}/snapshots:validate` | import:run | WorldSnapshotV2 | ImportValidationReport | 200 | 401, 403, 413, 422, 501 | no | — | — | TEN-05 / Aya 1 | PLANNED |
+| POST | `/api/v2/orgs/{org_id}/imports` | import:run | — | ImportView | 202 | 401, 403, 413, 415, 422 | no | Idempotency-Key header | — | TEN-05 / Aya 1 | IMPLEMENTED |
+| GET | `/api/v2/orgs/{org_id}/imports/{import_id}/report` | import:run | — | ImportValidationReport | 200 | 401, 403, 404 | no | — | — | TEN-05 / Aya 1 | IMPLEMENTED |
+| POST | `/api/v2/orgs/{org_id}/snapshots:validate` | import:run | WorldSnapshotV2 | ImportValidationReport | 200 | 401, 403, 413, 422 | no | — | — | TEN-05 / Aya 1 | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/snapshots` | snapshot:activate | CompileSnapshot | JobView | 202 | 401, 403, 409, 422 | no | body idempotency_key | — | PLT-02 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/snapshots` | snapshot:read | — | Page[SnapshotSummary] | 200 | 401, 403, 404 | yes | — | — | PLT-02 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}` | snapshot:read | — | WorldSnapshotV2 | 200 | 401, 403, 404 | no | — | — | PLT-02 / Wassim | IMPLEMENTED |
-| POST | `/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}/activate` | snapshot:activate | — | SnapshotSummary | 200 | 401, 403, 404, 409, 501 | no | activating the active snapshot is a no-op | snapshot validated without errors; emits snapshot.created / plan.invalidated | TEN-06 / Aya 1 | PLANNED |
+| POST | `/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}/activate` | snapshot:activate | — | SnapshotSummary | 200 | 401, 403, 404, 409 | no | activating the active snapshot is a no-op | snapshot validated without errors; emits snapshot.created / plan.invalidated | TEN-06 / Aya 1 | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/incidents` | incident:report | IncidentDraft | IncidentView | 201 | 401, 403, 409, 422 | no | Idempotency-Key header | draft.snapshot_id is the active snapshot | ENG-04 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/incidents` | analysis:read | — | Page[IncidentView] | 200 | 401, 403, 404 | yes | — | — | ENG-04 / Wassim | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/incidents:intake` | incident:report | IntakeRequest | IncidentDraft | 200 | 401, 403, 422, 429, 503, 501 | no | — | synthetic data only on the free tier | AI-12 / Soultane | PLANNED |
@@ -60,4 +60,4 @@ Rules for every v2 endpoint:
 | GET | `/api/v2/orgs/{org_id}/fuel-prices` | network:read | — | Page[FuelPriceObservation] | 200 | 401, 403, 404, 501 | yes | — | — | PLT-09 / Wassim | PLANNED |
 | POST | `/api/v2/acknowledgements/{token}` | — | — | Acknowledgement | 200 | 404, 410, 501 | no | repeatable | token signed, unexpired, single decision | TEN-08 / Aya 1 | PLANNED |
 
-39 endpoints: 24 implemented, 15 planned.
+39 endpoints: 28 implemented, 11 planned.

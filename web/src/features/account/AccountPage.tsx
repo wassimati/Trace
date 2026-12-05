@@ -171,6 +171,11 @@ function OrgRow({ org, permissions }: { org: Organization; permissions: string[]
             Network
           </Link>
         )}
+        {(permissions.includes('import:run') || permissions.includes('snapshot:read')) && (
+          <Link to={`/account/orgs/${encodeURIComponent(org.org_id)}/data`} className="font-medium text-primary hover:underline">
+            Data
+          </Link>
+        )}
         {admin ? (
           <Link to={`/account/orgs/${encodeURIComponent(org.org_id)}`} className="font-medium text-primary hover:underline">
             Manage members

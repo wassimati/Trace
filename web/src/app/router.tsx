@@ -3,6 +3,7 @@ import { GuidedPage } from '@/features/guided/GuidedPage'
 import { IncidentIntake } from '@/features/incident/IncidentIntake'
 import { AiPage } from '@/features/ai/AiPage'
 import { AccountPage } from '@/features/account/AccountPage'
+import { DataPage } from '@/features/account/DataPage'
 import { MembersPage } from '@/features/account/MembersPage'
 import { NetworkPage } from '@/features/account/NetworkPage'
 import { PracticeSignIn } from '@/features/account/PracticeSignIn'
@@ -31,6 +32,7 @@ export const routes: RouteObject[] = [
       { path: 'account/try', element: <PracticeSignIn /> },
       { path: 'account/orgs/:orgId', element: <MembersPage /> },
       { path: 'account/orgs/:orgId/network', element: <NetworkPage /> },
+      { path: 'account/orgs/:orgId/data', element: <DataPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },
