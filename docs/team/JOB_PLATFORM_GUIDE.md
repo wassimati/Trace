@@ -44,6 +44,11 @@ it when retrying the same request after a network error.
 
 ## Soultane: writing a job handler (analysis.*, ai.intake)
 
+`analysis.recover` now exists (ENG-05, `backend/app/jobs/analysis_recover.py`, see
+[ENG05_ANALYSES_GUIDE.md](ENG05_ANALYSES_GUIDE.md)); the sketch below is the pattern for other
+kinds. Handlers that also persist domain rows return `Finalize(result, write)` so the rows
+commit in the fenced success transaction.
+
 ```python
 # backend/app/recovery/jobs.py (your module) — imported from app/jobs/handlers.py
 from app.domain.v2.analysis import SnapshotHash

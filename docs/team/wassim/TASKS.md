@@ -37,7 +37,7 @@ dependency is `done` or its contract is frozen (PLT-01).
   - [ ] v1 goldens and golden v2 unchanged
   - [ ] no float money in v2 path
 
-## ENG-04 — Incident kinds v2 (driver unavailable, leg delay, site disruption) + incidents API
+## ENG-04 — Incident kinds v2 (driver unavailable, leg delay, site disruption) in the engine + incidents API for them (VEHICLE_BREAKDOWN storage/API delivered by ENG-05, D-31)
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Soultane
@@ -49,19 +49,21 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## ENG-05 — analysis.recover job handler on the worker + analyses API
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Soultane
 - Depends on: PLT-03 (Wassim, in_review), ENG-01 (Wassim, in_review)
-- Paths: backend/app/jobs/, backend/app/api/v2/
+- Paths: backend/app/jobs/, backend/app/api/v2/, backend/app/platform/, backend/migrations/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
   - [ ] results carry provenance (snapshot hash, engine version)
+  - [ ] incidents (VEHICLE_BREAKDOWN slice of ENG-04, D-31) and analyses API on PostgreSQL with RLS
+  - [ ] analysis + job created atomically; results written in the fenced success transaction
 
 ## ENG-06 — Atomic decision approval: fresh-state validation, 409 STALE_SNAPSHOT, hash-chained records
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Soultane
-- Depends on: PLT-02 (Wassim, in_review), ENG-05 (Wassim, todo)
+- Depends on: PLT-02 (Wassim, in_review), ENG-05 (Wassim, in_review)
 - Paths: backend/app/api/v2/, backend/migrations/
 - Spec: docs/architecture/jobs-and-events.md
 - Acceptance:
@@ -168,7 +170,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: integration / P1 / todo
 - Reviewer: Aya 2
-- Depends on: TEN-06 (Aya 1, todo), ENG-05 (Wassim, todo), AI-10 (Soultane, todo), RES-06 (Aya 2, todo), ENG-06 (Wassim, todo)
+- Depends on: TEN-06 (Aya 1, todo), ENG-05 (Wassim, in_review), AI-10 (Soultane, todo), RES-06 (Aya 2, todo), ENG-06 (Wassim, todo)
 - Paths: backend/tests/integration/ (new), web/e2e/
 - Spec: docs/implementation/ROADMAP.md
 - Acceptance:
