@@ -198,3 +198,29 @@ def test_worker_cache_gives_identical_analyses_and_saves_measured_evaluations(
     out = replay_analysis(engines[0], demo["tenant"], second.analysis_id, cache=cache).outcome
     assert out.status == ReplayStatus.IDENTICAL and out.engine_runs == 0
     print(f"\nENG-02 cache: {used} evaluations per analysis; second analysis and replay: 0 runs")
+
+
+@pytest.mark.parametrize(
+    ("kind", "subject", "at", "minutes"),
+    [
+        ("DRIVER_UNAVAILABLE", "D-05", 600, 120),
+        ("LEG_DELAY", "L-12", 520, 30),
+        ("SITE_DISRUPTION", "HUB-S", 600, 120),
+    ],
+)
+def test_every_incident_kind_replays_identically(
+    demo, engines, client, member, no_model, kind, subject, at, minutes
+):
+    """ENG-02 x ENG-04: the replay record keeps the incident's `type`, so a driver, leg or site
+    analysis replays (not only a vehicle breakdown)."""
+    a = demo["tenant"]
+    doc = demo_doc()
+    body = draft(doc, kind=kind, subject=subject, at=at, repair=minutes)
+    r = report(client, a, member(a), body, key=f"inc-replay-{kind.lower()}")
+    assert r.status_code == 201, r.text
+    rec = create_direct(engines, {**demo, "incident": r.json()}, f"an-replay-{kind.lower()}")
+    assert work(engines) == [True]
+    assert stored(engines, rec.analysis_id)["replay"]["incident"]["type"] == kind
+    out = replay_analysis(engines[0], a, rec.analysis_id).outcome
+    assert out.status == ReplayStatus.IDENTICAL, out.differences
+    assert out.model_calls == 0
