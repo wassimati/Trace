@@ -5,6 +5,7 @@ Labels must never carry tenant, job or user identifiers."""
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import socket
 import subprocess
@@ -26,23 +27,14 @@ BACKEND = Path(__file__).resolve().parents[2]
 # part of the migrations yet (a migration is the coordinator's call; see
 # docs/observability/METRICS.md). The test creates it as the migration role, exactly as the
 # proposed migration would, to prove the code path, and drops it afterwards.
-PROPOSED_TRACE_JOB_METRICS = """
-CREATE FUNCTION trace_job_metrics()
-RETURNS TABLE (queue text, kind text, status text, jobs bigint,
-               oldest_queued_s double precision, oldest_ready_s double precision,
-               expired_leases bigint)
-LANGUAGE sql SECURITY DEFINER STABLE SET search_path = public, pg_temp AS $$
-    SELECT j.queue, j.kind, j.status, count(*),
-           max(CASE WHEN j.status = 'queued'
-                    THEN extract(epoch FROM now() - j.created_at) END),
-           max(CASE WHEN j.status = 'queued' AND j.run_after <= now()
-                    THEN extract(epoch FROM now() - GREATEST(j.created_at, j.run_after)) END),
-           count(*) FILTER (WHERE j.status = 'running' AND j.lease_expires_at < now())
-      FROM jobs j GROUP BY j.queue, j.kind, j.status
-$$;
-REVOKE ALL ON FUNCTION trace_job_metrics() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION trace_job_metrics() TO trace_app;
-"""
+MIGRATION = Path(__file__).resolve().parents[2] / "migrations/versions/0006_job_metrics.py"
+
+
+def migration_sql() -> str:
+    spec = importlib.util.spec_from_file_location("m0006", MIGRATION)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.UPGRADE
 
 
 def smoke(key: str, **payload) -> JobRequest:
@@ -61,7 +53,9 @@ def no_identifiers(metrics: str, *ids) -> None:
         assert str(i) not in metrics, f"identifier {i} leaked into /metrics"
 
 
-def test_queue_gauges_follow_the_database(client, engines, tenants, member):
+def test_queue_gauges_follow_the_database(
+    client, engines, tenants, member, without_detail_function
+):
     a, b = tenants
     store = JobStore(engines[0])
     ja, _ = store.enqueue(a, smoke("obs-a-0001"))
@@ -70,7 +64,7 @@ def test_queue_gauges_follow_the_database(client, engines, tenants, member):
     assert value(m, 'trace_jobs{queue="cpu",status="queued"}') == 2
     assert value(m, 'trace_job_oldest_queued_seconds{queue="cpu"}') >= 0
     assert value(m, "trace_job_metrics_up") == 1
-    assert value(m, "trace_job_detail_metrics_available") == 0  # migration not applied
+    assert value(m, "trace_job_detail_metrics_available") == 0  # before migration 0006
     assert "trace_jobs_by_kind" not in m and "trace_job_expired_leases" not in m
     assert value(m, 'trace_db_pool_connections{state="size"}') >= 1
 
@@ -95,13 +89,20 @@ def test_scrape_survives_a_database_outage(make_client, tenants):
 
 
 @pytest.fixture()
-def detail_function(engines):
+def detail_function():
+    """Migration 0006 creates trace_job_metrics(); nothing to set up."""
+    yield
+
+
+@pytest.fixture()
+def without_detail_function(engines):
+    """A database before 0006: drop the function, restore it from the migration's own SQL."""
     _, migrator = engines
     with migrator.begin() as c:
-        c.execute(text(PROPOSED_TRACE_JOB_METRICS))
+        c.execute(text("DROP FUNCTION trace_job_metrics()"))
     yield
     with migrator.begin() as c:
-        c.execute(text("DROP FUNCTION trace_job_metrics()"))
+        c.execute(text(migration_sql()))
 
 
 def test_per_kind_and_expired_lease_gauges(client, engines, tenants, detail_function):

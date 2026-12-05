@@ -96,7 +96,7 @@ also has a series cap; overflow is counted in `trace_metrics_series_dropped_tota
   platform table `llm_usage` (PostgreSQL) is not written by application code yet.
 - Grafana dashboards and alert rules: RES-07 (Aya 2).
 
-## 4. Queue state, RLS and the pending migration
+## 4. Queue state, RLS and migration 0006
 
 Job tables have `FORCE ROW LEVEL SECURITY` and the app role `trace_app` is `NOBYPASSRLS`, so
 the app role cannot count jobs across tenants with a plain query. Queue state therefore goes
@@ -105,15 +105,14 @@ only:
 
 - `trace_job_stats()` (migration 0002, existing): per (queue, status) count and oldest
   queued age. This is what runs today.
-- `trace_job_metrics()` (**proposed, not migrated**): per (queue, kind, status) count, oldest
+- `trace_job_metrics()` (migration `0006_job_metrics`): per (queue, kind, status) count, oldest
   queued age, oldest claimable age and expired-but-unrecovered leases.
   `JobStore.queue_metrics()` checks `to_regprocedure` + `has_function_privilege` on every
   scrape and uses it when present; `trace_jobs{queue,status}` keeps the same series either
-  way. Until the migration exists, `trace_job_detail_metrics_available` is 0 and the three
-  detail gauges are absent.
+  way. On a database before 0006, `trace_job_detail_metrics_available` is 0 and the three
+  detail gauges are absent (tested by dropping the function).
 
-Proposed migration (`0005_job_metrics`, to be written by the coordinator; the same SQL is used
-by `backend/tests/platform/test_observability.py` to test the code path):
+Migration `backend/migrations/versions/0006_job_metrics.py` (revises `0005_outbox_relay`, PLT-04):
 
 ```sql
 CREATE FUNCTION trace_job_metrics()
@@ -133,6 +132,10 @@ REVOKE ALL ON FUNCTION trace_job_metrics() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION trace_job_metrics() TO trace_app;
 -- downgrade: DROP FUNCTION IF EXISTS trace_job_metrics();
 ```
+
+The API scrape also carries the outbox gauges of PLT-04 (`trace_outbox_events{state}`,
+`trace_outbox_oldest_seconds{state}`, state ∈ pending/published/failed), read through the
+SECURITY DEFINER `trace_outbox_stats()` of migration 0005.
 
 Cost: like `trace_job_stats()`, it scans `jobs` (terminal jobs included) once per scrape
 (every 15 s by default). Fine for the current volumes; with a large job history, add a
@@ -243,7 +246,7 @@ How it was produced:
    the Prometheus HTTP API. `grep` found no UUID (tenant, user, job, analysis) in any output.
 
 Reading notes: no job was queued at scrape time, so `trace_job_oldest_queued_seconds` has no
-sample; the migration of section 4 was not applied, so `trace_job_detail_metrics_available`
+sample; it was taken before migration 0006 existed, so `trace_job_detail_metrics_available`
 is 0. The one slow `/metrics` request (2.5–5 s bucket) is the first scrape after start
 (imports and pool creation); the next ones took about 25 ms.
 
