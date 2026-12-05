@@ -1,0 +1,145 @@
+"""The frozen v1 `EnginePort` over a prepared WorldSnapshotV2 (ENG-05).
+
+The deterministic recovery functions (`greedy_plan`, the bounded beam search `search_plans`,
+`rank`) are written against EnginePort and a v1 `World`. ENG-01's `SnapshotWorld` provides the
+attributes they read, so this adapter lets them run on a tenant snapshot unchanged: no second
+search, ranking or scoring implementation.
+
+Every evaluation is kept (`evaluations[plan_id]`) with its integer-money `ScenarioMetricsV2`,
+provenance, unchecked loads and not-modelled notes, so the analysis result is reported from
+those, never from the euro floats of the v1 detail.
+
+Limits (documented in docs/architecture/analyses.md):
+
+* The recovery functions rank v1 `SimulationResult`s. That detail exists only for EUR
+  snapshots whose timeline ends by minute 2880 (frozen v1 contract). Otherwise the
+  evaluation raises `DetailUnavailable`; nothing is truncated. Proposal: contracts/proposals/
+  ENG-01-multi-day-detail.md (option B).
+* Only `VEHICLE_BREAKDOWN` is modelled by the engine (other kinds: ENG-04).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from uuid import UUID
+
+from app.domain.actions import RecoveryPlan
+from app.domain.incident import Incident, VehicleBreakdownIncident
+from app.domain.results import LegOption, SimulationResult, VehicleOption
+from app.domain.v2.incident import IncidentDraft, IncidentKind
+from app.domain.v2.snapshot import WorldSnapshotV2
+from app.engine.snapshot_engine import (
+    V1_DETAIL_MAX_MINUTE,
+    PreparedSnapshot,
+    SnapshotEngine,
+    SnapshotEvaluation,
+)
+from app.recovery.ports import EngineInputError
+
+ENGINE_INCIDENT_KINDS = frozenset({IncidentKind.VEHICLE_BREAKDOWN})
+
+
+class IncidentNotSupported(EngineInputError):
+    """The incident cannot be evaluated by this engine version (kind, time or subject)."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+class DetailUnavailable(EngineInputError):
+    """The evaluation has no v1-shaped detail, which the recovery workflow needs."""
+
+
+def engine_incident(
+    draft: IncidentDraft, incident_uuid: UUID, snapshot: WorldSnapshotV2
+) -> VehicleBreakdownIncident:
+    """The engine's incident for a stored IncidentDraft, or IncidentNotSupported.
+
+    The decision is taken when the incident happens (`decision_time = at_min`), and
+    `expected_duration_min = None` means the repair duration is unknown (vehicle unavailable
+    for the rest of the horizon), exactly as in the v1 incident.
+    """
+    if draft.kind not in ENGINE_INCIDENT_KINDS:
+        raise IncidentNotSupported(
+            "INCIDENT_KIND_NOT_SUPPORTED",
+            f"{draft.kind.value} incidents are not modelled yet (ENG-04); "
+            "only VEHICLE_BREAKDOWN can be analysed",
+        )
+    if draft.snapshot_id != snapshot.snapshot_id:
+        raise IncidentNotSupported(
+            "INCIDENT_SNAPSHOT_MISMATCH",
+            f"the incident was reported on snapshot {draft.snapshot_id}, "
+            f"not {snapshot.snapshot_id}",
+        )
+    if draft.subject_id not in {v.id for v in snapshot.vehicles}:
+        raise IncidentNotSupported(
+            "UNKNOWN_SUBJECT", f"vehicle {draft.subject_id} is not in snapshot {draft.snapshot_id}"
+        )
+    if draft.at_min >= snapshot.horizon_min:
+        raise IncidentNotSupported(
+            "INCIDENT_OUTSIDE_HORIZON",
+            f"minute {draft.at_min} is outside the snapshot horizon ({snapshot.horizon_min})",
+        )
+    if draft.at_min > V1_DETAIL_MAX_MINUTE:
+        raise IncidentNotSupported(
+            "INCIDENT_TIME_NOT_SUPPORTED",
+            f"incidents after minute {V1_DETAIL_MAX_MINUTE} (48 h) cannot be analysed until the "
+            "multi-day result contract is agreed (contracts/proposals/ENG-01-multi-day-detail.md)",
+        )
+    return VehicleBreakdownIncident(
+        id=f"INC-{incident_uuid.hex[:12]}",
+        target_vehicle_id=draft.subject_id,
+        at=draft.at_min,
+        repair_min=draft.expected_duration_min,
+        decision_time=draft.at_min,
+        source_text=(draft.source_text or None) and draft.source_text[:1000],
+    )
+
+
+class SnapshotEnginePort:
+    """EnginePort on one prepared snapshot. The `world` argument the recovery functions pass
+    is the prepared `SnapshotWorld` itself; evaluations always use `prepared`.
+
+    `on_evaluation(count)` runs before each engine evaluation: the analysis handler uses it as
+    its cancellation / timeout / lease checkpoint and to report progress.
+    """
+
+    def __init__(
+        self,
+        engine: SnapshotEngine,
+        prepared: PreparedSnapshot,
+        on_evaluation: Callable[[int], None] | None = None,
+    ) -> None:
+        self.engine = engine
+        self.prepared = prepared
+        self.on_evaluation = on_evaluation
+        self.evaluations: dict[str, SnapshotEvaluation] = {}
+        self.count = 0
+
+    def _evaluate(self, incident: Incident, plan: RecoveryPlan | None) -> SimulationResult:
+        if self.on_evaluation is not None:
+            self.on_evaluation(self.count)
+        self.count += 1
+        if plan is None:
+            ev = self.engine.impact(self.prepared, incident)
+        else:
+            ev = self.engine.evaluate(self.prepared, incident, plan)
+        if ev.detail is None:
+            raise DetailUnavailable(ev.detail_omitted or "no v1 detail for this snapshot")
+        self.evaluations[ev.plan_id] = ev
+        return ev.detail
+
+    # EnginePort ---------------------------------------------------------------------------
+
+    def impact(self, world, incident: Incident) -> SimulationResult:
+        return self._evaluate(incident, None)
+
+    def evaluate(self, world, incident: Incident, plan: RecoveryPlan) -> SimulationResult:
+        return self._evaluate(incident, plan)
+
+    def options_for_leg(self, world, leg_id: str) -> list[VehicleOption]:
+        return self.engine.engine.options_for_leg(self.prepared.world, leg_id)
+
+    def alternatives(self, world, shipment_id: str) -> list[LegOption]:
+        return self.engine.engine.alternatives(self.prepared.world, shipment_id)
