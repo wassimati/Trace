@@ -14,7 +14,7 @@ Zyrelyx Global AI Hackathon 2026.
 > deterministic search matched or beat the AI plan in 14 of 14 cases (see `bench/README.md`).
 > **Public demo: https://trace-demo-mf8k.onrender.com** (stable release `v0.2-stable`, synthetic
 > data, no AI key, verified on 2026-12-05: smoke test and browser walkthrough; see
-> [docs/infrastructure/current-state.md](docs/infrastructure/current-state.md)). It runs on a free
+> `docs/infrastructure/current-state.md`). It runs on a free
 > instance that sleeps after 15 idle minutes: the first request can take about a minute. Run
 > history is not kept across restarts. No demo video is linked yet.
 

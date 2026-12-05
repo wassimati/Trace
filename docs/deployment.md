@@ -88,7 +88,7 @@ the image); the workspace has 750 free instance-hours a month, after which all i
 are suspended until the next month. Do not add an automatic pinger.
 
 Measured cold start: 17.5 s after 28 idle minutes; a run created before the idle period
-returned 404 afterwards (ephemeral). Verification on 2026-12-05 (evidence in [infrastructure/current-state.md](infrastructure/current-state.md)):
+returned 404 afterwards (ephemeral). Verification on 2026-12-05 (evidence in `docs/infrastructure/current-state.md`):
 `scripts/smoke.py … --spa` SMOKE OK; browser walkthrough (installed Chrome, headless) with
 No action €3,300 / Greedy €1,660 / recommended €65, all `origin: ENGINE`, equal to
 `docs/golden/demo_expected.json`; served frontend files byte-identical to a build of 800cf6a;
