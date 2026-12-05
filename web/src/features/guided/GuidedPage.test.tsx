@@ -94,7 +94,15 @@ describe('guided flow (mock mode)', () => {
       await user.click(screen.getByRole('button', { name: 'Check this incident' }))
       expect(await screen.findByRole('link', { name: /Next: What it affects/ }, WAIT)).toBeInTheDocument()
       expect(router.state.location.pathname).toBe('/guided/run-0001/happened')
+      // The log folds away once the run is done; it opens on request.
+      await user.click(screen.getByRole('button', { name: 'How TRACE got there' }))
       expect(screen.getByRole('list', { name: 'What TRACE did' })).toHaveTextContent('Done')
+      // The whole result in three lines, before any detail.
+      const short = await screen.findByRole('region', { name: 'The short answer' })
+      expect(short).toHaveTextContent('If nobody does anything')
+      expect(short).toHaveTextContent('Cost: €3,300')
+      expect(short).toHaveTextContent('which saves €3,235')
+      expect(short).toHaveTextContent('FIXTURE: illustrative values, not computed by the engine.')
 
       // Step 2: what it affects, in big numbers.
       await user.click(screen.getByRole('link', { name: /Next: What it affects/ }))
@@ -193,6 +201,7 @@ describe('guided flow (mock mode)', () => {
       expect(await screen.findByRole('link', { name: /Next: What it affects/ }, WAIT)).toBeInTheDocument()
       expect(router.state.location.pathname).toBe('/guided/run-0001/happened')
       // The new run's progress starts fresh: nothing left over from the run that asked.
+      await user.click(screen.getByRole('button', { name: 'How TRACE got there' }))
       expect(screen.getByRole('list', { name: 'What TRACE did' })).not.toHaveTextContent('one more detail')
     },
     TEST_TIMEOUT,

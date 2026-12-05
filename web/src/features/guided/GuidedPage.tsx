@@ -13,7 +13,7 @@ import { StepNav, Stepper } from './Stepper'
 import { STEPS, isStepKey, stepPath, type StepKey } from './steps'
 
 const INTRO: Record<StepKey, string> = {
-  happened: 'Tell TRACE which truck broke down; it works out the knock-on effects.',
+  happened: 'Tell TRACE which truck broke down; it works out the knock-on effects and the best fix.',
   impact: 'This is what happens to the deliveries if nobody does anything.',
   fixes: 'TRACE tested each fix on the whole network before showing it here.',
   recommendation: 'The fix TRACE recommends, and why you can rely on it.',
