@@ -322,8 +322,17 @@ class SnapshotStore:
 
 
 def _encode(row: SnapshotRow) -> str:
-    raw = f"{row.created_at.isoformat()}|{row.snapshot_uuid}"
+    return encode_cursor(row.created_at, row.snapshot_uuid)
+
+
+def encode_cursor(created_at: datetime, ident: UUID) -> str:
+    """Opaque keyset cursor (newest-first lists): base64 of the last row's time and id."""
+    raw = f"{created_at.isoformat()}|{ident}"
     return base64.urlsafe_b64encode(raw.encode()).decode()
+
+
+def decode_cursor(cursor: str) -> tuple[str, str]:
+    return _decode(cursor)
 
 
 def _decode(cursor: str) -> tuple[str, str]:
