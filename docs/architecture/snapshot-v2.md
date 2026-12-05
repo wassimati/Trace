@@ -4,7 +4,9 @@ Status: contracts, the v1 ↔ v2 adapter and validation are **foundation** in
 `backend/app/domain/v2/` (`adapter.py`, `validation.py`). **The engine evaluates snapshots
 directly (ENG-01, in review)**: `backend/app/engine/snapshot_engine.py`; see
 [Engine on snapshots](#engine-on-snapshots-eng-01). The compiler, snapshot store, activation,
-driving-time rules and end-of-horizon terms are **designed, not implemented**. Decision record:
+driving-time rules and end-of-horizon terms are **designed, not implemented**. Cache keys and
+deterministic replay of analyses: **implemented (ENG-02, in review)**, see
+[Cache keys](#cache-keys) and [Deterministic replay](#deterministic-replay). Decision record:
 [ADR 0007](../adr/0007-world-snapshot-v2-and-engine.md). Where this page and the code differ,
 the code (and its fixed-vector tests) is normative and this page is corrected.
 
@@ -151,21 +153,69 @@ result.detail           # v1-shaped SimulationResult (timeline, events, causal p
 
 ## Cache keys
 
+Status: **implemented (ENG-02, in review)** in `backend/app/engine/cache_keys.py`.
+
 Computed results are cached under:
 
 ```
-(snapshot hash, incident hash, plan signature, engine version)
+(snapshot hash, incident hash, plan hash, engine version)
 ```
 
-- `snapshot hash` already covers the tenant, rules, costs and observations.
-- `incident hash` is the canonical hash of the typed incident.
-- `plan signature` is the canonical hash of the ordered typed actions.
+- `snapshot hash` covers the tenant, rules, costs and observations. The key also names
+  `world_id` (`snapshot_id`) and `world_version` (`revision`) explicitly, because the result
+  carries them. (Today's `content_hash` digests the whole snapshot dump, `snapshot_id` and
+  `revision` included, which differs from "Canonical content hash" above; the explicit fields
+  keep the key exact whichever way that is settled.)
+- `incident hash` is the sha256 of the canonical JSON of the typed engine incident without
+  `source_text` (the engine never reads it; the state hash excludes it too).
+- `plan hash` (the "plan signature" of earlier drafts) is the sha256 of the canonical JSON of
+  the **whole typed plan**: ordered actions, id, source and rationale. The result depends on
+  all of them (action indexes appear in violations and causal keys; id, source and rationale
+  are in `plan_id` and the state hash). `app.recovery.scoring.signature` is deliberately not
+  reused: it is a 40-bit, order-independent digest of an action set that names and
+  de-duplicates candidates, so two plans with one signature can give different results.
 - `engine version` comes from the engine (`ENGINE_VERSION`, today `1.0.0` in
-  `backend/app/engine/simulator.py`); any change to engine semantics bumps it.
+  `backend/app/engine/simulator.py`); any change to engine semantics bumps it. The engine's
+  constructor options (`turnaround_after_deadhead`) are part of the key as `engine_settings`.
 - Run-level settings that change ranking or search (scoring settings, search budget, seed)
   are part of the run record, not of the per-plan evaluation key.
+- Canonical JSON is the layout of the snapshot hash: sorted keys, separators `,` `:`, UTF-8,
+  Pydantic JSON-mode values. Fixed vectors: `backend/tests/engine/test_cache_and_replay.py`
+  (hand-written JSON hashed with `hashlib`).
+
+**Evaluation cache.** `EvaluationCache` is a bounded, thread-safe, in-process LRU of engine
+evaluations by that key; `SnapshotEnginePort(..., cache=...)` uses it. A hit returns the same
+frozen evaluation, so results are byte-identical with and without it (tests compare the JSON
+of every scenario, metrics, detail and state hash). `count` (budget, `evaluations_used`)
+counts requested evaluations whether cached or not; `engine_runs` counts computed ones.
+
+Measured (one run each, Intel i7-7920HQ laptop, Python 3.12, no database; T-07 down at
+minute 500 on `demo_mini`, first vehicle departing after minute 500 on `generated_s7_v50`,
+budget 100 = 102 evaluations):
+
+| Snapshot | No cache | Cold cache | Same incident again (warm) |
+|---|---|---|---|
+| demo_mini (5 vehicles) | 290 ms, 102 engine runs | 238 ms, 102 runs | 26 ms, 0 runs |
+| generated_s7_v50 (50 vehicles) | 1.92 s, 102 runs | 1.85 s, 102 runs | 39 ms, 0 runs |
+
+- One analysis never evaluates the same plan twice (search de-duplicates, greedy and search
+  plans have different ids), so **within one analysis the cache saves nothing** (0 hits).
+  It helps only when the same incident is analysed again in the same worker process (retry
+  after a fault, a re-run with a new idempotency key, replay): then every evaluation is a hit.
+  Also measured on PostgreSQL through the real worker loop
+  (`tests/platform/test_replay.py`): second analysis 0 engine runs, rows identical.
+- The bound is in entries, not bytes. Traced allocation with 102 entries: about 6 MB on
+  `demo_mini` and 51 MB on `generated_s7_v50` (about 0.06 and 0.5 MB per entry). The cache
+  must hold at least budget + 3 entries to help a re-run (LRU over a sequential scan).
+- The worker cache is therefore **off by default** (`TRACE_ENGINE_CACHE_ENTRIES=0`); turning
+  it on is a deployment decision (proposed decision in the ENG-02 PR).
+- Entries are never shared across tenants: the snapshot hash includes the tenant.
 
 ## Deterministic replay
+
+Status: **implemented for `analysis.recover` (ENG-02, in review)**: record
+`backend/app/engine/replay.py`, workflow `backend/app/engine/recover_run.py` (the code the
+worker runs), replay `backend/app/platform/replay.py`, CLI `scripts/replay_analysis.py`.
 
 A run records: snapshot hash, incident, engine version, search budget and seed, scoring
 settings, every candidate plan, and every LLM output actually used (raw text, validated typed
@@ -176,6 +226,78 @@ proposal, model id, prompt version).
 - If the engine version differs, the output is labelled "re-simulated with engine vX" and
   never presented as the original result.
 - Replays never emit notifications or other external side effects.
+
+**What the analysis stores.** The `analysis.recover/1` job result gains a `replay` object
+(schema `trace.replay/1`, additive; the result is an untyped `dict` in the API, so OpenAPI is
+unchanged): `snapshot_hash`, `world_id`, `world_version`, the typed engine `incident` (no
+`source_text`) and `incident_hash`, `engine_version`, `engine_settings`, `run` (strategy,
+`max_simulations`, `beam_width`, `depth`, `keep`, `seed: null` - the workflow uses no
+randomness), `evaluations` (`count` and one sha256 over the ordered `[plan hash, state hash]`
+of **every** evaluation, in call order), `scenarios` (plan id, plan hash, scenario id and
+state hash of each kept scenario), `recommended_plan_id` and `llm_outputs` (always `[]` for
+analyses: the worker runs no model). About 2 KB. No migration.
+
+Candidate plans are pinned, not listed: the deterministic search regenerates them from the
+recorded inputs, and the evaluation digest proves that the replay evaluated the same plans,
+in the same order, with the same state hashes. The kept scenarios are stored in full in
+`analysis_scenarios`. (Proposed decision; listing every candidate would cost about 100 plans
+per analysis in the job result that the API returns.)
+
+**Replay** (`replay_analysis(engine, tenant_id, analysis_id)`): one read-only tenant
+transaction (RLS: another tenant's analysis is not found), snapshot by content hash, the
+recorded incident (re-checked against its hash and against the stored incident), the recorded
+engine settings and run settings, then `compute_recover`. It compares the record field by
+field, every stored scenario row (ids, plan, source, feasibility, rank, integer metrics,
+unchecked loads and the whole v1-shaped detail with its state hash) and the engine-derived
+fields of the job result. Outcome: `IDENTICAL`, `DIFFERENT` (same engine version, a value
+differs: a determinism defect, listed in `differences`) or `RESIMULATED` (label
+"re-simulated with engine vX (original: engine vY); not the original result"). It writes
+nothing (tests count jobs, events, outbox, audit and scenario rows before and after) and does
+not import `app.agents` (asserted in a subprocess; every LLM adapter is also patched to fail).
+Refusals (`ReplayUnavailable.reason`): `ANALYSIS_NOT_FOUND`, `ANALYSIS_NOT_COMPLETED`,
+`NO_REPLAY_RECORD` (analyses stored before ENG-02), `LLM_OUTPUTS_PRESENT`, `RECORD_MISMATCH`,
+`SNAPSHOT_NOT_FOUND`. There is no HTTP endpoint (that would be a contract change).
+
+**Not covered yet.** The v1 SQLite run path (`/api/runs`, `app.agents.orchestrator`) records
+nothing. Runs with LLM outputs cannot be replayed by `app.platform.replay` until the AI path
+stores them (below). Replay re-runs the current code: a change to the recovery functions
+without an `ENGINE_VERSION` bump shows up as `DIFFERENT`, not `RESIMULATED`.
+
+### LLM outputs (interface for the AI orchestrator)
+
+`app.engine.replay` (importable from `app.agents`) provides the narrow port; nothing in
+`app.agents` was changed by ENG-02:
+
+```python
+class LLMOutput:            # frozen Pydantic model
+    seq: int                # call order in the run, 0, 1, ...
+    purpose: str            # "intake" | "strategist" | ...
+    model_id: str           # model actually used ("fake" for FakeLLM)
+    prompt_version: str     # e.g. "strategist/1"
+    raw_text: str           # reply text exactly as validated
+    proposal: dict          # validated typed output, model_dump(mode="json")
+    plan_ids: tuple[str, ...]   # typed plans built from it and evaluated by the engine
+
+class LLMOutputRecorder(Protocol):
+    def record(self, output: LLMOutput) -> None: ...
+
+ReplayLog()                 # in-memory recorder: .record(...), .outputs()
+StoredLLMOutputs(outputs)   # replay side: .next(purpose) -> LLMOutput, or ReplayExhausted
+```
+
+Wiring (owner: Soultane, AI path):
+
+1. In `app/agents/structured.py::ask`, after `model.model_validate_json(reply.text)`
+   succeeds, call `recorder.record(LLMOutput(seq=..., purpose=..., model_id=...,
+   prompt_version=..., raw_text=reply.text, proposal=parsed.model_dump(mode="json")))`;
+   a repaired reply records the text that validated. Pass `recorder` down from
+   `run_recovery` (optional, default `None`).
+2. In `strategist.propose`, fill `plan_ids` with the ids of the plans built from that reply.
+3. Store `ReplayRecord(..., llm_outputs=log.outputs())` with the run (for an AI analysis job:
+   in the job result, like `analysis.recover`).
+4. Replay: an `LLMPort` whose `generate()` returns `Reply(text=stored.next(purpose).raw_text)`
+   and never calls a provider; the rest of the run is unchanged, so the typed proposals are
+   re-validated and re-evaluated by the engine. A `ReplayExhausted` means the replay diverged.
 
 ## Fixtures (contract tests)
 

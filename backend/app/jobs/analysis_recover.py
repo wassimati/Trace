@@ -12,6 +12,9 @@ each with integer-money `ScenarioMetricsV2` and the v1-shaped `ScenarioDetail`, 
 total hold, plan id). It is never claimed to be a global optimum: the search is bounded and
 `search.exhaustive` is always false.
 
+The workflow itself is `app.engine.recover_run.compute_recover` (ENG-02), shared with replay
+(`app.platform.replay`); the job result carries its replay record under `replay`.
+
 Rows and job result commit in the worker's fenced success transaction (`Finalize`).
 
 AI proposals are not part of this handler: `app.jobs` may not import `app.agents`
@@ -21,45 +24,36 @@ candidates (docs/team/ENG05_ANALYSES_GUIDE.md).
 
 from __future__ import annotations
 
+import functools
 import time
 from typing import Annotated
 from uuid import UUID
 
 from pydantic import Field
 
-from app.domain.actions import NoAction, PlanSource, RecoveryPlan
-from app.domain.results import ScenarioSummary
+from app.config import get_settings
 from app.domain.v2.analysis import SnapshotHash
 from app.domain.v2.common import V2Model
 from app.domain.v2.jobs import JobKind
-from app.engine.graph import world_graph
-from app.engine.scenario_detail import scenario_detail
+from app.engine.cache_keys import EvaluationCache
+from app.engine.recover_run import compute_recover, result_summary
 from app.engine.snapshot_engine import SnapshotEngine, SnapshotInvalid
-from app.engine.snapshot_port import (
-    DetailUnavailable,
-    IncidentNotSupported,
-    SnapshotEnginePort,
-    engine_incident,
-)
+from app.engine.snapshot_port import DetailUnavailable, IncidentNotSupported, engine_incident
 from app.jobs.handlers import Cancelled, Finalize, JobContext, JobSpec, PermanentError, register
 from app.jobs.metrics import WORKER
-from app.platform.analysis_store import RESULT_SCHEMA, AnalysisStore, ScenarioRow
-from app.recovery.greedy import greedy_plan
+from app.platform.analysis_store import RESULT_SCHEMA, AnalysisStore
 from app.recovery.ports import EngineInputError
-from app.recovery.scoring import Evaluated, rank
-from app.recovery.search import search_plans
 
-SEARCH_KEEP = 3
-"""Best feasible search plans kept as scenarios (besides no action and greedy)."""
 PROGRESS_EVERY = 10
 """A PROGRESS event (one small transaction) every N engine evaluations, at most every 0.25 s.
 The cancellation / timeout / lease checkpoint runs before every evaluation."""
 
-LABELS = {
-    PlanSource.NO_ACTION: "No action",
-    PlanSource.GREEDY: "Greedy plan",
-    PlanSource.SEARCH: "Search plan",
-}
+
+@functools.cache
+def evaluation_cache() -> EvaluationCache:
+    """The worker process's bounded evaluation cache (TRACE_ENGINE_CACHE_ENTRIES, 0 = off).
+    Keys include the tenant-scoped snapshot hash, so entries are never shared across tenants."""
+    return EvaluationCache(get_settings().trace_engine_cache_entries)
 
 
 class RecoverJob(V2Model):
@@ -123,88 +117,36 @@ def _recover(ctx: JobContext, p: RecoverJob) -> Finalize:
                 f"{stage[0]}: {done} engine evaluations (search budget {budget})",
             )
 
-    port = SnapshotEnginePort(engine, prepared, on_evaluation)
-    world = prepared.world
+    def on_stage(name: str) -> None:
+        stage[0] = name
+
     ctx.progress(0.0, "evaluating the incident without action")
     try:
-        base = port.impact(world, inc)
-        baseline = Evaluated(
-            RecoveryPlan(id=base.plan_id, source=PlanSource.NO_ACTION, actions=(NoAction(),)),
-            base,
+        run = compute_recover(
+            engine,
+            prepared,
+            inc,
+            budget,
+            on_evaluation=on_evaluation,
+            on_stage=on_stage,
+            checkpoint=ctx.checkpoint,
+            cache=evaluation_cache(),
         )
-        stage[0] = "greedy"
-        greedy = greedy_plan(port, world, inc)
-        stage[0] = "search"
-        found, search_used = search_plans(port, world, inc, budget)
     except DetailUnavailable as exc:
         raise PermanentError("RESULT_CONTRACT_LIMIT", str(exc)[:300]) from None
     except EngineInputError as exc:
         raise PermanentError("ENGINE_INPUT_ERROR", str(exc)[:300]) from None
+    ctx.progress(0.99, f"ranking {len(run.unique)} evaluated plans")
 
-    candidates = [baseline, *([greedy] if greedy else []), *found[:SEARCH_KEEP]]
-    seen: set[str] = set()
-    unique = [c for c in candidates if not (c.plan.id in seen or seen.add(c.plan.id))]
-    ranked = rank(unique)
-    order = {e.plan.id: n for n, e in enumerate(ranked, start=1)}
-    best = ranked[0] if ranked else None
-    ctx.progress(0.99, f"ranking {len(unique)} evaluated plans")
-
-    graph = world_graph(world)
-    rows: list[ScenarioRow] = []
-    for position, item in enumerate(unique):
-        ctx.checkpoint()
-        ev = port.evaluations[item.plan.id]
-        assert ev.feasible == item.result.feasible  # same run, two views
-        summary = ScenarioSummary(
-            scenario_id=item.result.scenario_id,
-            plan_id=item.plan.id,
-            label=LABELS.get(item.plan.source, item.plan.source.value.title()),
-            source=item.plan.source,
-            origin=item.result.origin,
-            feasible=item.result.feasible,
-            metrics=item.result.metrics,
-            rank=order.get(item.plan.id),
-            rejection_reason=None
-            if item.result.feasible
-            else "; ".join(v.message for v in item.result.violations)[:300] or "infeasible",
-        )
-        rows.append(
-            ScenarioRow(
-                scenario_id=item.result.scenario_id,
-                position=position,
-                plan_id=item.plan.id,
-                source=item.plan.source.value,
-                feasible=item.result.feasible,
-                rank=order.get(item.plan.id),
-                metrics=ev.metrics,
-                unchecked=ev.unchecked,
-                detail=scenario_detail(world, graph, inc, item.plan, item.result, summary, base),
-            )
-        )
-
-    provenance = port.evaluations[baseline.plan.id].provenance
-    recommended = best.plan.id if best else None
+    rows = run.rows
+    summary = result_summary(run, prepared)
+    recommended = summary["recommended_plan_id"]
+    engine_version = summary["provenance"]["engine_version"]
     result = {
         "schema": RESULT_SCHEMA,
         "analysis_id": str(p.analysis_id),
-        "origin": provenance.origin.value,
-        "provenance": provenance.model_dump(mode="json"),
         "incident_uuid": str(p.incident_uuid),
-        "recommended_plan_id": recommended,
-        "recommendation_basis": "best evaluated feasible alternative"
-        if best
-        else "no feasible plan among the evaluated plans",
-        "goal_achieved": None if best is None else best.result.metrics.critical_breaches == 0,
-        "scenario_count": len(rows),
-        "search": {
-            "strategy": "no_action+greedy+beam_search",
-            "evaluation_budget": budget,
-            "evaluations_used": port.count,
-            "search_evaluations": search_used,
-            "exhaustive": False,
-        },
-        "not_modelled": list(prepared.not_modelled),
-        "unchecked": {r.plan_id: list(r.unchecked) for r in rows if r.unchecked},
+        **summary,
     }
 
     def write(conn) -> None:
@@ -213,7 +155,7 @@ def _recover(ctx: JobContext, p: RecoverJob) -> Finalize:
             p.analysis_id,
             rows,
             recommended_plan_id=recommended,
-            engine_version=provenance.engine_version,
+            engine_version=engine_version,
         )
 
     return Finalize(result, write)
