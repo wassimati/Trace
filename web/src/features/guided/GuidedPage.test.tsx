@@ -11,7 +11,6 @@ import { routes } from '@/app/router'
 import { mockReactFlowDom } from '@/features/graph/testing/reactFlowMock'
 import type { RunTraceOptions } from '@/features/trace/useRunTrace'
 import { setSessionId } from '@/state/session'
-import { setExpertView } from '@/state/viewMode'
 
 vi.mock('@/features/trace/useRunTrace', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/trace/useRunTrace')>()
@@ -56,7 +55,6 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('mock mode must not call fetch')))
   if (!('ResizeObserver' in globalThis)) vi.stubGlobal('ResizeObserver', ResizeObserverStub)
   setSessionId(null)
-  setExpertView(false)
   sessionStorage.clear()
 })
 afterEach(() => {
@@ -74,11 +72,11 @@ describe('guided flow (mock mode)', () => {
       const router = renderApp('/')
 
       // Overview → demo → its last slide → "Try this example step by step".
-      await user.click(screen.getByRole('link', { name: /Watch the 1-minute demo/ }))
+      await user.click(screen.getByRole('link', { name: /Start the 1-minute demo/ }))
       await user.click(screen.getByRole('button', { name: /Your turn/ }))
       await user.click(screen.getByRole('link', { name: /Try this example step by step/ }))
       expect(router.state.location.pathname).toBe('/guided')
-      expect(screen.getByRole('heading', { level: 1, name: 'What happened' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1, name: 'Report a breakdown' })).toBeInTheDocument()
       expect(
         await screen.findByText('Truck T-07 (refrigerated, at North Hub) breaks down at 08:20; the repair takes 1 h 30 min.', {}, WAIT),
       ).toHaveAttribute('data-testid', 'incident-sentence')
@@ -103,6 +101,7 @@ describe('guided flow (mock mode)', () => {
       expect(short).toHaveTextContent('Cost: €3,300')
       expect(short).toHaveTextContent('which saves €3,235')
       expect(short).toHaveTextContent('FIXTURE: illustrative values, not computed by the engine.')
+      expect(screen.getByRole('link', { name: /See every detail in the workspace/ })).toHaveAttribute('href', '/workspace/run-0001')
 
       // Step 2: what it affects, in big numbers.
       await user.click(screen.getByRole('link', { name: /Next: What it affects/ }))

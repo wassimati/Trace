@@ -151,6 +151,6 @@ describe('demo flow (mock mode)', () => {
   it('unknown page: not found with a way back', async () => {
     renderApp('/nowhere')
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to overview' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/')
   })
 })

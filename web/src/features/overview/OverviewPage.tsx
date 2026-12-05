@@ -1,264 +1,60 @@
 import { useQuery } from '@tanstack/react-query'
-import {
-  ArrowRight,
-  Clock,
-  Cpu,
-  FileText,
-  GitCompareArrows,
-  MapPin,
-  Network,
-  Package,
-  Play,
-  Route,
-  ShieldCheck,
-  Snowflake,
-  TriangleAlert,
-  Truck,
-  type LucideIcon,
-} from 'lucide-react'
+import { ArrowRight, Play } from 'lucide-react'
 import { Link } from 'react-router'
-import { getDemoStory, getDemoWorld, getHealth, type DemoStory } from '@/api/client'
-import type { ResultOrigin } from '@/api/types'
-import { fleetSummary } from '@/features/guided/labels'
-import { formatEur } from '@/features/trace/eventDisplay'
+import { getHealth } from '@/api/client'
 import { Button } from '@/ui/primitives/button'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
 import { ChainReaction } from './ChainReaction'
-import { DEMO_INCIDENT, WRITE_STATE, formatSimTime } from './demo'
+import { WRITE_STATE } from './demo'
 
-const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
-  {
-    icon: FileText,
-    title: 'Say what broke',
-    text: 'Pick the truck that broke down, or describe it in your own words. If something is unclear, TRACE asks.',
-  },
-  {
-    icon: Network,
-    title: 'See the impact',
-    text: 'TRACE replays the day to show which routes slip and which deliveries arrive late or not at all.',
-  },
-  {
-    icon: GitCompareArrows,
-    title: 'Pick the fix',
-    text: 'Every fix is tested on the whole network. You see what each one costs and why TRACE recommends one.',
-  },
-]
-
+/**
+ * Home (Aya 1): a welcome page with one sentence and two ways to start, nothing else to read.
+ * How TRACE works, why the AI can be trusted and the demo numbers live in the demo (/demo).
+ */
 export function OverviewPage() {
-  useDocumentTitle('Overview')
-  const story = useQuery({
-    queryKey: ['demo-story'],
-    queryFn: ({ signal }) => getDemoStory(DEMO_INCIDENT, { signal }),
-    retry: false,
-    staleTime: Infinity,
-  })
-
+  useDocumentTitle('Home')
   return (
-    <div className="mx-auto max-w-6xl space-y-12 px-6 py-10">
-      <Hero story={story.data ?? null} loading={story.isPending} />
-      <HowItWorks />
-      <AiAndEngine />
+    <div className="flex min-h-full flex-col">
+      <section
+        aria-labelledby="hero-h"
+        className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-6 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+      >
+        <div>
+          <p className="text-sm font-semibold tracking-wider text-recovery uppercase">Welcome to TRACE</p>
+          <h1 id="hero-h" className="mt-4 text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
+            When a truck breaks down, find the best fix in seconds.
+          </h1>
+          <p className="mt-5 max-w-xl text-lg text-muted-foreground">
+            TRACE replays the delivery day, tests every possible fix and shows you the one that costs least, with
+            the proof.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button asChild size="lg">
+              <Link to="/demo">
+                <Play aria-hidden /> Start the 1-minute demo
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link to="/guided" state={WRITE_STATE}>
+                Report a breakdown <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+          </div>
+          <p className="mt-4 text-sm text-muted-foreground">New here? Start with the demo: no setup, no account.</p>
+        </div>
+        <ChainReaction />
+      </section>
       <SystemStatus />
     </div>
   )
 }
 
-function Hero({ story, loading }: { story: DemoStory | null; loading: boolean }) {
-  const vehicle = story?.incident.target_vehicle_id ?? 'T-07'
-  const time = story ? formatSimTime(story.incident.at) : '08:20'
-  return (
-    <section aria-labelledby="hero-h" className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <div>
-        <p className="text-xs font-semibold tracking-wider text-recovery uppercase">
-          Semicolon Logistics (fictional) · you are the dispatcher
-        </p>
-        <h1 id="hero-h" className="mt-3 text-3xl leading-tight font-semibold tracking-tight text-balance">
-          TRACE watches a delivery network (trucks, routes and shipments) and finds the best fix when something breaks.
-        </h1>
-        <FleetSummary />
-
-        <section aria-labelledby="alert-h" className="mt-6 rounded-md border-2 border-danger/50 bg-card">
-          <h2
-            id="alert-h"
-            className="flex items-center gap-2 border-b border-danger/30 bg-danger-soft px-4 py-2 text-sm font-semibold text-danger"
-          >
-            <TriangleAlert className="size-4" aria-hidden /> Alert: a truck is down
-          </h2>
-          <div className="space-y-4 p-4">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg">
-              <Snowflake className="size-4 text-info" aria-hidden />
-              Refrigerated truck <span className="font-mono font-medium">{vehicle}</span> failed its cooling check at{' '}
-              <span className="inline-flex items-center gap-1 font-mono font-medium">
-                <Clock className="size-4 text-muted-foreground" aria-hidden />
-                {time}
-              </span>
-            </p>
-            {story ? (
-              <StoryNumbers story={story} />
-            ) : loading ? (
-              <p className="text-sm text-muted-foreground" role="status">
-                Running the demo incident on the engine…
-              </p>
-            ) : (
-              <StoryWithoutNumbers />
-            )}
-            <div className="flex flex-wrap items-center gap-3">
-              <Button asChild size="lg">
-                <Link to="/demo">
-                  <Play aria-hidden /> Watch the 1-minute demo
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline">
-                <Link to="/guided" state={WRITE_STATE}>
-                  Skip the demo, describe a problem <ArrowRight aria-hidden />
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </section>
-      </div>
-      <ChainReaction />
-    </section>
-  )
-}
-
-/** The fleet in one line, counted from the world the engine uses (GET /api/world). */
-function FleetSummary() {
-  const { data } = useQuery({
-    queryKey: ['demo-world'],
-    queryFn: ({ signal }) => getDemoWorld({ signal }),
-    retry: false,
-    staleTime: Infinity,
-  })
-  if (!data) return null
-  const f = fleetSummary(data)
-  const items: { icon: LucideIcon; text: string }[] = [
-    { icon: Truck, text: `${f.trucks} trucks (${f.refrigerated} refrigerated, ${f.dry} dry)` },
-    { icon: Route, text: `${f.routes} routes` },
-    { icon: Package, text: `${f.shipments} shipments today, ${f.critical} critical` },
-    { icon: MapPin, text: `${f.sites} sites` },
-  ]
-  return (
-    <ul aria-label="Today's network" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-      {items.map((i) => (
-        <li key={i.text} className="inline-flex items-center gap-1.5">
-          <i.icon className="size-4" aria-hidden /> {i.text}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-/** What each origin means for the numbers above it (CLAUDE.md honesty rules). */
-const ORIGIN_NOTE: Record<ResultOrigin, string> = {
-  ENGINE: 'Computed by the deterministic engine for this incident.',
-  FAKE_ENGINE: 'Placeholder values from the fake engine, not engine output.',
-  FIXTURE: "Illustrative values from the playbook's hand calculation, not engine output.",
-}
-
-function StoryNumbers({ story }: { story: DemoStory }) {
-  const { baseline, greedy, recommended } = story
-  return (
-    <>
-      <dl className={cn('grid gap-3', greedy ? 'sm:grid-cols-3' : 'grid-cols-2')}>
-        <div className="rounded-md border border-disruption/40 bg-disruption-soft p-3">
-          <dt className="text-sm font-medium text-disruption">At risk if nothing is done</dt>
-          <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(baseline.metrics.objective_eur)}</dd>
-        </div>
-        {greedy && (
-          <div className="rounded-md border border-border-strong bg-card p-3">
-            <dt className="text-sm font-medium text-muted-foreground">A quick fix costs</dt>
-            <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(greedy.metrics.objective_eur)}</dd>
-          </div>
-        )}
-        <div className="rounded-md border border-recovery/40 bg-recovery-soft p-3">
-          <dt className="text-sm font-medium text-recovery">TRACE's fix costs</dt>
-          <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(recommended.metrics.objective_eur)}</dd>
-        </div>
-      </dl>
-      <p className="text-xs text-muted-foreground">
-        <span className="mr-1 rounded-sm bg-muted px-1 font-mono">{recommended.origin}</span>
-        {ORIGIN_NOTE[recommended.origin]}
-      </p>
-    </>
-  )
-}
-
-function StoryWithoutNumbers() {
-  return (
-    <p className="text-sm text-muted-foreground">
-      Doing nothing makes a critical cold shipment miss its delivery. TRACE evaluates recovery plans with the
-      engine and shows what each one costs before you choose.
-    </p>
-  )
-}
-
-function SectionHeader({ id, eyebrow, title }: { id: string; eyebrow: string; title: string }) {
-  return (
-    <div className="mb-5 border-b border-border-strong pb-3">
-      <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">{eyebrow}</p>
-      <h2 id={id} className="mt-1 text-2xl font-semibold tracking-tight">
-        {title}
-      </h2>
-    </div>
-  )
-}
-
-function HowItWorks() {
-  return (
-    <section aria-labelledby="how-h">
-      <SectionHeader id="how-h" eyebrow="How it works" title="From an incident to a decision in three steps" />
-      <ol className="grid gap-4 md:grid-cols-3">
-        {STEPS.map((step, i) => (
-          <li key={step.title} className="rounded-md border border-border-strong bg-card">
-            <div className="flex items-center gap-3 border-b border-border-strong bg-panel-header px-4 py-2">
-              <span className="font-mono text-sm font-semibold text-recovery">{String(i + 1).padStart(2, '0')}</span>
-              <step.icon className="size-4 text-muted-foreground" aria-hidden />
-              <h3 className="font-semibold">{step.title}</h3>
-            </div>
-            <p className="p-4 text-sm text-muted-foreground">{step.text}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}
-
-function AiAndEngine() {
-  return (
-    <section aria-labelledby="ai-h">
-      <SectionHeader id="ai-h" eyebrow="Trust" title="The AI proposes, the engine checks every plan" />
-      <div className="grid items-stretch gap-4 md:grid-cols-[1fr_auto_1fr]">
-        <div className="rounded-md border border-border-strong bg-card p-4">
-          <p className="flex items-center gap-2 font-semibold">
-            <Cpu className="size-4 text-info" aria-hidden /> AI proposes
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            The AI reads what happened and suggests fixes, like "move the cold shipment to another truck" or
-            "make the next trip wait 10 minutes". It never makes up a number and never runs code.
-          </p>
-        </div>
-        <ArrowRight className="hidden size-5 self-center text-muted-foreground md:block" aria-hidden />
-        <div className="rounded-md border border-border-strong bg-card p-4">
-          <p className="flex items-center gap-2 font-semibold">
-            <ShieldCheck className="size-4 text-recovery" aria-hidden /> Engine checks
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Every idea, from the AI or from fixed rules, is played out on a copy of the whole day. An impossible
-            one, like cold goods on a truck without a fridge, is thrown out, and you see why.
-          </p>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-/** One status line from GET /api/health instead of a developer panel. */
+/** One quiet status line from GET /api/health, at the bottom. */
 function SystemStatus() {
   const health = useQuery({ queryKey: ['health'], queryFn: getHealth, retry: false })
   return (
-    <section aria-label="System status" className="border-t border-border-strong pt-4">
+    <section aria-label="System status" className="mx-auto w-full max-w-6xl border-t border-border-strong px-6 py-4">
       <p className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground" aria-live="polite">
         <span className="text-xs font-semibold tracking-wider uppercase">System</span>
         {health.isPending && <span>Checking…</span>}
@@ -267,7 +63,7 @@ function SystemStatus() {
           <>
             <StatusDot ok={health.data.engine_ready} label={health.data.engine_ready ? 'Engine ready' : 'Engine not ready'} />
             <StatusDot ok={health.data.agents_ready} label={health.data.agents_ready ? 'Agents ready' : 'Agents not ready'} />
-            <StatusDot ok={health.data.llm_enabled} label={health.data.llm_enabled ? 'LLM on' : 'LLM off'} />
+            <StatusDot ok={health.data.llm_enabled} label={health.data.llm_enabled ? 'AI on' : 'AI off'} />
             <span className="font-mono text-xs">v{health.data.version}</span>
           </>
         )}

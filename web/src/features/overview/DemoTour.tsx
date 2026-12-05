@@ -185,24 +185,43 @@ function SLIDES(story: DemoStory | null, world: Index): Slide[] {
     },
     {
       title: 'Your turn',
-      lead: 'Run this same breakdown step by step, or describe a problem of your own. TRACE asks if anything is unclear.',
+      lead: 'Report a breakdown, the example or your own, and TRACE takes you through four short pages. It asks if anything is unclear.',
       body: (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Button asChild size="lg" className="h-auto py-4">
-            <Link to="/guided" state={DEMO_STATE}>
-              <Play aria-hidden /> Try this example step by step
-            </Link>
-          </Button>
-          <Button asChild size="lg" variant="outline" className="h-auto py-4">
-            <Link to="/guided" state={WRITE_STATE}>
-              <PencilLine aria-hidden /> Describe my own problem
-            </Link>
-          </Button>
-        </div>
+        <>
+          <ol aria-label="The four pages" className="grid gap-2 sm:grid-cols-4">
+            {NEXT_PAGES.map((page, i) => (
+              <li key={page.title} className="rounded-md bg-muted p-3">
+                <p className="font-mono text-sm font-semibold text-recovery">{i + 1}</p>
+                <p className="mt-1 font-medium">{page.title}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{page.text}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Button asChild size="lg" className="h-auto py-4">
+              <Link to="/guided" state={DEMO_STATE}>
+                <Play aria-hidden /> Try this example step by step
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="h-auto py-4">
+              <Link to="/guided" state={WRITE_STATE}>
+                <PencilLine aria-hidden /> Describe my own problem
+              </Link>
+            </Button>
+          </div>
+        </>
       ),
     },
   ]
 }
+
+/** The guided pages after "Report a breakdown" (same titles as the stepper). */
+const NEXT_PAGES = [
+  { title: 'What happened', text: 'The breakdown in one sentence, and the short answer.' },
+  { title: 'What it affects', text: 'Which deliveries arrive late or not at all.' },
+  { title: 'Possible fixes', text: 'Each fix the engine tested, with its cost.' },
+  { title: 'Our recommendation', text: 'The best fix, why it wins, and its proof.' },
+]
 
 const TONE = {
   danger: 'text-danger',

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
-import { Navigate, useParams } from 'react-router'
+import { ArrowRight } from 'lucide-react'
+import { Link, Navigate, useParams } from 'react-router'
 import { getRun } from '@/api/client'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { useWorld } from './labels'
@@ -19,10 +20,13 @@ const INTRO: Record<StepKey, string> = {
   recommendation: 'The fix TRACE recommends, and why you can rely on it.',
 }
 
+const START =
+  'Tell TRACE which truck broke down. In a few seconds it shows who is affected and the best fix, then walks you through the details.'
+
 /**
  * Guided view (Aya 1): four steps from an incident to a decision, in plain language.
  * /guided is step 1 without a run; /guided/:runId/:step reads one run. Steps 2-4 open once the
- * run is complete. Expert view (/workspace/:runId) shows the same run with every detail.
+ * run is complete. The workspace (/workspace/:runId) shows the same run with every detail.
  */
 export function GuidedPage() {
   const { runId, step } = useParams()
@@ -31,7 +35,8 @@ export function GuidedPage() {
 }
 
 function Guided({ runId, step }: { runId?: string; step: StepKey }) {
-  const label = STEPS.find((s) => s.key === step)!.label
+  // Before a run exists this page is where a breakdown is declared: say so in its title.
+  const label = runId ? STEPS.find((s) => s.key === step)!.label : 'Report a breakdown'
   useDocumentTitle(label)
   const { index: world } = useWorld()
   // Same query key as the rest of the app: step 1's progress keeps it fresh while the run works.
@@ -63,7 +68,15 @@ function Guided({ runId, step }: { runId?: string; step: StepKey }) {
         <h1 ref={heading} tabIndex={-1} className="text-3xl font-semibold tracking-tight focus:outline-none">
           {label}
         </h1>
-        <p className="mt-1 text-muted-foreground">{INTRO[step]}</p>
+        <p className="mt-1 text-muted-foreground">{runId ? INTRO[step] : START}</p>
+        {runId && complete && (
+          <Link
+            to={`/workspace/${encodeURIComponent(runId)}`}
+            className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            See every detail in the workspace <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        )}
       </div>
 
       {!runId && <StepIncident />}
