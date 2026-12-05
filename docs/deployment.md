@@ -2,7 +2,7 @@
 
 Owner: Wassim (OPS-01, PLT-07). Status: **public demo deployed on Render Free and verified on
 2026-12-05**: https://trace-demo-mf8k.onrender.com (branch `main`, v0.2-stable). Infrastructure
-plans for V2: [infrastructure/](infrastructure/README.md).
+plans for V2: `docs/infrastructure/` (separate PR).
 
 ## Local development
 
