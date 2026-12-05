@@ -99,3 +99,24 @@ jobs:
       - name: Optional OpenTelemetry tracing tests (PLT-06, must not be skipped)
         run: uv run pytest tests/api/test_tracing.py -rs | tee /tmp/otel.log; ! grep -q "SKIPPED" /tmp/otel.log
         shell: bash -euo pipefail {0}
+
+  staging-image:
+    name: Staging image (TRACE_UV_GROUPS=platform builds, mode guards)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the staging variant of the root Dockerfile
+        run: docker build --build-arg TRACE_UV_GROUPS=platform -t trace-staging:ci .
+      - name: Platform packages, migrations and start script are present
+        run: |
+          docker run --rm --entrypoint python trace-staging:ci -c "import alembic, psycopg, sqlalchemy"
+          docker run --rm --entrypoint sh trace-staging:ci -c \
+            "test -f /app/backend/alembic.ini && test -d /app/backend/migrations/versions && test -f /app/ops/staging/supervise.py"
+      - name: start.sh refuses unsafe or incomplete configurations (exit 2)
+        shell: bash
+        run: |
+          set -u
+          expect2() { set +e; docker run --rm "$@" trace-staging:ci sh /app/ops/staging/start.sh; rc=$?; set -e; test "$rc" -eq 2; }
+          expect2 -e TRACE_PROCESS_MODE=migrate
+          expect2 -e TRACE_PROCESS_MODE=combined
+          expect2 -e TRACE_DEV_AUTH=true
