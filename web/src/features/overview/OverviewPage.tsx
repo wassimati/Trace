@@ -244,7 +244,7 @@ function TheProblem() {
       </ul>
       <p className="mt-4 rounded-md border border-recovery/40 bg-recovery-soft px-4 py-3 text-sm">
         <span className="font-semibold text-recovery">TRACE&apos;s answer:</span> it shows the chain reaction, tests
-        every possible fix on a copy of the day, and recommends the one that does the least damage, with the proof.
+        many possible fixes on a copy of the day, and recommends the best one it checked, with the proof.
       </p>
     </section>
   )
