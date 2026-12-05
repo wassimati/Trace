@@ -1,7 +1,9 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { startPractice, practiceApi } from '@/api/practice'
 import { AppShell } from './AppShell'
 import { WorkspacePage } from './WorkspacePage'
 
@@ -15,14 +17,26 @@ function renderAt(path: string) {
           { path: 'workspace', element: <WorkspacePage /> },
           { path: 'workspace/:runId', element: <h1>Workspace of a run</h1> },
           { path: 'guided/:runId/:step', element: <h1>Guided step</h1> },
+          { path: 'account/orgs/:orgId', element: <h1>Members</h1> },
         ],
       },
     ],
     { initialEntries: [path] },
   )
-  render(<RouterProvider router={router} />)
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={qc}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
   return router
 }
+
+afterEach(() => {
+  sessionStorage.clear()
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+})
 
 describe('AppShell', () => {
   it('shows every page in the main navigation, with no hidden screens', () => {
@@ -59,5 +73,24 @@ describe('AppShell', () => {
     expect(skip).toHaveAttribute('href', '#main')
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main')
   })
-})
 
+  it('signed out, the header keeps the fictional demo company (v1 demo unaffected)', async () => {
+    vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'x' } }), { status: 401 })))
+    renderAt('/')
+    expect(await screen.findByText('Semicolon Logistics (fictional)')).toBeInTheDocument()
+  })
+
+  it('signed in, the header shows who you are and the organization you opened last', async () => {
+    startPractice('Dana Dispatcher')
+    const first = practiceApi.createOrg('North Freight')
+    const second = practiceApi.createOrg('South Freight') // newest is listed first
+    renderAt(`/account/orgs/${first.org_id}`)
+    const badge = await screen.findByRole('link', { name: /North Freight/ })
+    expect(badge).toHaveTextContent('Dana Dispatcher · North Freight (practice)')
+    expect(badge).toHaveAttribute('href', `/account/orgs/${first.org_id}`)
+    expect(second.name).toBe('South Freight')
+    await userEvent.click(screen.getByRole('link', { name: 'Home' }))
+    expect(screen.getByRole('link', { name: /Dana Dispatcher/ })).toHaveTextContent('North Freight')
+  })
+})

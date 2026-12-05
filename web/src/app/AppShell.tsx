@@ -1,6 +1,7 @@
 import { Route } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { dataMode } from '@/api/mode'
+import { AccountBadge } from '@/features/account/AccountBadge'
 import { cn } from '@/ui/utils'
 
 /**
@@ -53,7 +54,9 @@ export function AppShell() {
               ))}
             </ul>
           </nav>
-          <span className="ml-auto text-xs text-on-graphite-muted">Semicolon Logistics (fictional)</span>
+          <div className="ml-auto">
+            <AccountBadge />
+          </div>
         </div>
       </header>
       {dataMode === 'mock' && (
