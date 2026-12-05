@@ -94,6 +94,8 @@ def tenants(engines):
 # ---------------------------------------------------------------- HTTP (API tests)
 
 ALL = [
+    "decision:approve",
+    "decision:read",
     "incident:report",
     "analysis:run",
     "analysis:read",
@@ -142,7 +144,9 @@ def member(engines):
     as a request header."""
     _, migrator = engines
 
-    def add(tenant, permissions=ALL) -> dict[str, str]:
+    def add(
+        tenant, permissions=ALL, *, approval_limit_minor=None, currency="EUR", site_ids=None
+    ) -> dict[str, str]:
         import uuid
 
         user = uuid.uuid4()
@@ -155,11 +159,20 @@ def member(engines):
             )
             c.execute(
                 text(
-                    "INSERT INTO memberships (id, tenant_id, user_id, permissions)"
-                    " VALUES (:i, :t, :u, :p)"
+                    "INSERT INTO memberships (id, tenant_id, user_id, permissions, site_ids,"
+                    " approval_limit_minor, currency) VALUES (:i, :t, :u, :p, :s, :l, :c)"
                 ),
-                {"i": uuid.uuid4(), "t": tenant, "u": user, "p": list(permissions)},
+                {
+                    "i": uuid.uuid4(),
+                    "t": tenant,
+                    "u": user,
+                    "p": list(permissions),
+                    "s": None if site_ids is None else list(site_ids),
+                    "l": approval_limit_minor,
+                    "c": currency,
+                },
             )
-        return {"Cookie": f"trace_session=dev.{user}"}
+        # the test-only session cookie, plus the CSRF header every v2 write needs (D-40)
+        return {"Cookie": f"trace_session=dev.{user}", "X-TRACE-CSRF": "1"}
 
     return add
