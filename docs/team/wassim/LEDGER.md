@@ -22,7 +22,8 @@ Registry: `docs/implementation/tasks.json` (develop shows `todo` for work that i
 | PLT-08 | in review (on #20) | `feat/v2-wassim-plt08-backup` @ 7d6fe6e | #24 | CI green (drill runs in CI); 3 real drills | review |
 | ENG-02 | in review | `feat/v2-wassim-eng02-replay` @ bafff19 | #25 | CI green; PG 117 passed | Soultane: LLM-output recording |
 | Staging image | in review | `feat/v2-wassim-staging-image` | #28 | CI green incl. image job; measured 512 MB / 0.1 CPU | review; not deployed |
-| ENG-03 | in progress | `feat/v2-wassim-eng03-scale` | — | — | — |
-| Integration candidate 2 | built and verified locally | `rc/v2-integration-2` @ 6a4983e | — (not a PR) | make check: 401 passed/11 skipped, 265 vitest; PG 164 passed, 0 skipped | GitHub CI |
-| PLT-09 | not started: licences per source need a human decision | — | — | — | — |
+| ENG-03 | in review: measured, **targets not met** (D-70) | `feat/v2-wassim-eng03-scale` @ e74192c | #29 | CI green; 5/50/250/2,500 vehicles | review; fix findings 2–4 |
+| ENG-03 finding 1 (perf) | in review | `perf/v2-wassim-causal-index` | #30 | identical sha256 at 3 sizes; 2,500: 6.93 → 0.72 s per evaluation | review |
+| PLT-09 | in review (FR enabled, ES disabled, MA FIXTURE) | `feat/v2-wassim-plt09-providers` | #31 | CI green; 338 passed | review; contract proposal D-74 |
+| Integration candidate 2 | verified | `rc/v2-integration-2` @ 530ccfc (develop + #16–#31 except #14, #15) | — (not a PR) | @6a4983e: GitHub CI 6/6 green incl. real-API e2e; PG 164 passed, 0 skipped. @530ccfc: make check 458 passed/11 skipped, 265 vitest | reviews |
 | INT-01 | blocked: TEN-06, AI-10, RES-06 | — | — | — | — |
