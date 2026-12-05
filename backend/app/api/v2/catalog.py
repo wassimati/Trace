@@ -297,6 +297,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         idempotent="Idempotency-Key header",
         preconditions="draft.snapshot_id is the active snapshot",
         tags=("incidents",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -308,6 +309,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.Page[s.IncidentView],
         paginated=True,
         tags=("incidents",),
+        status=IMPLEMENTED,
     ),
     E(
         "POST",
@@ -391,6 +393,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         idempotent="body idempotency_key",
         preconditions="snapshot_hash is the active snapshot",
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -401,6 +404,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Wassim",
         s.AnalysisView,
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -411,6 +415,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Wassim",
         ScenarioDetail,
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "POST",
