@@ -71,6 +71,25 @@ Consequences for any future claim:
 A hypothesis is accepted or rejected only from benchmark runs specified in (d). No prompt or
 search tuning may use the new held-out cases.
 
+### Evidence so far (AI-06, 2026-12-05)
+
+| # | Status | Evidence |
+|---|---|---|
+| H1 | **Gap confirmed; rejected as the cause** | Driver shifts are missing from `Toolbox.context` (3 cases send an identical prompt). But 8 cases returned identical actions although their prompts are not all the same, and `demo` answered differently from the two cases sharing its prompt. |
+| H2 | Untested | Needs the search-guided arm (AI-07). |
+| H3 | Trigger confirmed, effect untested | No revision ran in 14/14 cases because every AI plan was feasible. Whether feedback helps needs the revision arm. |
+| H4 | Untested | Needs a native function-calling arm. |
+
+**Plateau explained** (run `bench/results/20261205T163043Z.json`, `gemini-3.1-flash-lite`, one run per case):
+
+- 13 of 14 cases moved SH-21, SH-22 and SH-23 from L-12 to L-14. No plan in any case held L-30, the onward leg SH-21 needs. 11 cases scored EUR 3,075.
+- Diagnostic, not an AI result: the engine re-evaluated the three transfers plus a hold on L-30. In all 8 cases that returned exactly those transfers, a 10 min hold gives EUR 75 and no critical breach; 5 min stays at EUR 3,075.
+- With `heldout_slow_transfer`, holds up to 15 min do not help.
+- The prompt already states the connection rule, so stating it is not enough for this model in this run. Whether engine feedback fixes it (H3) is untested.
+- The held-out cases have now been inspected. AI-07 and AI-08 need new ones.
+
+`bench/run.py` stores each AI plan, prompt and raw reply. The prompt was not changed.
+
 ---
 
 ## (c) Search-guided Gemini revision (design)

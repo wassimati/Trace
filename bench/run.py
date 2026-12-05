@@ -8,6 +8,7 @@ Add --hybrid to compare Gemini plans (needs <repo>/.env).
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import platform
 import subprocess
@@ -114,7 +115,12 @@ def intake_report() -> dict:
     for name, text, expect in TEXT_CASES:
         got = asyncio.run(investigate(world, text))
         asked = isinstance(got, ClarificationRequest)
-        out[name] = {"expected_clarification": expect, "asked": asked, "ok": asked == expect}
+        out[name] = {
+            "expected_clarification": expect,
+            "asked": asked,
+            "ok": asked == expect,
+            "parser": "rule_based",  # no model is called here
+        }
     return out
 
 
@@ -130,8 +136,29 @@ def row(item, simulations=None, ms=None):
     }
 
 
+def sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def record_calls(llm) -> list[dict]:
+    """Keep what was sent to the model and what came back. Synthetic data only."""
+    calls: list[dict] = []
+    generate = llm.generate
+
+    async def recording(*, system, prompt, schema):
+        call = {"system_sha256": sha(system), "prompt_sha256": sha(prompt), "prompt": prompt}
+        calls.append(call)
+        reply = await generate(system=system, prompt=prompt, schema=schema)
+        call["reply"] = reply.text
+        return reply
+
+    llm.generate = recording
+    return calls
+
+
 async def hybrid_row(engine, world, incident, llm):
     """AI plans only. A degraded run is not a result."""
+    calls = record_calls(llm)
     out = await run_recovery(engine, world, incident=incident, llm=llm, hybrid_requested=True)
     plans = [c for c in out.candidates if c.plan.source == PlanSource.LLM]
     ranked = rank(plans)
@@ -142,6 +169,15 @@ async def hybrid_row(engine, world, incident, llm):
         "llm_calls": out.llm_calls,
         "input_tokens": out.input_tokens,
         "output_tokens": out.output_tokens,
+        "plans": [
+            {
+                "plan": c.plan.model_dump(mode="json"),
+                "feasible": c.result.feasible,
+                "objective_eur": c.result.metrics.objective_eur,
+            }
+            for c in plans
+        ],
+        "calls": calls,
     }
     if ranked:
         entry.update(ranked[0].result.metrics.model_dump())
@@ -249,4 +285,5 @@ def main() -> int:
     return 0
 
 
-raise SystemExit(main())
+if __name__ == "__main__":
+    raise SystemExit(main())

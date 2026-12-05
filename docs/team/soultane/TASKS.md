@@ -5,7 +5,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-06 — Benchmark forensics: store proposed plans and prompts; explain the EUR 3,075 plateau
 
-- Phase / priority / status: submission / P0 / todo
+- Phase / priority / status: submission / P0 / in_review
 - Reviewer: Aya 1
 - Depends on: none
 - Paths: bench/, backend/app/agents/
@@ -19,7 +19,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Aya 1
-- Depends on: AI-06 (Soultane, todo)
+- Depends on: AI-06 (Soultane, in_review)
 - Paths: backend/app/agents/, backend/app/recovery/
 - Spec: docs/implementation/AI_PLAN.md
 - Acceptance:
