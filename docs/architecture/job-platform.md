@@ -298,6 +298,7 @@ an *estimate* from the design, not a measurement.
   limit is the per-process limit × replicas.
 - LISTEN/NOTIFY is not used yet (ADR 0005 allows it as a wake-up hint); workers poll every
   `--poll` s (1 s) when idle, streams every `TRACE_SSE_POLL_S`.
-- The outbox relay (PLT-04) does not exist yet: `job.completed` and `snapshot.created` rows
-  accumulate until it does.
+- The outbox relay (PLT-04) runs on the io worker and delivers `job.completed`,
+  `snapshot.created` and `decision.approved` rows to the registered consumers (built in: the
+  audit fan-out); see [jobs-and-events.md](jobs-and-events.md#relay-as-implemented-plt-04).
 - Identity is an interim seam until TEN-02; production refuses every request with 501.

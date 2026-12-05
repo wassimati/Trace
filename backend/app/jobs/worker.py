@@ -10,6 +10,11 @@ parallel by asyncio). Loop:
     requests; a lost lease stops all further writes (fencing)
     persist: succeeded | retry (backoff + jitter) | failed | cancelled
 
+Outbox relay (PLT-04, app/jobs/outbox.py): the io worker also runs the relay as a periodic
+step of its loop (every --relay-every s, one batch of at most TRACE_OUTBOX_BATCH events)
+and prunes published rows older than TRACE_OUTBOX_RETENTION_S (every --prune-every s).
+Disable with --no-relay or TRACE_OUTBOX_RELAY=0. The cpu worker never relays.
+
 Shutdown: SIGTERM/SIGINT finish the current job, then exit (the lease protects the job if
 the process is killed instead). A process that dies mid-job leaves a running job whose lease
 expires; any worker's reaper then retries it (or fails it with LEASE_EXPIRED when no attempt
@@ -52,6 +57,7 @@ from app.jobs.handlers import (
     _Signals,
 )
 from app.jobs.metrics import WORKER
+from app.jobs.outbox import OutboxRelay, RelayConfig
 from app.jobs.store import Claim, JobStore
 from app.platform import tracing
 from app.platform.db import make_engine, pool_status
@@ -235,6 +241,38 @@ def _fail(store: JobStore, claim: Claim, code: str, message: str, *, retryable: 
     return f"{status.value}:{code}" if status != JobStatus.QUEUED else f"retry:{code}"
 
 
+class RelayStep:
+    """The relay as a periodic step of the io worker loop. Returns True when it delivered
+    something (the loop then polls again without sleeping)."""
+
+    def __init__(self, relay: OutboxRelay, every_s: float, prune_every_s: float) -> None:
+        self.relay, self.every_s, self.prune_every_s = relay, every_s, prune_every_s
+        self._last_run = self._last_prune = float("-inf")
+
+    def __call__(self) -> bool:
+        now = time.monotonic()
+        if now - self._last_prune >= self.prune_every_s:
+            self._last_prune = now
+            pruned = self.relay.prune()
+            if pruned:
+                _log("outbox.pruned", rows=pruned, worker=self.relay.worker)
+        if now - self._last_run < self.every_s:
+            return False
+        self._last_run = now
+        run = self.relay.run_once()
+        if run.claimed:
+            _log(
+                "outbox.relayed",
+                claimed=run.claimed,
+                published=run.published,
+                retried=run.retried,
+                dead=run.dead,
+                lease_lost=run.lease_lost,
+                worker=self.relay.worker,
+            )
+        return run.claimed > 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--queue", choices=[q.value for q in JobQueue], required=True)
@@ -250,6 +288,13 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         default=_int_env("TRACE_WORKER_METRICS_PORT"),
         help="serve this process's Prometheus metrics on this port (default: off)",
+    )
+    parser.add_argument(
+        "--no-relay", action="store_true", help="io queue: do not run the outbox relay"
+    )
+    parser.add_argument("--relay-every", type=float, default=1.0, help="outbox relay period (s)")
+    parser.add_argument(
+        "--prune-every", type=float, default=600.0, help="outbox retention period check (s)"
     )
     args = parser.parse_args(argv)
     url = os.environ.get("TRACE_DATABASE_URL")
@@ -269,6 +314,17 @@ def main(argv: list[str] | None = None) -> int:
     stopping = threading.Event()
     server = _start_metrics(args.metrics_port, store, queue)
     tracing.configure(f"trace-worker-{queue.value}", tracing.env_enabled())
+    relay_step: RelayStep | None = None
+    if (
+        queue == JobQueue.IO
+        and not args.no_relay
+        and os.environ.get("TRACE_OUTBOX_RELAY", "1") != "0"
+    ):
+        relay_step = RelayStep(
+            OutboxRelay(store.engine, worker, RelayConfig.from_env()),
+            args.relay_every,
+            args.prune_every,
+        )
 
     def _stop(signum, _frame):
         _log("worker.stopping", worker=worker, signal=signum)
@@ -276,14 +332,21 @@ def main(argv: list[str] | None = None) -> int:
 
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
-    _log("worker.started", worker=worker, lease_s=cfg.lease_s, tenant_cap=cfg.tenant_cap)
+    _log(
+        "worker.started",
+        worker=worker,
+        lease_s=cfg.lease_s,
+        tenant_cap=cfg.tenant_cap,
+        outbox_relay=relay_step is not None,
+    )
     last_reap = 0.0
     while not stopping.is_set():
         reap = time.monotonic() - last_reap >= cfg.reap_every_s
         if reap:
             last_reap = time.monotonic()
         try:
-            did = run_one(store, queue, worker, cfg, reap=reap)
+            relayed = relay_step() if relay_step is not None else False
+            did = run_one(store, queue, worker, cfg, reap=reap) or relayed
         except (OperationalError, DBAPIError):
             WORKER.db_errors.inc(queue=queue.value)
             log.warning(json.dumps({"event": "worker.db_unavailable", "worker": worker}))

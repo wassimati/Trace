@@ -374,7 +374,7 @@ def build_jobs_router() -> APIRouter:
 
 
 def job_metrics(engine: Engine | None) -> str:
-    """Prometheus text for job queues and open SSE streams (PLT-06).
+    """Prometheus text for job queues, outbox states (PLT-04) and open SSE streams (PLT-06).
 
     Queue state is read from PostgreSQL at scrape time (JobStore.queue_metrics), so it is
     correct whatever the number of API and worker processes; several API replicas report the
@@ -449,6 +449,19 @@ def job_metrics(engine: Engine | None) -> str:
         "trace_db_pool_connections",
         "Connections of this process's database pool.",
         [({"state": k}, v) for k, v in sorted(pool_status(engine).items())],
+    )
+    from app.jobs.outbox import outbox_stats
+
+    outbox = outbox_stats(engine)
+    text_ += render_gauges(
+        "trace_outbox_events",
+        "Outbox events by state (pending, published, failed).",
+        [({"state": st}, n) for st, n, _ in outbox],
+    )
+    text_ += render_gauges(
+        "trace_outbox_oldest_seconds",
+        "Age of the oldest event per outbox state.",
+        [({"state": st}, round(age, 3)) for st, _, age in outbox if age is not None],
     )
     return text_ + render_gauges(
         "trace_job_metrics_up", "1 if job metrics were read from PostgreSQL.", [({}, 1)]
