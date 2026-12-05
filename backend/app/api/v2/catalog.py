@@ -574,6 +574,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (404, 410),
         idempotent="repeatable",
         preconditions="token signed, unexpired, single decision",
+        status=IMPLEMENTED,
         tags=("notifications",),
     ),
 )

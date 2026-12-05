@@ -150,10 +150,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [PLANNED TEN-08, Aya 1] Driver acknowledges an instruction (signed link)
-         * @description Permission: `none (see preconditions)`. Idempotency: repeatable. Pagination: none. Preconditions: token signed, unexpired, single decision. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.
+         * Driver acknowledges an instruction (signed link)
+         * @description Permission: none (public link). Idempotency: repeatable. Pagination: none. Ticket: TEN-08. No login. Pressing again returns the first time.
          */
-        post: operations["post__acknowledgements__token__api_v2_acknowledgements__token__post"];
+        post: operations["acknowledge_api_v2_acknowledgements__token__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3630,7 +3630,7 @@ export interface operations {
             };
         };
     };
-    post__acknowledgements__token__api_v2_acknowledgements__token__post: {
+    acknowledge_api_v2_acknowledgements__token__post: {
         parameters: {
             query?: never;
             header?: never;
@@ -3675,15 +3675,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */

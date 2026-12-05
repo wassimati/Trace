@@ -12,6 +12,7 @@ import { ApiRequestError } from './client'
 import { getDataMode } from './mode'
 import { isPractice, practiceApi } from './practice'
 import type {
+  Acknowledgement,
   AnalysisView,
   ApiError,
   DecisionRecord,
@@ -258,4 +259,9 @@ export function approvePlan(
 
 export async function listDecisions(orgId: string, opts: { signal?: AbortSignal } = {}): Promise<DecisionRecord[]> {
   return (await v2<Page<DecisionRecord>>(orgPath(orgId, 'decisions?limit=50'), { signal: opts.signal })).items
+}
+
+/** A driver confirms new instructions from a link (TEN-08). No login; pressing again is fine. */
+export async function acknowledge(token: string): Promise<Acknowledgement> {
+  return v2<Acknowledgement>(`/acknowledgements/${encodeURIComponent(token)}`, { method: 'POST' })
 }

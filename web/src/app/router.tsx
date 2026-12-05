@@ -4,6 +4,7 @@ import { IncidentIntake } from '@/features/incident/IncidentIntake'
 import { AiPage } from '@/features/ai/AiPage'
 import { AccountPage } from '@/features/account/AccountPage'
 import { DataPage } from '@/features/account/DataPage'
+import { AcknowledgePage } from '@/features/decision/AcknowledgePage'
 import { DecisionsPage } from '@/features/decision/DecisionsPage'
 import { MembersPage } from '@/features/account/MembersPage'
 import { NetworkPage } from '@/features/account/NetworkPage'
@@ -16,6 +17,8 @@ import { WorkspacePage } from './WorkspacePage'
 
 /** Route table. */
 export const routes: RouteObject[] = [
+  // a driver's link: a page of its own, without the app's menus
+  { path: 'ack/:token', element: <AcknowledgePage /> },
   {
     element: <AppShell />,
     children: [

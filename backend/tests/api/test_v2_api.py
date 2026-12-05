@@ -37,6 +37,7 @@ def test_v2_health_lists_every_endpoint_and_is_honest(tmp_path):
     assert body["enabled"] is True and len(body["endpoints"]) == len(catalog.ENDPOINTS)
     implemented = [e for e in body["endpoints"] if e["status"] == "IMPLEMENTED"]
     assert sorted(e["path"] for e in implemented) == [
+        "/api/v2/acknowledgements/{token}",
         "/api/v2/health",
         "/api/v2/me",
         "/api/v2/orgs",

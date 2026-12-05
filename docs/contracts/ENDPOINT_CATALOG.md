@@ -58,6 +58,6 @@ Rules for every v2 endpoint:
 | POST | `/api/v2/orgs/{org_id}/copilot/messages` | analysis:read | CopilotMessage | CopilotReply | 200 | 401, 403, 404, 422, 429, 503, 501 | no | — | — | AI-14 / Soultane | PLANNED |
 | GET | `/api/v2/orgs/{org_id}/integrations/status` | integration:admin | — | list | 200 | 401, 403, 404, 501 | no | — | — | PLT-09 / Wassim | PLANNED |
 | GET | `/api/v2/orgs/{org_id}/fuel-prices` | network:read | — | Page[FuelPriceObservation] | 200 | 401, 403, 404, 501 | yes | — | — | PLT-09 / Wassim | PLANNED |
-| POST | `/api/v2/acknowledgements/{token}` | — | — | Acknowledgement | 200 | 404, 410, 501 | no | repeatable | token signed, unexpired, single decision | TEN-08 / Aya 1 | PLANNED |
+| POST | `/api/v2/acknowledgements/{token}` | — | — | Acknowledgement | 200 | 404, 410 | no | repeatable | token signed, unexpired, single decision | TEN-08 / Aya 1 | IMPLEMENTED |
 
-39 endpoints: 28 implemented, 11 planned.
+39 endpoints: 29 implemented, 10 planned.

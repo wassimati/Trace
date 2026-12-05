@@ -6062,8 +6062,8 @@
     },
     "/api/v2/acknowledgements/{token}": {
       "post": {
-        "description": "Permission: `none (see preconditions)`. Idempotency: repeatable. Pagination: none. Preconditions: token signed, unexpired, single decision. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.",
-        "operationId": "post__acknowledgements__token__api_v2_acknowledgements__token__post",
+        "description": "Permission: none (public link). Idempotency: repeatable. Pagination: none. Ticket: TEN-08. No login. Pressing again returns the first time.",
+        "operationId": "acknowledge_api_v2_acknowledgements__token__post",
         "parameters": [
           {
             "in": "path",
@@ -6116,16 +6116,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -6137,7 +6127,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-08, Aya 1] Driver acknowledges an instruction (signed link)",
+        "summary": "Driver acknowledges an instruction (signed link)",
         "tags": [
           "v2:notifications"
         ]

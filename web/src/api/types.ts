@@ -69,3 +69,9 @@ export type IncidentDraft = S['IncidentDraft']
 export type AnalysisView = S['AnalysisView']
 export type AnalysisScenario = S['AnalysisScenario']
 export type DecisionRecord = S['DecisionRecord']
+
+/** The driver's answer to an acknowledgement link (TEN-08). */
+export interface Acknowledgement {
+  acknowledged: boolean
+  at: string
+}

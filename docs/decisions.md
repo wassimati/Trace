@@ -135,3 +135,18 @@ sign-off table in `docs/golden/demo_worked.md` is for each member to tick.
   and the demo only; the production provider is still ADR 0006. Setup: `docs/identity-local.md`.
 - **Roles are UI presets** (Admin, Planner, Approver, Viewer in `web/src/features/account/roles.ts`)
   that fill in permissions; the API still stores and checks permissions only.
+
+## Driver acknowledgement links (TEN-08; 2026-12-05, Aya 1; Aya 2 and Wassim to review)
+
+- A link is made for one driver of one APPROVED decision; one link per (decision, driver),
+  never replaced, so an answer cannot be lost. Default life 24 h, at most 72 h; expired = 410.
+- "Signed" is met by a server-issued token of 256 random bits whose SHA-256 is the only thing
+  stored (`acknowledgements.token_hash`). A token the server did not issue never matches; a
+  leaked row cannot be replayed. No HMAC key to manage or rotate.
+- The driver page (`/ack/<token>`) records nothing on opening, because chat-app link previews
+  open links too; the driver presses "I got it". Pressing again returns the first time.
+- **Proposed contract addition (not in the frozen catalog; needs team agreement):**
+  `POST /orgs/{org_id}/decisions/{decision_id}/acknowledgement-links` (permission
+  `decision:approve`, body `{driver_ids, hours}`, 201 with the links, shown once) and
+  `GET` on the same path (permission `decision:read`, status per driver). Until it is agreed,
+  links are made with `uv run python -m app.notifications --org … --decision … --driver …`.
