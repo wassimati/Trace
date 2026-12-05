@@ -5,7 +5,11 @@ COPY --from=ghcr.io/astral-sh/uv:0.11.2 /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 COPY backend/pyproject.toml backend/uv.lock ./
-RUN uv sync --locked --no-dev --group platform --no-install-project
+# TRACE_OTEL=true adds the optional OpenTelemetry SDK (PLT-06); tracing still needs
+# TRACE_OTEL_ENABLED=true at run time.
+ARG TRACE_OTEL=false
+RUN uv sync --locked --no-dev --group platform \
+    $( [ "$TRACE_OTEL" = "true" ] && echo --group otel ) --no-install-project
 COPY backend/app ./app
 COPY backend/migrations ./migrations
 COPY backend/alembic.ini ./alembic.ini

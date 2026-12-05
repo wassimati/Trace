@@ -131,13 +131,14 @@ Rules (checked by `backend/tests/architecture/`, foundation):
 | Identity port | Foundation (in progress) | `backend/app/identity/port.py` |
 | Other `/api/v2` routes answering `501 NOT_IMPLEMENTED` | Foundation (in progress) | `backend/app/api/v2/` |
 | Architecture boundary tests | Foundation (in progress) | `backend/tests/architecture/` |
-| Opt-in `/metrics` (`TRACE_METRICS_ENABLED`) | Foundation (in progress) | see [ADR 0011](../adr/0011-release-and-deployment.md) |
+| Opt-in `/metrics` (`TRACE_METRICS_ENABLED`, optional bearer token), per-worker metrics port, queue gauges from PostgreSQL; optional OpenTelemetry traces (off by default) | Implemented, in review (PLT-06) | [../observability/METRICS.md](../observability/METRICS.md), [ADR 0011](../adr/0011-release-and-deployment.md) |
 | OIDC login, BFF session, memberships, RBAC | Designed, not implemented | [security-tenancy.md](security-tenancy.md) |
 | Row-level security policies and roles | Implemented for platform tables (forced RLS, app/migrator roles, two-tenant tests) | `backend/migrations/`, `backend/tests/platform/` |
 | Network CRUD API (TEN-04), CSV/XLSX import (TEN-05) | Designed, not implemented | [data-model.md](data-model.md), [snapshot-v2.md](snapshot-v2.md) |
 | Engine v2 (multi-day horizon, capacity vector, driving-time state) | Designed, not implemented | [snapshot-v2.md](snapshot-v2.md) |
 | N-1 vulnerability scan, robustness, Pareto, why-not | Designed, not implemented | [capability-map.md](capability-map.md) |
-| Outbox, notifications, approval with stale check, audit log | Designed, not implemented | [jobs-and-events.md](jobs-and-events.md) |
+| Outbox relay with idempotent consumers (at least once, dedupe by event id, dead letter, retention), built-in audit fan-out | Implemented, in review (PLT-04) | `backend/app/jobs/outbox.py`, [jobs-and-events.md](jobs-and-events.md#relay-as-implemented-plt-04) |
+| Notifications, audit chain verification endpoint | Designed, not implemented | [jobs-and-events.md](jobs-and-events.md) |
 | Driver acknowledgement links | Designed, not implemented | [ADR 0003](../adr/0003-scope-and-positioning.md) |
 | Fuel observations, provider status, geo tiers 2 and 3 | Designed, not implemented | [ADR 0010](../adr/0010-fuel-and-geo-data.md) |
 | OpenTelemetry tracing | Designed, not implemented (planned ticket) | [ADR 0011](../adr/0011-release-and-deployment.md) |

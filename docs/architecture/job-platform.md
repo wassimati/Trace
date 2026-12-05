@@ -256,11 +256,16 @@ which the catalogued body cannot carry: create it with `POST /jobs` (kind
 
 ## Observability
 
-`/metrics` (with `TRACE_METRICS_ENABLED`) adds `trace_jobs{queue,status}`,
-`trace_job_oldest_queued_seconds{queue}` and `trace_sse_streams`. Labels are closed sets;
-no tenant, job or user identifier appears (tested). Workers log one JSON object per line
-(`worker.started`, `job.claimed`, `job.finished` with outcome and duration, `job.lease_lost`,
-`worker.stopping`, `worker.stopped`); the database URL is never logged (tested).
+Full inventory, scrape targets and PromQL: [../observability/METRICS.md](../observability/METRICS.md)
+(PLT-06). In short: the API's `/metrics` (with `TRACE_METRICS_ENABLED`) reports queue state
+read from PostgreSQL at scrape time (`trace_jobs{queue,status}`,
+`trace_job_oldest_queued_seconds{queue}`) and its own `trace_sse_streams`; each worker
+process exposes its own counters (claims, outcomes, durations, queue wait, heartbeats) on
+`TRACE_WORKER_METRICS_PORT`. Labels are closed sets; no tenant, job or user identifier
+appears (tested). Workers log one JSON object per line (`worker.started`, `job.claimed`,
+`job.finished` with outcome and duration, `job.lease_lost`, `worker.stopping`,
+`worker.stopped`); the API logs `job.enqueued` with the request's correlation id; the
+database URL is never logged (tested).
 
 ## Measured performance
 
@@ -293,6 +298,7 @@ an *estimate* from the design, not a measurement.
   limit is the per-process limit × replicas.
 - LISTEN/NOTIFY is not used yet (ADR 0005 allows it as a wake-up hint); workers poll every
   `--poll` s (1 s) when idle, streams every `TRACE_SSE_POLL_S`.
-- The outbox relay (PLT-04) does not exist yet: `job.completed` and `snapshot.created` rows
-  accumulate until it does.
+- The outbox relay (PLT-04) runs on the io worker and delivers `job.completed`,
+  `snapshot.created` and `decision.approved` rows to the registered consumers (built in: the
+  audit fan-out); see [jobs-and-events.md](jobs-and-events.md#relay-as-implemented-plt-04).
 - Identity is an interim seam until TEN-02; production refuses every request with 501.

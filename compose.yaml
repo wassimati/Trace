@@ -3,6 +3,10 @@
 #
 #   docker compose --profile platform up        # PostgreSQL 16 + migrations + cpu/io workers
 #   docker compose --profile observability up   # Prometheus + Grafana (scrapes the API's /metrics)
+#   docker compose --profile platform --profile observability up   # also scrapes each worker
+#
+# Metrics (PLT-06, docs/observability/METRICS.md): each worker container serves its own
+# /metrics on port 9101 inside the compose network (not published to the host).
 #
 # Credentials come from .env (see .env.example); the defaults below are local placeholders.
 name: trace
@@ -40,6 +44,9 @@ services:
     environment: &worker-env
       TRACE_DATABASE_URL: postgresql+psycopg://trace_app:${TRACE_APP_PASSWORD:-change-me-local-only}@postgres:5432/trace
       TRACE_ENV: ${TRACE_ENV:-development}
+      TRACE_WORKER_METRICS_PORT: "9101"
+      TRACE_WORKER_METRICS_HOST: 0.0.0.0
+      TRACE_METRICS_TOKEN: ${TRACE_METRICS_TOKEN:-}
     # SIGTERM lets the worker finish its current job; an unfinished job is recovered by
     # another worker when its lease expires (docs/architecture/job-platform.md).
     stop_grace_period: 60s

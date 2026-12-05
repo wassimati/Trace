@@ -14,6 +14,7 @@ import json
 import secrets
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -75,6 +76,8 @@ class TraceService:
     repo: Repository = field(init=False)
     engine: DeterministicEngine = field(default_factory=DeterministicEngine)
     tasks: dict[str, asyncio.Task] = field(default_factory=dict)
+    observe_run: Callable[[str, str, float], None] | None = None
+    """Metrics hook (PLT-06): (mode, final status, seconds) once per executed run."""
 
     def __post_init__(self) -> None:
         self.world = World.model_validate_json(SEED_WORLD.read_text(encoding="utf-8"))
@@ -196,6 +199,7 @@ class TraceService:
 
         hybrid = body.mode == RunMode.HYBRID
         outcome: RunOutcome | None = None
+        started, final = time.monotonic(), RunStatus.FAILED
         beat = asyncio.create_task(self._heartbeat(view.run_id))
         try:
             if hybrid and self.settings.llm_enabled and not self.llm_lock.locked():
@@ -205,7 +209,10 @@ class TraceService:
             else:
                 outcome = await self._recover(view, body, None, hybrid, on_event)
             self._finish(state["view"], outcome)
+            stored = self.repo.get_run(view.session_id, view.run_id)
+            final = stored.status if stored else RunStatus.COMPLETED
         except asyncio.CancelledError:
+            final = RunStatus.CANCELLED
             self._fail(
                 state["view"],
                 RunStatus.CANCELLED,
@@ -227,6 +234,8 @@ class TraceService:
             beat.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await beat
+            if self.observe_run is not None:
+                self.observe_run(body.mode.value, final.value, time.monotonic() - started)
         self.repo.add_events(held)
 
     async def _heartbeat(self, run_id: str) -> None:
