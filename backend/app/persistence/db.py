@@ -2,8 +2,8 @@
 
 Single API process, one shared connection guarded by a lock, WAL mode for file databases.
 Stores the anonymous demo's sessions and runs only — not a normalized copy of the logistics
-world. The authoritative multi-tenant store is PostgreSQL (docs/adr/0003-durable-jobs.md and
-docs/adr/0004-identity-tenancy-rls.md); this module remains the demo store.
+world. The authoritative multi-tenant store is PostgreSQL (docs/adr/0005-durable-jobs.md and
+docs/adr/0006-identity-tenancy-rls.md); this module remains the demo store.
 """
 
 from __future__ import annotations

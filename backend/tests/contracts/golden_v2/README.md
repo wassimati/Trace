@@ -3,7 +3,7 @@
 An independent, hand-calculated oracle for the **v2 snapshot → v1 adapter → engine** path.
 It was not computed by running the engine. If the engine disagrees, investigate the rule; do
 not edit this file to match the engine. It needs an independent re-check by a second team
-member before it counts as signed off (Aya 2's verification ticket in `docs/implementation/TASKS.yaml`).
+member before it counts as signed off (Aya 2's verification ticket in `docs/implementation/tasks.json`).
 
 ## Inputs
 

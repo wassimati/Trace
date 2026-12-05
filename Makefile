@@ -10,7 +10,8 @@ URL ?= http://localhost:$(API_PORT)
 
 .DEFAULT_GOAL := help
 .PHONY: help setup backend frontend dev test test-backend test-frontend lint typecheck format \
-        build contracts contracts-check check smoke docker-build docker-run
+        build contracts contracts-check check smoke docker-build docker-run \
+        tasks platform-up platform-down platform-test
 
 help: ## List commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -54,9 +55,11 @@ build: ## Production frontend build (web/dist)
 contracts: ## Export OpenAPI, validate+copy examples to web mocks, regenerate TS types
 	$(PY) ../scripts/export_openapi.py
 	$(PY) ../scripts/export_fixtures.py
+	$(PY) ../scripts/export_endpoint_catalog.py
 	cd web && $(NPM) run -s contracts:types
 
-contracts-check: ## Fail if OpenAPI, fixtures or TS types are out of date
+contracts-check: ## Fail if OpenAPI, fixtures, TS types, endpoint catalog or task views are out of date
+	$(PY) ../scripts/tasks.py --check
 	$(PY) ../scripts/export_openapi.py --check
 	$(PY) ../scripts/export_fixtures.py --check
 	cd web && npx openapi-typescript ../docs/contracts/openapi.json -o node_modules/.tmp/openapi.check.ts >/dev/null
@@ -74,3 +77,20 @@ docker-build: ## Build the production image
 
 docker-run: ## Run the production image on :8000 (no .env baked in)
 	docker run --rm -p $(API_PORT):8000 --name trace-dev trace:dev
+
+tasks: ## Check the task inventory (acyclic DAG, owners) and regenerate TASKS.md views
+	$(PY) ../scripts/tasks.py
+
+platform-up: ## Start PostgreSQL + migrations + workers (compose profile "platform")
+	docker compose --profile platform up -d --build
+
+platform-down: ## Stop the platform profile (keeps the volume)
+	docker compose --profile platform down
+
+PG_TEST_URL ?= postgresql+psycopg://postgres:pg-test-only@localhost:55432/postgres
+platform-test: ## Run PostgreSQL/RLS/job tests in a throwaway container (needs Docker)
+	docker rm -f trace-pg-test >/dev/null 2>&1 || true
+	docker run -d --name trace-pg-test -e POSTGRES_PASSWORD=pg-test-only -p 55432:5432 postgres:16-alpine >/dev/null
+	until docker exec trace-pg-test pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done; sleep 2
+	cd backend && $(UV) sync --group platform && TRACE_TEST_PG_ADMIN_URL=$(PG_TEST_URL) $(UV) run pytest tests/platform; \
+	  status=$$?; docker rm -f trace-pg-test >/dev/null; exit $$status

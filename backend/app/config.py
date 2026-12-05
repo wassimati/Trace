@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     trace_llm_timeout_seconds: float = Field(default=30, gt=0, le=120)
 
     trace_db_path: str = "./data/trace.sqlite3"
+    trace_feature_api_v2: bool = False
+    """Mount /api/v2 (contract skeleton; every route answers 501 until implemented)."""
+    trace_metrics_enabled: bool = False
+    """Expose Prometheus metrics at /metrics."""
     trace_single_instance: bool = True
     """One API process owns all demo runs (the Docker image runs one uvicorn worker). On
     startup, runs left unfinished by a previous process are failed. Set False only when several

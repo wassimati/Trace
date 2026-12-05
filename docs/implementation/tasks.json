@@ -1,0 +1,1023 @@
+{
+ "version": 1,
+ "generated_from": "this file is the source; run scripts/tasks.py",
+ "members": [
+  "Wassim",
+  "Soultane",
+  "Aya 1",
+  "Aya 2"
+ ],
+ "tasks": [
+  {
+   "id": "P0-01",
+   "title": "Interrupted runs fail at startup; >8 stale runs never block the service",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "phase0",
+   "priority": "P0",
+   "depends_on": [],
+   "paths": [
+    "backend/app/persistence/",
+    "backend/app/api/service.py"
+   ],
+   "acceptance": [
+    "regression test with 9 orphaned runs",
+    "multi-instance mode keeps live runs"
+   ],
+   "spec": "PR #4",
+   "status": "done"
+  },
+  {
+   "id": "P0-02",
+   "title": "Atomic run admission with indexed status column + race test",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "phase0",
+   "priority": "P0",
+   "depends_on": [
+    "P0-01"
+   ],
+   "paths": [
+    "backend/app/persistence/"
+   ],
+   "acceptance": [
+    "12-thread race admits exactly one run"
+   ],
+   "spec": "PR #4",
+   "status": "done"
+  },
+  {
+   "id": "P0-03",
+   "title": "Session rate limit, capacity cap and idle-session GC",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "phase0",
+   "priority": "P0",
+   "depends_on": [],
+   "paths": [
+    "backend/app/api/"
+   ],
+   "acceptance": [
+    "429 per client/global",
+    "GC never deletes a session with a run in progress"
+   ],
+   "spec": "PR #4",
+   "status": "done"
+  },
+  {
+   "id": "P0-04",
+   "title": "Durable daily LLM budget (SQLite, atomic reservation)",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "phase0",
+   "priority": "P0",
+   "depends_on": [],
+   "paths": [
+    "backend/app/persistence/quota.py"
+   ],
+   "acceptance": [
+    "survives restart",
+    "20 concurrent takers, limit 5 -> exactly 5"
+   ],
+   "spec": "PR #4",
+   "status": "done"
+  },
+  {
+   "id": "P0-05",
+   "title": "CI: pin setup-uv; strict Linux repro",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "phase0",
+   "priority": "P0",
+   "depends_on": [],
+   "paths": [
+    ".github/workflows/ci.yml"
+   ],
+   "acceptance": [
+    "remote CI green"
+   ],
+   "spec": "PR #4",
+   "status": "done"
+  },
+  {
+   "id": "P0-06",
+   "title": "GET /api/benchmarks/latest + benchmark metadata + Docker inclusion",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "phase0",
+   "priority": "P0",
+   "depends_on": [],
+   "paths": [
+    "backend/app/api/routes_runs.py",
+    "bench/run.py"
+   ],
+   "acceptance": [
+    "404 when none; non-ENGINE never served"
+   ],
+   "spec": "PR #4",
+   "status": "done"
+  },
+  {
+   "id": "P0-07",
+   "title": "Reconcile stale docs; FX-06 tracked as ENG-07; real smoke test",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "phase0",
+   "priority": "P0",
+   "depends_on": [],
+   "paths": [
+    "README.md",
+    "docs/",
+    "scripts/smoke.py"
+   ],
+   "acceptance": [
+    "smoke 11/11 against the production image"
+   ],
+   "spec": "PR #4",
+   "status": "done"
+  },
+  {
+   "id": "PLT-07",
+   "title": "Deploy the v0.2-stable demo on an approved free host, warm-up and smoke",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "submission",
+   "priority": "P0",
+   "depends_on": [
+    "P0-07"
+   ],
+   "paths": [
+    "Dockerfile",
+    "docs/implementation/GATES.md"
+   ],
+   "acceptance": [
+    "public URL answers scripts/smoke.py --spa",
+    "cold-start warm-up documented",
+    "no paid service, no real data"
+   ],
+   "spec": "docs/adr/0011-release-and-deployment.md",
+   "status": "todo"
+  },
+  {
+   "id": "RES-08",
+   "title": "Real-API end-to-end test (Playwright against the built image) in CI",
+   "owner": "Aya 2",
+   "reviewer": "Wassim",
+   "phase": "submission",
+   "priority": "P0",
+   "depends_on": [
+    "P0-07"
+   ],
+   "paths": [
+    "web/e2e/",
+    ".github/workflows/"
+   ],
+   "acceptance": [
+    "runs against the Docker image, not mocks",
+    "fails if any request falls back to fixtures"
+   ],
+   "spec": "docs/implementation/GATES.md",
+   "status": "todo"
+  },
+  {
+   "id": "AI-06",
+   "title": "Benchmark forensics: store proposed plans and prompts; explain the EUR 3,075 plateau",
+   "owner": "Soultane",
+   "reviewer": "Aya 1",
+   "phase": "submission",
+   "priority": "P0",
+   "depends_on": [],
+   "paths": [
+    "bench/",
+    "backend/app/agents/"
+   ],
+   "acceptance": [
+    "plans stored per case",
+    "hypotheses in AI_PLAN.md confirmed or rejected with evidence",
+    "intake score labelled as the rule-based parser"
+   ],
+   "spec": "docs/implementation/AI_PLAN.md",
+   "status": "todo"
+  },
+  {
+   "id": "TEN-09",
+   "title": "Honest AI page: benchmark results from /api/benchmarks/latest and what AI did in this run",
+   "owner": "Aya 1",
+   "reviewer": "Aya 2",
+   "phase": "submission",
+   "priority": "P1",
+   "depends_on": [
+    "P0-06"
+   ],
+   "paths": [
+    "web/src/features/"
+   ],
+   "acceptance": [
+    "numbers come only from the API (origin ENGINE)",
+    "no claim that AI beats search"
+   ],
+   "spec": "docs/implementation/AI_PLAN.md",
+   "status": "todo"
+  },
+  {
+   "id": "RES-02",
+   "title": "N-1 vulnerability scan on the demo world (engine v1 via adapter) -> VulnerabilityReport",
+   "owner": "Aya 2",
+   "reviewer": "Wassim",
+   "phase": "submission",
+   "priority": "P1",
+   "depends_on": [
+    "PLT-01"
+   ],
+   "paths": [
+    "backend/app/resilience/ (new)",
+    "backend/tests/resilience/ (new)"
+   ],
+   "acceptance": [
+    "each vehicle/driver failure recovered with bounded search",
+    "ranked by cost after recovery",
+    "hand-checked for 2 failures"
+   ],
+   "spec": "docs/implementation/FEATURE_SPECS.md",
+   "status": "todo"
+  },
+  {
+   "id": "INT-02",
+   "title": "Demo video, README pitch and judging walkthrough (all four contribute)",
+   "owner": "Aya 1",
+   "reviewer": "Aya 2",
+   "phase": "submission",
+   "priority": "P0",
+   "depends_on": [
+    "PLT-07"
+   ],
+   "paths": [
+    "README.md",
+    "docs/"
+   ],
+   "acceptance": [
+    "claims table respected (no 'optimal', no 'AI finds better')",
+    "video uses the deployed demo"
+   ],
+   "spec": "docs/enterprise-review/16-assessment-and-recommendations.md",
+   "status": "todo"
+  },
+  {
+   "id": "PLT-01",
+   "title": "Contract freeze sign-off: v2 contracts, endpoint catalog, change process (all four review)",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "foundation",
+   "priority": "P0",
+   "depends_on": [],
+   "paths": [
+    "backend/app/domain/v2/",
+    "backend/app/api/v2/",
+    "docs/contracts/"
+   ],
+   "acceptance": [
+    "each member approves the PR touching their endpoints",
+    "freeze SHA recorded in docs/contracts/FREEZE.md"
+   ],
+   "spec": "docs/contracts/CHANGE_PROCESS.md",
+   "status": "in_review"
+  },
+  {
+   "id": "RES-01",
+   "title": "Independent re-check of golden v2 (transfer/hold) and sign-off of the v1 oracle",
+   "owner": "Aya 2",
+   "reviewer": "Wassim",
+   "phase": "foundation",
+   "priority": "P0",
+   "depends_on": [],
+   "paths": [
+    "backend/tests/contracts/golden_v2/",
+    "docs/golden/"
+   ],
+   "acceptance": [
+    "recomputed by hand by someone other than the author",
+    "sign-off recorded"
+   ],
+   "spec": "backend/tests/contracts/golden_v2/README.md",
+   "status": "todo"
+  },
+  {
+   "id": "PLT-02",
+   "title": "PostgreSQL repositories (network, snapshots) with tenant_tx; snapshot compile job",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "PLT-01"
+   ],
+   "paths": [
+    "backend/app/platform/",
+    "backend/migrations/"
+   ],
+   "acceptance": [
+    "every query runs in tenant_tx",
+    "two-tenant negative tests",
+    "snapshot compile reuses validate_snapshot"
+   ],
+   "spec": "docs/architecture/data-model.md",
+   "status": "todo"
+  },
+  {
+   "id": "PLT-03",
+   "title": "Job API: POST/GET/cancel + resumable SSE on JobStore",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "PLT-01"
+   ],
+   "paths": [
+    "backend/app/api/v2/",
+    "backend/app/jobs/"
+   ],
+   "acceptance": [
+    "202/200 idempotent replay",
+    "SSE resumes from Last-Event-ID",
+    "tenant B gets 404"
+   ],
+   "spec": "docs/architecture/jobs-and-events.md",
+   "status": "todo"
+  },
+  {
+   "id": "PLT-04",
+   "title": "Outbox relay with idempotent consumers",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "PLT-03"
+   ],
+   "paths": [
+    "backend/app/jobs/"
+   ],
+   "acceptance": [
+    "at-least-once delivery, consumers dedupe by event id"
+   ],
+   "spec": "docs/architecture/jobs-and-events.md",
+   "status": "todo"
+  },
+  {
+   "id": "PLT-06",
+   "title": "Metrics coverage + OpenTelemetry traces (optional profile)",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "PLT-03"
+   ],
+   "paths": [
+    "backend/app/platform/",
+    "ops/observability/"
+   ],
+   "acceptance": [
+    "job and run metrics",
+    "traces off by default"
+   ],
+   "spec": "docs/adr/0011-release-and-deployment.md",
+   "status": "todo"
+  },
+  {
+   "id": "PLT-08",
+   "title": "Backup/restore drill and rollback runbook",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "PLT-02"
+   ],
+   "paths": [
+    "docs/implementation/GATES.md"
+   ],
+   "acceptance": [
+    "restore drill executed and timed"
+   ],
+   "spec": "docs/implementation/GATES.md",
+   "status": "todo"
+  },
+  {
+   "id": "PLT-09",
+   "title": "Fuel and geo provider adapters (tier 1-2) with ProviderStatus",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "PLT-02"
+   ],
+   "paths": [
+    "backend/app/integrations/ (new)"
+   ],
+   "acceptance": [
+    "licence checked per source",
+    "Morocco: no official data, FIXTURE only"
+   ],
+   "spec": "docs/adr/0010-fuel-and-geo-data.md",
+   "status": "todo"
+  },
+  {
+   "id": "ENG-01",
+   "title": "Engine evaluates WorldSnapshotV2 natively (multi-day, minor units) keeping v1 goldens",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "PLT-01"
+   ],
+   "paths": [
+    "backend/app/engine/"
+   ],
+   "acceptance": [
+    "v1 goldens and golden v2 unchanged",
+    "no float money in v2 path"
+   ],
+   "spec": "docs/architecture/snapshot-v2.md",
+   "status": "todo"
+  },
+  {
+   "id": "ENG-02",
+   "title": "Cache keys and deterministic replay store (LLM outputs stored)",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "ENG-01",
+    "PLT-02"
+   ],
+   "paths": [
+    "backend/app/engine/",
+    "backend/app/platform/"
+   ],
+   "acceptance": [
+    "replay without calling the model gives identical results"
+   ],
+   "spec": "docs/architecture/snapshot-v2.md",
+   "status": "todo"
+  },
+  {
+   "id": "ENG-03",
+   "title": "Measure engine scale at 250 and 2,500 vehicles",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "ENG-01"
+   ],
+   "paths": [
+    "bench/",
+    "backend/app/data/snapshot_generator.py"
+   ],
+   "acceptance": [
+    "measured p95 published with hardware; no extrapolated claims"
+   ],
+   "spec": "docs/implementation/GATES.md",
+   "status": "todo"
+  },
+  {
+   "id": "ENG-04",
+   "title": "Incident kinds v2 (driver unavailable, leg delay, site disruption) + incidents API",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "ENG-01"
+   ],
+   "paths": [
+    "backend/app/engine/",
+    "backend/app/api/v2/"
+   ],
+   "acceptance": [
+    "hand-calculated case per kind"
+   ],
+   "spec": "docs/implementation/FEATURE_SPECS.md",
+   "status": "todo"
+  },
+  {
+   "id": "ENG-05",
+   "title": "analysis.recover job handler on the worker + analyses API",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "PLT-03",
+    "ENG-01"
+   ],
+   "paths": [
+    "backend/app/jobs/",
+    "backend/app/api/v2/"
+   ],
+   "acceptance": [
+    "results carry provenance (snapshot hash, engine version)"
+   ],
+   "spec": "docs/implementation/FEATURE_SPECS.md",
+   "status": "todo"
+  },
+  {
+   "id": "ENG-06",
+   "title": "Atomic decision approval: fresh-state validation, 409 STALE_SNAPSHOT, hash-chained records",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "PLT-02",
+    "ENG-05"
+   ],
+   "paths": [
+    "backend/app/api/v2/",
+    "backend/migrations/"
+   ],
+   "acceptance": [
+    "race test: two approvals, one wins",
+    "approval limit enforced"
+   ],
+   "spec": "docs/architecture/jobs-and-events.md",
+   "status": "todo"
+  },
+  {
+   "id": "ENG-07",
+   "title": "FX-06: end-of-horizon and repositioning cost term",
+   "owner": "Wassim",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "ENG-01"
+   ],
+   "paths": [
+    "backend/app/engine/"
+   ],
+   "acceptance": [
+    "new hand-calculated golden case; v1 behaviour unchanged"
+   ],
+   "spec": "docs/decisions.md",
+   "status": "todo"
+  },
+  {
+   "id": "AI-07",
+   "title": "Search-guided Gemini revision with baseline retention",
+   "owner": "Soultane",
+   "reviewer": "Aya 1",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "AI-06"
+   ],
+   "paths": [
+    "backend/app/agents/",
+    "backend/app/recovery/"
+   ],
+   "acceptance": [
+    "best deterministic plan always kept",
+    "<=3 typed plans not in top-k",
+    "no model code executed"
+   ],
+   "spec": "docs/implementation/AI_PLAN.md",
+   "status": "todo"
+  },
+  {
+   "id": "AI-08",
+   "title": "Benchmark matrix at matched evaluation budgets + promotion gate report",
+   "owner": "Soultane",
+   "reviewer": "Aya 1",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "AI-07"
+   ],
+   "paths": [
+    "bench/"
+   ],
+   "acceptance": [
+    "held-out cases, repeats, regret vs best known",
+    "gate decision recorded honestly"
+   ],
+   "spec": "docs/implementation/AI_PLAN.md",
+   "status": "todo"
+  },
+  {
+   "id": "AI-09",
+   "title": "Pareto set, lexicographic tie-break, SearchCoverage, exhaustive certificate on small worlds",
+   "owner": "Soultane",
+   "reviewer": "Aya 1",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "PLT-01"
+   ],
+   "paths": [
+    "backend/app/recovery/"
+   ],
+   "acceptance": [
+    "certificate only when every plan was evaluated",
+    "hold-10 vs hold-15 tie resolved visibly"
+   ],
+   "spec": "docs/implementation/FEATURE_SPECS.md",
+   "status": "todo"
+  },
+  {
+   "id": "AI-10",
+   "title": "Why-not (ContrastiveExplanation) + ActionAttribution + grounding check",
+   "owner": "Soultane",
+   "reviewer": "Aya 1",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "AI-09"
+   ],
+   "paths": [
+    "backend/app/recovery/",
+    "backend/app/agents/"
+   ],
+   "acceptance": [
+    "every statement cites evidence ids",
+    "grounded=false when a check fails"
+   ],
+   "spec": "docs/implementation/FEATURE_SPECS.md",
+   "status": "todo"
+  },
+  {
+   "id": "AI-11",
+   "title": "My Plan backend (needs PlanSource OPERATOR contract change)",
+   "owner": "Soultane",
+   "reviewer": "Wassim",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "PLT-01"
+   ],
+   "paths": [
+    "backend/app/recovery/",
+    "backend/app/domain/actions.py (contract change)"
+   ],
+   "acceptance": [
+    "operator plan evaluated by the engine and compared with the recommendation"
+   ],
+   "spec": "docs/implementation/FEATURE_SPECS.md",
+   "status": "todo"
+  },
+  {
+   "id": "AI-12",
+   "title": "Intake v2: IncidentDraft / ClarificationRequest for every kind",
+   "owner": "Soultane",
+   "reviewer": "Aya 1",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "ENG-04"
+   ],
+   "paths": [
+    "backend/app/agents/"
+   ],
+   "acceptance": [
+    "free text never invents entity ids",
+    "clarification when ambiguous"
+   ],
+   "spec": "docs/implementation/AI_PLAN.md",
+   "status": "todo"
+  },
+  {
+   "id": "AI-13",
+   "title": "Durable LLM reservations and global quota in PostgreSQL",
+   "owner": "Soultane",
+   "reviewer": "Wassim",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "PLT-02"
+   ],
+   "paths": [
+    "backend/app/agents/budget.py",
+    "backend/migrations/"
+   ],
+   "acceptance": [
+    "reservation before call; crash counts as used"
+   ],
+   "spec": "docs/architecture/jobs-and-events.md",
+   "status": "todo"
+  },
+  {
+   "id": "AI-14",
+   "title": "Operator copilot: questions -> grounded answers or typed what-ifs",
+   "owner": "Soultane",
+   "reviewer": "Aya 1",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "AI-10"
+   ],
+   "paths": [
+    "backend/app/agents/"
+   ],
+   "acceptance": [
+    "what-ifs are typed and evaluated by the engine, never applied automatically"
+   ],
+   "spec": "docs/implementation/AI_PLAN.md",
+   "status": "todo"
+  },
+  {
+   "id": "TEN-01",
+   "title": "App shell v2: org scope, auth routes, feature flags; real API mode never falls back to mocks",
+   "owner": "Aya 1",
+   "reviewer": "Aya 2",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "PLT-01"
+   ],
+   "paths": [
+    "web/src/app/",
+    "web/src/api/"
+   ],
+   "acceptance": [
+    "test proves no silent mock fallback",
+    "v1 demo unaffected"
+   ],
+   "spec": "docs/architecture/capability-map.md",
+   "status": "todo"
+  },
+  {
+   "id": "TEN-02",
+   "title": "Identity: OIDC adapter behind IdentityPort, BFF secure session, permission dependency",
+   "owner": "Aya 1",
+   "reviewer": "Wassim",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "PLT-02"
+   ],
+   "paths": [
+    "backend/app/identity/"
+   ],
+   "acceptance": [
+    "no production bypass",
+    "escalation and IDOR tests",
+    "provider chosen after EU residency check"
+   ],
+   "spec": "docs/adr/0006-identity-tenancy-rls.md",
+   "status": "todo"
+  },
+  {
+   "id": "TEN-03",
+   "title": "Organizations and memberships API + UI",
+   "owner": "Aya 1",
+   "reviewer": "Aya 2",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "TEN-02"
+   ],
+   "paths": [
+    "backend/app/api/v2/",
+    "web/src/features/"
+   ],
+   "acceptance": [
+    "cannot grant permissions the caller lacks"
+   ],
+   "spec": "docs/architecture/security-tenancy.md",
+   "status": "todo"
+  },
+  {
+   "id": "TEN-04",
+   "title": "Network CRUD API + UI (If-Match versions)",
+   "owner": "Aya 1",
+   "reviewer": "Aya 2",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "TEN-02",
+    "PLT-02"
+   ],
+   "paths": [
+    "backend/app/network/ (new)",
+    "web/src/features/"
+   ],
+   "acceptance": [
+    "409/412 on concurrent edits",
+    "site scope enforced"
+   ],
+   "spec": "docs/architecture/data-model.md",
+   "status": "todo"
+  },
+  {
+   "id": "TEN-05",
+   "title": "Import: CSV/JSON upload -> validation job -> preview",
+   "owner": "Aya 1",
+   "reviewer": "Aya 2",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "PLT-03",
+    "TEN-04"
+   ],
+   "paths": [
+    "backend/app/imports/ (new)",
+    "web/src/features/"
+   ],
+   "acceptance": [
+    "uses validate_snapshot codes",
+    "invalid fixture shows all 7 issues"
+   ],
+   "spec": "docs/implementation/FEATURE_SPECS.md",
+   "status": "todo"
+  },
+  {
+   "id": "TEN-06",
+   "title": "Snapshot activation API + UI",
+   "owner": "Aya 1",
+   "reviewer": "Aya 2",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "TEN-05",
+    "PLT-02"
+   ],
+   "paths": [
+    "backend/app/api/v2/",
+    "web/src/features/"
+   ],
+   "acceptance": [
+    "only valid snapshots activate",
+    "emits snapshot.created"
+   ],
+   "spec": "docs/architecture/snapshot-v2.md",
+   "status": "todo"
+  },
+  {
+   "id": "TEN-07",
+   "title": "Approval UI with stale-snapshot (409) handling",
+   "owner": "Aya 1",
+   "reviewer": "Aya 2",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "ENG-06"
+   ],
+   "paths": [
+    "web/src/features/decision/"
+   ],
+   "acceptance": [
+    "stale plan forces re-evaluation"
+   ],
+   "spec": "docs/implementation/FEATURE_SPECS.md",
+   "status": "todo"
+  },
+  {
+   "id": "TEN-08",
+   "title": "Driver acknowledgement links and notification records",
+   "owner": "Aya 1",
+   "reviewer": "Aya 2",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "ENG-06"
+   ],
+   "paths": [
+    "backend/app/notifications/ (new)",
+    "web/src/features/"
+   ],
+   "acceptance": [
+    "signed, expiring, single-decision tokens"
+   ],
+   "spec": "docs/implementation/FEATURE_SPECS.md",
+   "status": "todo"
+  },
+  {
+   "id": "RES-03",
+   "title": "Safety envelope (absorbable delay per connection)",
+   "owner": "Aya 2",
+   "reviewer": "Wassim",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "ENG-01"
+   ],
+   "paths": [
+    "backend/app/resilience/ (new)"
+   ],
+   "acceptance": [
+    "hand-checked on the demo world"
+   ],
+   "spec": "docs/implementation/FEATURE_SPECS.md",
+   "status": "todo"
+  },
+  {
+   "id": "RES-04",
+   "title": "Robust grid over uncertain repair durations (minimax regret)",
+   "owner": "Aya 2",
+   "reviewer": "Soultane",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "ENG-05"
+   ],
+   "paths": [
+    "backend/app/resilience/ (new)"
+   ],
+   "acceptance": [
+    "grid values and regret reproducible"
+   ],
+   "spec": "docs/implementation/FEATURE_SPECS.md",
+   "status": "todo"
+  },
+  {
+   "id": "RES-05",
+   "title": "Vulnerability and robustness views on the graph",
+   "owner": "Aya 2",
+   "reviewer": "Wassim",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "RES-02",
+    "RES-04"
+   ],
+   "paths": [
+    "web/src/features/graph/",
+    "web/src/features/evidence/"
+   ],
+   "acceptance": [
+    "numbers only from ENGINE results"
+   ],
+   "spec": "docs/implementation/FEATURE_SPECS.md",
+   "status": "todo"
+  },
+  {
+   "id": "RES-06",
+   "title": "Two-tenant negative tests (API + UI): IDOR, SSE, imports, jobs",
+   "owner": "Aya 2",
+   "reviewer": "Wassim",
+   "phase": "v2",
+   "priority": "P1",
+   "depends_on": [
+    "TEN-03",
+    "PLT-03"
+   ],
+   "paths": [
+    "backend/tests/",
+    "web/e2e/"
+   ],
+   "acceptance": [
+    "tenant B never sees tenant A data through any route"
+   ],
+   "spec": "docs/architecture/security-tenancy.md",
+   "status": "todo"
+  },
+  {
+   "id": "RES-07",
+   "title": "Grafana dashboards and alerts on TRACE metrics",
+   "owner": "Aya 2",
+   "reviewer": "Wassim",
+   "phase": "v2",
+   "priority": "P2",
+   "depends_on": [
+    "PLT-06"
+   ],
+   "paths": [
+    "ops/observability/"
+   ],
+   "acceptance": [
+    "dashboards provisioned from files"
+   ],
+   "spec": "docs/adr/0011-release-and-deployment.md",
+   "status": "todo"
+  },
+  {
+   "id": "INT-01",
+   "title": "Integration slice (all four): import -> activate -> incident -> analysis -> why-not -> approve (stale check) -> audit; tenant B negative tests",
+   "owner": "Wassim",
+   "reviewer": "Aya 2",
+   "phase": "integration",
+   "priority": "P1",
+   "depends_on": [
+    "TEN-06",
+    "ENG-05",
+    "AI-10",
+    "RES-06",
+    "ENG-06"
+   ],
+   "paths": [
+    "backend/tests/integration/ (new)",
+    "web/e2e/"
+   ],
+   "acceptance": [
+    "one scripted run, two tenants, all checks green in CI"
+   ],
+   "spec": "docs/implementation/ROADMAP.md",
+   "status": "todo"
+  }
+ ]
+}

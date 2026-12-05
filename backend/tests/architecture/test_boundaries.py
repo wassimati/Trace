@@ -1,0 +1,142 @@
+"""Architecture boundary tests (docs/architecture/README.md, "Dependency rules").
+
+Every import, including imports inside functions, is checked with the AST. A failing test means
+a dependency rule was broken; change the rule here only with a decision recorded in docs/adr/.
+"""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+import pytest
+
+APP = Path(__file__).resolve().parents[2] / "app"
+
+IO_AND_FRAMEWORKS = (
+    "fastapi",
+    "starlette",
+    "uvicorn",
+    "sqlalchemy",
+    "psycopg",
+    "alembic",
+    "sqlite3",
+    "httpx",
+    "requests",
+    "urllib.request",
+    "socket",
+    "google",
+)
+
+RULES: dict[str, tuple[str, ...]] = {
+    # package: forbidden import prefixes
+    "domain": (
+        *IO_AND_FRAMEWORKS,
+        "app.engine",
+        "app.recovery",
+        "app.agents",
+        "app.api",
+        "app.persistence",
+        "app.jobs",
+        "app.platform",
+        "networkx",
+    ),
+    "engine": (
+        *IO_AND_FRAMEWORKS,
+        "app.agents",
+        "app.api",
+        "app.persistence",
+        "app.jobs",
+        "app.platform",
+    ),
+    "recovery": (*IO_AND_FRAMEWORKS, "app.api", "app.persistence", "app.jobs", "app.platform"),
+    # agents propose; they never write operational state or touch storage
+    "agents": (
+        "fastapi",
+        "starlette",
+        "sqlalchemy",
+        "psycopg",
+        "sqlite3",
+        "app.api",
+        "app.persistence",
+        "app.jobs",
+        "app.platform.db",
+    ),
+    "jobs": ("fastapi", "starlette", "app.api", "app.agents"),
+    "identity": ("sqlalchemy", "psycopg", "sqlite3", "app.engine", "app.agents", "app.jobs"),
+    # future integration adapters (fuel, telematics, geo): read external data, never write
+    # snapshots, jobs or decisions directly
+    "integrations": ("app.jobs.store", "app.persistence", "app.platform.db", "app.engine"),
+}
+
+ALLOWED_EXCEPTIONS = {
+    ("agents", "gemini_adapter.py", "google"),  # the only module that talks to the provider
+}
+
+
+def imports_of(path: Path) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    found: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            found.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            found.add(node.module)
+    return found
+
+
+def violations(package: str, app: Path = APP) -> list[str]:
+    root = app / package
+    if not root.exists():
+        return []
+    bad: list[str] = []
+    for path in sorted(root.rglob("*.py")):
+        for name in imports_of(path):
+            for prefix in RULES[package]:
+                if name == prefix or name.startswith(prefix + "."):
+                    if (package, path.name, prefix) in ALLOWED_EXCEPTIONS:
+                        continue
+                    bad.append(f"{path.relative_to(app)} imports {name}")
+    return bad
+
+
+@pytest.mark.parametrize("package", sorted(RULES))
+def test_dependency_rules(package):
+    assert violations(package) == []
+
+
+def test_rules_detect_a_violation(tmp_path):
+    """The checker itself works (guards against a test that can never fail)."""
+    pkg = tmp_path / "engine"
+    pkg.mkdir()
+    (pkg / "bad.py").write_text("def f():\n    import sqlalchemy\n")
+    assert violations("engine", tmp_path) == ["engine/bad.py imports sqlalchemy"]
+
+
+def test_job_store_uses_tenant_context_except_for_claim_and_recovery():
+    """Repositories are tenant-aware: only the two SECURITY DEFINER calls run without context."""
+    tree = ast.parse((APP / "jobs/store.py").read_text(encoding="utf-8"))
+    without_context = {
+        fn.name
+        for fn in ast.walk(tree)
+        if isinstance(fn, ast.FunctionDef)
+        and any(isinstance(n, ast.Name) and n.id == "system_tx" for n in ast.walk(fn))
+    }
+    assert without_context == {"claim", "requeue_expired"}
+
+
+def test_snapshots_cannot_be_mutated_in_memory():
+    from datetime import UTC, datetime
+
+    from pydantic import ValidationError
+
+    from app.domain.v2.adapter import world_to_snapshot
+    from app.domain.world import World
+
+    world = World.model_validate_json((APP / "data/worlds/demo_mini.json").read_text())
+    snapshot = world_to_snapshot(world, epoch=datetime(2026, 12, 6, 23, tzinfo=UTC))
+    with pytest.raises(ValidationError):
+        snapshot.name = "changed"  # type: ignore[misc]
+    with pytest.raises(ValidationError):
+        snapshot.vehicles[0].site_id = "elsewhere"  # type: ignore[misc]
+    assert isinstance(snapshot.vehicles, tuple)

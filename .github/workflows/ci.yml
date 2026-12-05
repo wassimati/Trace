@@ -64,3 +64,29 @@ jobs:
       - run: cd backend && uv sync --locked
       - run: cd web && npm ci
       - run: make contracts-check
+
+  platform:
+    name: Platform (PostgreSQL 16, RLS, jobs, migrations)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      TRACE_TEST_PG_ADMIN_URL: postgresql+psycopg://postgres:ci-only-not-a-secret@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # no floating "v10" tag exists for this action
+        with:
+          version: "0.11.2"
+      - run: uv sync --locked --group platform
+      - name: Platform tests (must not be skipped)
+        run: uv run pytest tests/platform -rs | tee /tmp/platform.log; ! grep -q "SKIPPED" /tmp/platform.log
+        shell: bash -euo pipefail {0}

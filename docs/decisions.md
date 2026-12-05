@@ -72,7 +72,7 @@ sign-off table in `docs/golden/demo_worked.md` is for each member to tick.
   late or for vehicles ending the day away from their home site, so the €160 plan above is
   "feasible under the model", not validated as operationally acceptable. v1 behaviour and the
   golden expectations are unchanged; the fix needs an explicit cost term in WorldSnapshotV2
-  and a new hand-calculated golden case. See `docs/implementation/TASKS.yaml`.
+  and a new hand-calculated golden case. See `docs/implementation/tasks.json`.
 - Interrupted runs (server restart while a run was in progress) are now failed at startup with
   a terminal `RUN_FAILED` event; they no longer count toward the per-session (1) and global (8)
   run limits.

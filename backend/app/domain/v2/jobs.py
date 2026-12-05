@@ -1,4 +1,4 @@
-"""Durable job contracts (docs/architecture/jobs-and-events.md, docs/adr/0003-durable-jobs.md)."""
+"""Durable job contracts (docs/architecture/jobs-and-events.md, docs/adr/0005-durable-jobs.md)."""
 
 from __future__ import annotations
 
