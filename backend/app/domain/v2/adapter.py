@@ -179,6 +179,8 @@ def _blocking_reasons(s: WorldSnapshotV2) -> list[str]:
     minutes += [lg.planned_dep for lg in s.legs] + [sh.deadline for sh in s.shipments]
     if max(minutes) > V1_MAX_MINUTE:
         reasons.append(f"v1 engine models at most {V1_MAX_MINUTE} minutes")
+    if any(lg.positioning_deadline is not None for lg in s.legs):
+        reasons.append("v1 worlds have no positioning deadlines (ENG-07)")
     return reasons
 
 
@@ -246,7 +248,7 @@ def snapshot_to_world(s: WorldSnapshotV2) -> V1Projection:
             )
             for d in s.drivers
         ),
-        legs=tuple(Leg(**lg.model_dump()) for lg in s.legs),
+        legs=tuple(Leg(**lg.model_dump(exclude={"positioning_deadline"})) for lg in s.legs),
         shipments=tuple(
             Shipment(
                 id=sh.id,

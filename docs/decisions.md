@@ -48,8 +48,13 @@ needs team review**. Add a new row for every contract or architecture change.
 | D-41 | 2026-12-05 | The approval limit is compared with the plan's evaluated **objective** (all costs and lateness penalties, minor units), not an action cost; currencies must match; a membership with no limit cannot approve. Commit re-reads the membership `FOR SHARE`. Approval error code is `STALE_SNAPSHOT` (catalog) rather than the spec's `STALE_PLAN`; idempotent replay is bound to the approving user (another user's key = `409 IDEMPOTENCY_CONFLICT`). "No affected leg is frozen" is not implementable: WorldSnapshotV2 has no frozen/dispatched leg state. | Open (team) |
 | D-42 | 2026-12-05 | Audit log writer (`app/platform/audit.py`): per-tenant hash chain `hash = sha256(prev_hash ‖ canonical(entry))`, serialised by a per-tenant advisory lock; decisions carry their own chain (`record_hash`). Both are tamper-evident only: the owner role can rewrite rows; no external anchor. | Proposed (review) |
 | D-43 | 2026-12-05 | Fix (pre-existing, found by the ENG-06 review): two concurrent activations of different snapshots could both pass and break `snapshots_one_active` (500). Activation now takes a per-tenant advisory lock. | Adopted (bug fix) |
+| D-44 | 2026-12-05 | ENG-07 (FX-06): an empty leg's delay is priced only where the snapshot states an obligation: `LegV2.positioning_deadline` (unload end), allowed only on an empty leg that is its vehicle's last leg (otherwise it is already priced through shipments: no double counting). Cost `base + per_min × late` only when late > 0; cancelled = arrives at the horizon. Modelled penalty, not an expense. Without a deadline the behaviour is unchanged (option F). Proposal: `docs/contracts/proposals/ENG-07-positioning-deadline.md`. | Proposed — contract change, needs team review |
+| D-45 | 2026-12-05 | ENG-07: no positioning rate is presented as real. Defaults are 0. The FX-06 scenario reuses the snapshot's standard lateness tariff (5,000 + 200/min minor) as synthetic values; sensitivity across rates is in `docs/architecture/positioning-cost.md`. | Proposed — needs team review |
+| D-46 | 2026-12-05 | ENG-07: `ENGINE_VERSION` 1.1.0 (supersedes D-23's 1.0.0). Snapshots without deadlines evaluate identically; stored 1.0.0 analyses keep their values and version and become unapprovable under ENG-06 (`ENGINE_VERSION_CHANGED`) until re-run. Decisions are not modified. | Proposed — needs team review |
+| D-47 | 2026-12-05 | ENG-07 hash rule: fields added to a frozen snapshot contract after the freeze are omitted from the canonical form while at their default, so existing `content_hash` values and fixture bytes are unchanged. | Proposed — needs team review |
+| D-48 | 2026-12-05 | ENG-07 must not merge before (1) the contract proposal is approved by the affected owners and (2) Aya 2's independent golden case exists (`docs/team/ENG07_POSITIONING_HANDOFF.md`). | Proposed |
 
-## Fixture assumptions FX-01…FX-12 (need team sign-off)
+## Fixture assumptions FX-01…FX-13 (need team sign-off)
 
 These values were needed to make `backend/app/data/worlds/demo_mini.json` complete and
 valid but are **not stated** in the playbook (or need confirmation). Aya 2 uses the
@@ -69,6 +74,7 @@ signed-off versions for the golden oracle.
 | FX-10 | When a leg is reassigned and the vehicle must return, the reassigned leg's driver drives the deadhead (playbook: D-03 drives T-02's return). |
 | FX-11 | Location opening windows are all-day (00:00–24:00) in P0. |
 | FX-12 | Turnaround (10 min) appears to apply after a SERVICE leg's unload but **not** after a DEADHEAD arrival (greedy: 10:50 + 10 turnaround + 120 deadhead = 13:00, load 13:00–13:10, depart 13:10). Confirm the rule. |
+| FX-13 | (ENG-07 scenario `demo_mini_fx06`, synthetic) T-03 must be at HUB-S by L-14's planned unload end 11:10 because of an obligation outside the snapshot. **Not in the playbook.** If no such obligation exists, the demo has no deadline and the €160 FX-06 plan stands (option F). |
 
 ## Engine findings on FX / OA (2026-12-04, real DeterministicEngine)
 
@@ -96,6 +102,9 @@ sign-off table in `docs/golden/demo_worked.md` is for each member to tick.
   "feasible under the model", not validated as operationally acceptable. v1 behaviour and the
   golden expectations are unchanged; the fix needs an explicit cost term in WorldSnapshotV2
   and a new hand-calculated golden case. See `docs/implementation/tasks.json`.
+  **Update (ENG-07, in review):** implemented as an explicit positioning deadline (D-44…D-48);
+  the demo itself is unchanged, the scenario is `demo_mini_fx06.v2.json` (FX-13). Golden
+  oracle pending.
 - Interrupted runs (server restart while a run was in progress) are now failed at startup with
   a terminal `RUN_FAILED` event; they no longer count toward the per-session (1) and global (8)
   run limits.

@@ -554,7 +554,7 @@
   },
   {
    "id": "ENG-07",
-   "title": "FX-06: end-of-horizon and repositioning cost term",
+   "title": "FX-06: positioning-deadline cost (explicit obligation on empty last legs)",
    "owner": "Wassim",
    "reviewer": "Soultane",
    "phase": "v2",
@@ -566,10 +566,12 @@
     "backend/app/engine/"
    ],
    "acceptance": [
-    "new hand-calculated golden case; v1 behaviour unchanged"
+    "independent hand-calculated golden case by Aya 2 (pending)",
+    "contract proposal approved (pending)",
+    "v1 and existing snapshot results unchanged"
    ],
-   "spec": "docs/decisions.md",
-   "status": "todo"
+   "spec": "docs/architecture/positioning-cost.md",
+   "status": "in_review"
   },
   {
    "id": "AI-07",
