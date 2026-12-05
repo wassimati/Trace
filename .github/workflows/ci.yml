@@ -81,6 +81,9 @@ jobs:
         working-directory: backend
     env:
       TRACE_TEST_PG_ADMIN_URL: postgresql+psycopg://postgres:ci-only-not-a-secret@localhost:5432/postgres
+      # PLT-08 backup drill: pg_dump/pg_restore run inside the service container, so their
+      # major version always equals the server's (the runner's client may be newer)
+      TRACE_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2 # no floating "v10" tag exists for this action
