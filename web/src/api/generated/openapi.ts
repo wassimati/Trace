@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** PLANNED: latest real benchmark report JSON (AI-05) */
+        /** Latest real benchmark report (bench/run.py on the deterministic engine) */
         get: operations["latest_benchmark_api_benchmarks_latest_get"];
         put?: never;
         post?: never;
@@ -181,6 +181,88 @@ export interface components {
         /** ApiError */
         ApiError: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /**
+         * BenchmarkMeta
+         * @description How a benchmark report was produced (bench/run.py).
+         */
+        BenchmarkMeta: {
+            /** App Version */
+            app_version: string;
+            /** Case Count */
+            case_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Engine Version */
+            engine_version: string;
+            /** Git Commit */
+            git_commit?: string | null;
+            mode: components["schemas"]["RunMode"];
+            /** Python */
+            python: string;
+            /** Run Id */
+            run_id: string;
+            /** Search Budgets */
+            search_budgets: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /**
+             * Seed
+             * @description Null: every compared approach is deterministic.
+             */
+            seed?: number | null;
+            /** World Id */
+            world_id: string;
+            /** World Version */
+            world_version: number;
+        };
+        /**
+         * BenchmarkReport
+         * @description Latest real benchmark run. Only reports produced by the deterministic engine are served.
+         *
+         *     `cases[case][approach]` holds ScenarioMetrics fields plus `feasible`, `simulations` and
+         *     `ms`, or `{"result": "no feasible plan"}`. Approaches: no_action, greedy, search,
+         *     search_expanded and, for HYBRID runs only, llm.
+         */
+        BenchmarkReport: {
+            /** Cases */
+            cases: {
+                [key: string]: {
+                    [key: string]: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** Intake */
+            intake: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** @description Run metadata; null for reports written before bench/run.py recorded it. */
+            meta?: components["schemas"]["BenchmarkMeta"] | null;
+            /**
+             * Model
+             * @description Gemini model id for HYBRID runs (the `llm` approach); null for deterministic runs.
+             */
+            model?: string | null;
+            /**
+             * Origin
+             * @constant
+             */
+            origin: "ENGINE";
+            /**
+             * Run Id
+             * @description File name of the report (UTC start time), e.g. 20261204T231419Z.
+             */
+            run_id: string;
         };
         /**
          * CausalPath
@@ -1305,13 +1387,11 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["BenchmarkReport"];
                 };
             };
-            /** @description Planned endpoint, not implemented yet */
-            501: {
+            /** @description No benchmark has been run (NOT_FOUND) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

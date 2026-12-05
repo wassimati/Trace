@@ -17,7 +17,7 @@ fixtures, FakeEngine output or playbook expectations.
 - Report every outcome, including cases where AI does not help or loses.
 - Run AI cases only within the measured free quota; record model id and date.
 
-Results feed `GET /api/benchmarks/latest` (planned) and the evidence table (Aya 2).
+Results feed `GET /api/benchmarks/latest` (implemented: newest valid report) and the evidence table (Aya 2).
 
 ## Findings, 2026-12-04 (results/20261204T231419Z.json)
 Real engine (origin ENGINE), synthetic data, gemini-3.1-flash-lite, one run per case.

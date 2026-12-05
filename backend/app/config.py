@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     trace_llm_timeout_seconds: float = Field(default=30, gt=0, le=120)
 
     trace_db_path: str = "./data/trace.sqlite3"
+    trace_bench_dir: str = "./bench/results"
+    """Directory of real benchmark reports written by bench/run.py (newest file is served)."""
     trace_static_dir: str = ""
     """Built SPA directory served in production. Empty = auto-detect web/dist."""
 
@@ -52,6 +54,11 @@ class Settings(BaseSettings):
     @property
     def db_path(self) -> Path:
         p = Path(self.trace_db_path)
+        return p if p.is_absolute() else (REPO_ROOT / p).resolve()
+
+    @property
+    def bench_dir(self) -> Path:
+        p = Path(self.trace_bench_dir)
         return p if p.is_absolute() else (REPO_ROOT / p).resolve()
 
     @property

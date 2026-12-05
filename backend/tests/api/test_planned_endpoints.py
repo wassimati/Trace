@@ -1,24 +1,13 @@
-"""Planned endpoints must answer 501 NOT_IMPLEMENTED — never fake data.
-
-When an endpoint is implemented, delete its row here and add real tests.
-"""
-
-import pytest
+"""Planned or deferred endpoints never fake data; request validation uses the error envelope."""
 
 SESSION = {"X-Trace-Session": "s_test_session_token_0001"}
 RUN = {"incident_text": "T-07 broke at 08:20"}
 
 
-@pytest.mark.parametrize(
-    ("method", "path", "body"),
-    [
-        ("GET", "/api/benchmarks/latest", None),
-    ],
-)
-def test_planned_endpoint_is_explicitly_unavailable(client, method, path, body):
-    r = client.request(method, path, headers=SESSION, json=body)
-    assert r.status_code == 501, r.text
-    assert r.json()["error"]["code"] == "NOT_IMPLEMENTED"
+def test_p1_approve_endpoint_is_not_registered(client):
+    # P1 (deferred): must not pretend to exist.
+    r = client.post("/api/runs/run-1/approve", headers=SESSION, json={})
+    assert r.status_code in (404, 405)
 
 
 def test_session_header_is_required(client):
