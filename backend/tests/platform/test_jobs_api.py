@@ -10,80 +10,14 @@ import uuid
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from sqlalchemy import text
 
-from app.config import Settings, get_settings
+from app.config import Settings
 from app.domain.v2.jobs import JobQueue
 from app.jobs.store import JobStore
 from app.jobs.worker import WorkerConfig, run_one
-from app.main import create_app
 
 DEMO = Path(__file__).resolve().parents[2] / "app/data/snapshots/demo_mini.v2.json"
-ALL = [
-    "analysis:run",
-    "analysis:read",
-    "snapshot:read",
-    "snapshot:activate",
-    "network:read",
-    "network:write",
-]
-
-
-@pytest.fixture()
-def make_client(pg_urls, engines, tenants, tmp_path):
-    def build(**overrides) -> TestClient:
-        values = {
-            "trace_env": "test",
-            "trace_db_path": str(tmp_path / "t.db"),
-            "trace_feature_api_v2": True,
-            "trace_database_url": pg_urls["app"],
-            "trace_dev_auth": True,
-            "trace_metrics_enabled": True,
-            "trace_sse_poll_s": 0.05,
-            "trace_sse_heartbeat_s": 0.2,
-            "trace_sse_max_duration_s": 10,
-            **overrides,
-        }
-        settings = Settings(_env_file=None, **values)
-        app = create_app()
-        app.dependency_overrides[get_settings] = lambda: settings
-        return TestClient(app)
-
-    return build
-
-
-@pytest.fixture()
-def client(make_client):
-    return make_client()
-
-
-@pytest.fixture()
-def member(engines):
-    """Creates a user with a membership in `tenant`; returns the test-only session cookie
-    as a request header."""
-    _, migrator = engines
-
-    def add(tenant, permissions=ALL) -> dict[str, str]:
-        user = uuid.uuid4()
-        with migrator.begin() as c:
-            c.execute(
-                text(
-                    "INSERT INTO users (id, oidc_issuer, oidc_subject) VALUES (:u, 'trace-dev', :s)"
-                ),
-                {"u": user, "s": str(user)},
-            )
-            c.execute(
-                text(
-                    "INSERT INTO memberships (id, tenant_id, user_id, permissions)"
-                    " VALUES (:i, :t, :u, :p)"
-                ),
-                {"i": uuid.uuid4(), "t": tenant, "u": user, "p": list(permissions)},
-            )
-        return {"Cookie": f"trace_session=dev.{user}"}
-
-    return add
 
 
 def jobs_url(tenant, *rest: str) -> str:

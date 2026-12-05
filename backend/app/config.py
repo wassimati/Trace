@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     Refused at startup outside development/test. Production identity is OIDC (TEN-02)."""
     trace_job_max_active_per_tenant: int = Field(default=50, ge=1, le=10_000)
     """Queued + running jobs one organization may have (429 above)."""
+    trace_analysis_max_simulations: int = Field(default=100, ge=10, le=1000)
+    """Engine evaluations the bounded beam search of one recover analysis may spend (ENG-05).
+    Copied into the job payload at creation, so a replayed or retried job keeps its budget."""
     trace_sse_poll_s: float = Field(default=0.5, gt=0, le=10)
     trace_sse_heartbeat_s: float = Field(default=15, gt=0, le=60)
     trace_sse_max_duration_s: float = Field(default=300, gt=0, le=3600)

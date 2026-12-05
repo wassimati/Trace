@@ -47,8 +47,8 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | ENG-01 | Engine evaluates WorldSnapshotV2 natively (multi-day, minor units) keeping v1 goldens | Wassim | Soultane | P1 | in_review | PLT-01 |
 | ENG-02 | Cache keys and deterministic replay store (LLM outputs stored) | Wassim | Soultane | P2 | todo | ENG-01, PLT-02 |
 | ENG-03 | Measure engine scale at 250 and 2,500 vehicles | Wassim | Soultane | P2 | todo | ENG-01 |
-| ENG-04 | Incident kinds v2 (driver unavailable, leg delay, site disruption) + incidents API | Wassim | Soultane | P1 | todo | ENG-01 |
-| ENG-05 | analysis.recover job handler on the worker + analyses API | Wassim | Soultane | P1 | todo | PLT-03, ENG-01 |
+| ENG-04 | Incident kinds v2 (driver unavailable, leg delay, site disruption) in the engine + incidents API for them (VEHICLE_BREAKDOWN storage/API delivered by ENG-05, D-31) | Wassim | Soultane | P1 | todo | ENG-01 |
+| ENG-05 | analysis.recover job handler on the worker + analyses API | Wassim | Soultane | P1 | in_review | PLT-03, ENG-01 |
 | ENG-06 | Atomic decision approval: fresh-state validation, 409 STALE_SNAPSHOT, hash-chained records | Wassim | Soultane | P1 | todo | PLT-02, ENG-05 |
 | ENG-07 | FX-06: end-of-horizon and repositioning cost term | Wassim | Soultane | P2 | todo | ENG-01 |
 | AI-07 | Search-guided Gemini revision with baseline retention | Soultane | Aya 1 | P1 | in_review | AI-06 |

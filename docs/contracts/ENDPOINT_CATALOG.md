@@ -37,16 +37,16 @@ Rules for every v2 endpoint:
 | GET | `/api/v2/orgs/{org_id}/snapshots` | snapshot:read | — | Page[SnapshotSummary] | 200 | 401, 403, 404 | yes | — | — | PLT-02 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}` | snapshot:read | — | WorldSnapshotV2 | 200 | 401, 403, 404 | no | — | — | PLT-02 / Wassim | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}/activate` | snapshot:activate | — | SnapshotSummary | 200 | 401, 403, 404, 409, 501 | no | activating the active snapshot is a no-op | snapshot validated without errors; emits snapshot.created / plan.invalidated | TEN-06 / Aya 1 | PLANNED |
-| POST | `/api/v2/orgs/{org_id}/incidents` | incident:report | IncidentDraft | IncidentView | 201 | 401, 403, 409, 422, 501 | no | Idempotency-Key header | draft.snapshot_id is the active snapshot | ENG-04 / Wassim | PLANNED |
-| GET | `/api/v2/orgs/{org_id}/incidents` | analysis:read | — | Page[IncidentView] | 200 | 401, 403, 404, 501 | yes | — | — | ENG-04 / Wassim | PLANNED |
+| POST | `/api/v2/orgs/{org_id}/incidents` | incident:report | IncidentDraft | IncidentView | 201 | 401, 403, 409, 422 | no | Idempotency-Key header | draft.snapshot_id is the active snapshot | ENG-04 / Wassim | IMPLEMENTED |
+| GET | `/api/v2/orgs/{org_id}/incidents` | analysis:read | — | Page[IncidentView] | 200 | 401, 403, 404 | yes | — | — | ENG-04 / Wassim | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/incidents:intake` | incident:report | IntakeRequest | IncidentDraft | 200 | 401, 403, 422, 429, 503, 501 | no | — | synthetic data only on the free tier | AI-12 / Soultane | PLANNED |
 | POST | `/api/v2/orgs/{org_id}/jobs` | analysis:run | JobRequest | JobView | 202 | 401, 403, 409, 422, 429 | no | idempotency_key (200 on replay) | — | PLT-03 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/jobs/{job_id}` | analysis:read | — | JobView | 200 | 401, 403, 404 | no | — | — | PLT-03 / Wassim | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/jobs/{job_id}/cancel` | analysis:run | — | JobView | 202 | 401, 403, 404, 409 | no | repeatable | — | PLT-03 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/jobs/{job_id}/events` | analysis:read | — | list | 200 | 401, 403, 404 | no | — | — | PLT-03 / Wassim | IMPLEMENTED |
-| POST | `/api/v2/orgs/{org_id}/analyses` | analysis:run | CreateAnalysis | AnalysisView | 202 | 401, 403, 409, 422, 429, 501 | no | body idempotency_key | snapshot_hash is the active snapshot | ENG-05 / Wassim | PLANNED |
-| GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}` | analysis:read | — | AnalysisView | 200 | 401, 403, 404, 501 | no | — | — | ENG-05 / Wassim | PLANNED |
-| GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/scenarios/{scenario_id}` | analysis:read | — | ScenarioDetail | 200 | 401, 403, 404, 501 | no | — | — | ENG-05 / Wassim | PLANNED |
+| POST | `/api/v2/orgs/{org_id}/analyses` | analysis:run | CreateAnalysis | AnalysisView | 202 | 401, 403, 409, 422, 429 | no | body idempotency_key | snapshot_hash is the active snapshot | ENG-05 / Wassim | IMPLEMENTED |
+| GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}` | analysis:read | — | AnalysisView | 200 | 401, 403, 404 | no | — | — | ENG-05 / Wassim | IMPLEMENTED |
+| GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/scenarios/{scenario_id}` | analysis:read | — | ScenarioDetail | 200 | 401, 403, 404 | no | — | — | ENG-05 / Wassim | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/my-plan` | analysis:run | RecoveryPlan | ScenarioDetail | 200 | 401, 403, 404, 409, 422, 501 | no | — | — | AI-11 / Soultane | PLANNED |
 | GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/why-not/{plan_id}` | analysis:read | — | ContrastiveExplanation | 200 | 401, 403, 404, 501 | no | — | — | AI-10 / Soultane | PLANNED |
 | GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/attribution/{plan_id}` | analysis:read | — | ActionAttribution | 200 | 401, 403, 404, 501 | no | — | — | AI-10 / Soultane | PLANNED |
@@ -60,4 +60,4 @@ Rules for every v2 endpoint:
 | GET | `/api/v2/orgs/{org_id}/fuel-prices` | network:read | — | Page[FuelPriceObservation] | 200 | 401, 403, 404, 501 | yes | — | — | PLT-09 / Wassim | PLANNED |
 | POST | `/api/v2/acknowledgements/{token}` | — | — | Acknowledgement | 200 | 404, 410, 501 | no | repeatable | token signed, unexpired, single decision | TEN-08 / Aya 1 | PLANNED |
 
-39 endpoints: 8 implemented, 31 planned.
+39 endpoints: 13 implemented, 26 planned.

@@ -16,6 +16,7 @@ and states exactly what exists today. The v1 description of the running demo is
 | [security-tenancy.md](security-tenancy.md) | RLS, database roles, RBAC, negative tests |
 | [jobs-and-events.md](jobs-and-events.md) | Job lifecycle, leases, SSE, outbox, approval, audit |
 | [job-platform.md](job-platform.md) | Job API, worker runtime, SSE and network/snapshot repositories as built (PLT-03, PLT-02) |
+| [analyses.md](analyses.md) | Incidents and recover analyses on the worker as built (ENG-05): flows, data model, failure handling, measurements, limits |
 | [snapshot-v2.md](snapshot-v2.md) | WorldSnapshotV2, hashing, v1 adapter, cache keys, replay |
 
 Status labels used everywhere in this folder:
@@ -124,6 +125,7 @@ Rules (checked by `backend/tests/architecture/`, foundation):
 | PostgreSQL job store and worker runtime (heartbeat, retry classes, timeouts, graceful shutdown, tenant fairness) | Implemented, in review (PLT-03) | `backend/app/jobs/`, [job-platform.md](job-platform.md) |
 | Job API: create (idempotent), get, cancel, events JSON and SSE with Last-Event-ID | Implemented, in review (PLT-03) | `backend/app/api/v2/jobs_api.py` |
 | Network records and snapshot repositories, `snapshot.compile` job, snapshot endpoints | Implemented, in review (PLT-02) | `backend/app/platform/`, `backend/app/jobs/snapshot_compile.py` |
+| Incidents (VEHICLE_BREAKDOWN, D-31) and recover analyses: `analysis.recover` worker handler, analyses API, atomic results | Implemented, in review (ENG-05) | `backend/app/jobs/analysis_recover.py`, `backend/app/api/v2/analyses_api.py`, [analyses.md](analyses.md) |
 | Identity port | Foundation (in progress) | `backend/app/identity/port.py` |
 | Other `/api/v2` routes answering `501 NOT_IMPLEMENTED` | Foundation (in progress) | `backend/app/api/v2/` |
 | Architecture boundary tests | Foundation (in progress) | `backend/tests/architecture/` |

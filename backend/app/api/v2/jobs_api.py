@@ -49,6 +49,10 @@ class InvalidJobPayload(TraceDomainError):
     status, code = 422, "VALIDATION_ERROR"
 
 
+class DedicatedEndpoint(TraceDomainError):
+    status, code = 422, "USE_DEDICATED_ENDPOINT"
+
+
 class TooManyStreams(TraceDomainError):
     status, code = 429, "RATE_LIMITED"
 
@@ -109,6 +113,11 @@ def submit(ctx: RequestContext, request: JobRequest, response: Response) -> JobV
     if spec is None or not spec.allowed_in(ctx.settings.trace_env):
         raise CapabilityUnavailable(
             f"job kind {request.kind.value} is not implemented yet", kind=request.kind.value
+        )
+    if not spec.direct:
+        raise DedicatedEndpoint(
+            f"job kind {request.kind.value} is created by its own endpoint, not POST /jobs",
+            kind=request.kind.value,
         )
     ctx.require(spec.permission)
     try:

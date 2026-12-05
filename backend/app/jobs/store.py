@@ -26,11 +26,12 @@ from __future__ import annotations
 
 import json
 import random
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Engine, text
+from sqlalchemy import Connection, Engine, text
 
 from app.domain.v2.jobs import (
     QUEUE_OF,
@@ -133,53 +134,57 @@ class JobStore:
         Concurrent submits with one key are safe: the unique constraint lets one INSERT win;
         the others wait for its commit and then read the winner's row.
         """
-        payload = json.dumps(request.payload)
         with tenant_tx(self.engine, tenant_id) as conn:
-            existing = self._by_key(conn, request)
-            if existing is not None:
-                return existing, False
-            if max_active is not None:
-                # Serialise the count + insert of one tenant; other tenants are unaffected.
-                conn.execute(
-                    text("SELECT pg_advisory_xact_lock(hashtextextended(:t, 7))"),
-                    {"t": str(tenant_id)},
-                )
-                active = conn.execute(
-                    text("SELECT count(*) FROM jobs WHERE status IN ('queued', 'running')")
-                ).scalar_one()
-                if active >= max_active:
-                    raise QuotaExceeded(
-                        "too many active jobs for this organization", limit=max_active
-                    )
-            row = conn.execute(
-                text(
-                    "INSERT INTO jobs (id, tenant_id, kind, queue, payload, idempotency_key,"
-                    " max_attempts, last_event_seq) VALUES (:id, :t, :k, :q, CAST(:p AS jsonb),"
-                    " :key, :m, 1) ON CONFLICT (tenant_id, idempotency_key) DO NOTHING"
-                    f" RETURNING {_VIEW_COLUMNS}"
-                ),
-                {
-                    "id": new_id(),
-                    "t": tenant_id,
-                    "k": request.kind.value,
-                    "q": QUEUE_OF[request.kind].value,
-                    "p": payload,
-                    "key": request.idempotency_key,
-                    "m": request.max_attempts,
-                },
-            ).first()
-            if row is None:  # lost the race to a concurrent submit with the same key
-                winner = self._by_key(conn, request)
-                assert winner is not None
-                return winner, False
+            return self.enqueue_in(conn, tenant_id, request, max_active=max_active)
+
+    def enqueue_in(
+        self, conn, tenant_id: UUID, request: JobRequest, *, max_active: int | None = None
+    ) -> tuple[JobView, bool]:
+        """`enqueue` inside the caller's `tenant_tx`, so a domain row (an analysis) and its
+        job commit or roll back together."""
+        payload = json.dumps(request.payload)
+        existing = self._by_key(conn, request)
+        if existing is not None:
+            return existing, False
+        if max_active is not None:
+            # Serialise the count + insert of one tenant; other tenants are unaffected.
             conn.execute(
-                text(
-                    "INSERT INTO job_events (job_id, tenant_id, seq, type) "
-                    "VALUES (:j, :t, 1, 'QUEUED')"
-                ),
-                {"j": row.id, "t": tenant_id},
+                text("SELECT pg_advisory_xact_lock(hashtextextended(:t, 7))"),
+                {"t": str(tenant_id)},
             )
-            return _view(row), True
+            active = conn.execute(
+                text("SELECT count(*) FROM jobs WHERE status IN ('queued', 'running')")
+            ).scalar_one()
+            if active >= max_active:
+                raise QuotaExceeded("too many active jobs for this organization", limit=max_active)
+        row = conn.execute(
+            text(
+                "INSERT INTO jobs (id, tenant_id, kind, queue, payload, idempotency_key,"
+                " max_attempts, last_event_seq) VALUES (:id, :t, :k, :q, CAST(:p AS jsonb),"
+                " :key, :m, 1) ON CONFLICT (tenant_id, idempotency_key) DO NOTHING"
+                f" RETURNING {_VIEW_COLUMNS}"
+            ),
+            {
+                "id": new_id(),
+                "t": tenant_id,
+                "k": request.kind.value,
+                "q": QUEUE_OF[request.kind].value,
+                "p": payload,
+                "key": request.idempotency_key,
+                "m": request.max_attempts,
+            },
+        ).first()
+        if row is None:  # lost the race to a concurrent submit with the same key
+            winner = self._by_key(conn, request)
+            assert winner is not None
+            return winner, False
+        conn.execute(
+            text(
+                "INSERT INTO job_events (job_id, tenant_id, seq, type) VALUES (:j, :t, 1, 'QUEUED')"
+            ),
+            {"j": row.id, "t": tenant_id},
+        )
+        return _view(row), True
 
     @staticmethod
     def _by_key(conn, request: JobRequest) -> JobView | None:
@@ -340,12 +345,23 @@ class JobStore:
             )
             return not row.cancel_requested
 
-    def succeed(self, claim: Claim, result: dict[str, Any]) -> None:
+    def succeed(
+        self,
+        claim: Claim,
+        result: dict[str, Any],
+        write: Callable[[Connection], None] | None = None,
+    ) -> None:
         """Result, status, terminal event and outbox row commit together (fenced). A cancel
         request that arrives after the work is done does not discard the result: the job
-        ends `succeeded` with `cancel_requested = true`."""
+        ends `succeeded` with `cancel_requested = true`.
+
+        `write` (optional) persists the handler's domain rows (e.g. analysis scenarios) in the
+        same transaction, after the fence check: a worker that lost its lease writes nothing,
+        and a failed write leaves the job running (retried like any handler error)."""
         with tenant_tx(self.engine, claim.tenant_id) as conn:
             row = self._owned(conn, claim)
+            if write is not None:
+                write(conn)
             seq = row.last_event_seq + 1
             self._event(conn, claim.tenant_id, claim.job_id, seq, "SUCCEEDED", 1.0, "")
             conn.execute(
