@@ -23,7 +23,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy import Connection, Engine, text
 
 from app.domain.v2.snapshot import DriverV2, Lane, LegV2, ShipmentV2, Site, VehicleV2
-from app.platform.db import tenant_tx
+from app.platform.db import lock_operational_state, tenant_tx
 from app.platform.errors import Conflict, NotFound, TraceDomainError
 
 ITEM_MODELS: dict[str, type[BaseModel]] = {
@@ -134,6 +134,7 @@ class NetworkStore:
         if source not in SOURCES:
             raise InvalidRecord(f"unknown source {source!r}")
         with tenant_tx(self.engine, tenant_id) as conn:
+            lock_operational_state(conn, tenant_id, exclusive=False)  # vs approvals (ENG-06)
             row = conn.execute(
                 text(
                     "INSERT INTO network_records (tenant_id, entity, record_id, data, source)"
@@ -160,6 +161,7 @@ class NetworkStore:
         since the caller read `expected_version`."""
         clean = normalise(entity, record_id, data)
         with tenant_tx(self.engine, tenant_id) as conn:
+            lock_operational_state(conn, tenant_id, exclusive=False)  # vs approvals (ENG-06)
             row = conn.execute(
                 text(
                     "UPDATE network_records SET data = CAST(:d AS jsonb), version = version + 1,"
@@ -183,6 +185,7 @@ class NetworkStore:
         self, tenant_id: UUID, entity: str, record_id: str, *, expected_version: int
     ) -> None:
         with tenant_tx(self.engine, tenant_id) as conn:
+            lock_operational_state(conn, tenant_id, exclusive=False)  # vs approvals (ENG-06)
             deleted = conn.execute(
                 text(
                     "DELETE FROM network_records"
