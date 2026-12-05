@@ -1,4 +1,5 @@
-"""Gemini free-tier adapter (google-genai). NOT YET VERIFIED against the live API (AI-01).
+"""Gemini free-tier adapter (google-genai). Exercised live once for the AI-05 benchmark
+(bench/results/20261204T231419Z.json); never called in CI.
 
 Free tier only. Construct only when Settings.llm_enabled is True.
 """
