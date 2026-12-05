@@ -16,14 +16,24 @@ export interface WorkspaceState {
   timeCursor: number | null
   /** Evidence event highlighted in timeline / evidence table (e.g. "ev-15"). */
   focusedEventId: string | null
-  /** Graph filter: only nodes affected in the active scenario (plus direct context). */
+  /**
+   * Graph filter: only the chain reaction (affected nodes plus direct, dimmed context).
+   * On by default so the first thing a user sees is the chain, not the whole network; the
+   * graph falls back to the whole network while nothing is affected.
+   */
   affectedOnly: boolean
+  /**
+   * Which replay control is playing ("Play the day"), or null. One player at a time: starting
+   * one stops any other, so two players never advance the shared time cursor together.
+   */
+  player: string | null
 
   selectScenario: (scenarioId: string | null) => void
   selectNode: (nodeId: string | null) => void
   setTimeCursor: (t: number | null) => void
   focusEvent: (eventId: string | null) => void
   setAffectedOnly: (value: boolean) => void
+  setPlayer: (player: string | null) => void
   reset: () => void
 }
 
@@ -32,7 +42,8 @@ const initial = {
   selectedNodeId: null,
   timeCursor: null,
   focusedEventId: null,
-  affectedOnly: false,
+  affectedOnly: true,
+  player: null,
 } satisfies Partial<WorkspaceState>
 
 export const useWorkspace = create<WorkspaceState>()((set) => ({
@@ -43,11 +54,12 @@ export const useWorkspace = create<WorkspaceState>()((set) => ({
     set((s) =>
       s.activeScenarioId === scenarioId
         ? s
-        : { activeScenarioId: scenarioId, timeCursor: null, focusedEventId: null },
+        : { activeScenarioId: scenarioId, timeCursor: null, focusedEventId: null, player: null },
     ),
   selectNode: (nodeId) => set({ selectedNodeId: nodeId }),
   setTimeCursor: (t) => set({ timeCursor: t === null ? null : Math.max(0, Math.round(t)) }),
   focusEvent: (eventId) => set({ focusedEventId: eventId }),
   setAffectedOnly: (value) => set({ affectedOnly: value }),
+  setPlayer: (player) => set({ player }),
   reset: () => set(initial),
 }))
