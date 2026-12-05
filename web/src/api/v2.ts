@@ -12,8 +12,12 @@ import { ApiRequestError } from './client'
 import { getDataMode } from './mode'
 import { isPractice, practiceApi } from './practice'
 import type {
+  AnalysisView,
   ApiError,
+  DecisionRecord,
   ImportValidationReport,
+  IncidentDraft,
+  IncidentView,
   ImportView,
   JobView,
   Me,
@@ -203,4 +207,55 @@ export async function activateSnapshot(orgId: string, snapshotUuid: string): Pro
   return v2<SnapshotSummary>(orgPath(orgId, `snapshots/${encodeURIComponent(snapshotUuid)}/activate`), {
     method: 'POST',
   })
+}
+
+// ---- Incidents, analyses and decisions (TEN-07; Wassim's ENG-04/05/06 endpoints) ---------
+
+const newKey = (prefix: string) => `${prefix}-${crypto.randomUUID()}`
+
+export async function listIncidents(orgId: string, opts: { signal?: AbortSignal } = {}): Promise<IncidentView[]> {
+  return (await v2<Page<IncidentView>>(orgPath(orgId, 'incidents?limit=50'), { signal: opts.signal })).items
+}
+
+export function reportIncident(orgId: string, draft: IncidentDraft): Promise<IncidentView> {
+  return v2<IncidentView>(orgPath(orgId, 'incidents'), {
+    method: 'POST',
+    body: JSON.stringify(draft),
+    headers: { 'Idempotency-Key': newKey('incident') },
+  })
+}
+
+/**
+ * Starts (or finds) the recover analysis of an incident on one snapshot. The idempotency key
+ * is derived from both, so asking again returns the same analysis, and a new active snapshot
+ * gives a new analysis: that is how a stale plan gets re-evaluated.
+ */
+export function analyzeIncident(orgId: string, incidentUuid: string, snapshotHash: string): Promise<AnalysisView> {
+  return v2<AnalysisView>(orgPath(orgId, 'analyses'), {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'recover',
+      incident_uuid: incidentUuid,
+      snapshot_hash: snapshotHash,
+      idempotency_key: `an-${incidentUuid.slice(0, 18)}-${snapshotHash.replace(/^sha256:/, '').slice(0, 24)}`,
+    }),
+  })
+}
+
+export function getAnalysis(orgId: string, analysisId: string, opts: { signal?: AbortSignal } = {}): Promise<AnalysisView> {
+  return v2<AnalysisView>(orgPath(orgId, `analyses/${encodeURIComponent(analysisId)}`), { signal: opts.signal })
+}
+
+export function approvePlan(
+  orgId: string,
+  body: { analysis_id: string; plan_id: string; base_snapshot_hash: string; expected_objective: { amount_minor: number; currency?: string }; comment?: string },
+): Promise<DecisionRecord> {
+  return v2<DecisionRecord>(orgPath(orgId, 'decisions'), {
+    method: 'POST',
+    body: JSON.stringify({ ...body, idempotency_key: newKey('approve') }),
+  })
+}
+
+export async function listDecisions(orgId: string, opts: { signal?: AbortSignal } = {}): Promise<DecisionRecord[]> {
+  return (await v2<Page<DecisionRecord>>(orgPath(orgId, 'decisions?limit=50'), { signal: opts.signal })).items
 }
