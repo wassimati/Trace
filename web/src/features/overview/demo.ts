@@ -27,3 +27,10 @@ export function formatSimTime(minutes: number): string {
   const m = minutes % 60
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 }
+
+/** Route state that opens step 1 ready for the user's own words (the tour's "Skip" lands here). */
+export const WRITE_STATE = { write: true } as const
+
+export function isWriteState(state: unknown): boolean {
+  return typeof state === 'object' && state !== null && (state as { write?: unknown }).write === true
+}

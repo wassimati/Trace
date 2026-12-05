@@ -73,7 +73,10 @@ describe('guided flow (mock mode)', () => {
       const user = userEvent.setup()
       const router = renderApp('/')
 
-      await user.click(screen.getByRole('link', { name: /See what happens/ }))
+      // Overview → demo → its last slide → "Try this example step by step".
+      await user.click(screen.getByRole('link', { name: /Watch the 1-minute demo/ }))
+      await user.click(screen.getByRole('button', { name: /Your turn/ }))
+      await user.click(screen.getByRole('link', { name: /Try this example step by step/ }))
       expect(router.state.location.pathname).toBe('/guided')
       expect(screen.getByRole('heading', { level: 1, name: 'What happened' })).toBeInTheDocument()
       expect(

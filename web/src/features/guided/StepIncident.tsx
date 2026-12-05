@@ -6,7 +6,7 @@ import { createRun } from '@/api/client'
 import { describeRunError } from '@/features/incident/errorMessage'
 import { rememberIncidentText } from '@/features/incident/incidentText'
 import { MAX_INCIDENT_CHARS } from '@/features/incident/constants'
-import { formatSimTime, isDemoState } from '@/features/overview/demo'
+import { formatSimTime, isDemoState, isWriteState } from '@/features/overview/demo'
 import { Button } from '@/ui/primitives/button'
 import { Label } from '@/ui/primitives/label'
 import { Textarea } from '@/ui/primitives/textarea'
@@ -24,14 +24,20 @@ const parseTime = (hhmm: string) => {
 }
 const REPAIRS = [30, 60, 90, 120, 180, 240]
 
+/** A sentence the intake reads without the AI: "Truck T-07 broke down at 08:20, the repair takes 90 minutes." */
+const exampleText = (b: Breakdown) =>
+  `Truck ${b.truckId} broke down at ${formatSimTime(b.at)}, the repair takes ${b.repairMin} minutes.`
+
 /** Step 1 before a run exists: choose or describe a truck breakdown, then let TRACE check it. */
 export function StepIncident() {
   const navigate = useNavigate()
-  const fromDemo = isDemoState(useLocation().state)
+  const { state } = useLocation()
+  const fromDemo = isDemoState(state)
   const { index: world, data } = useWorld()
   const ids = { truck: useId(), time: useId(), repair: useId(), text: useId(), hint: useId(), ai: useId(), aiTitle: useId(), aiHint: useId() }
   const [breakdown, setBreakdown] = useState<Breakdown>(DEMO_BREAKDOWN)
-  const [ownWords, setOwnWords] = useState(false)
+  // From the demo's "Skip": straight to writing the problem down.
+  const [ownWords, setOwnWords] = useState(() => isWriteState(state))
   const [text, setText] = useState('')
   const [askAi, setAskAi] = useState(fromDemo)
 
@@ -171,6 +177,22 @@ export function StepIncident() {
               Say which truck, when it broke down and how long the repair takes. TRACE handles truck breakdowns
               only; if something is missing, it asks.
             </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-sm text-muted-foreground">Not sure what to write? Try:</span>
+              {[DEMO_BREAKDOWN, ...OTHER_EXAMPLES.map((e) => e.breakdown)].slice(0, 3).map((b) => {
+                const example = exampleText(b)
+                return (
+                  <button
+                    key={example}
+                    type="button"
+                    onClick={() => setText(example)}
+                    className="rounded-full border border-border-strong bg-card px-3 py-1 text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  >
+                    {example}
+                  </button>
+                )
+              })}
+            </div>
           </div>
         )}
 

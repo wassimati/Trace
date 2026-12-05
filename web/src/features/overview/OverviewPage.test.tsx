@@ -174,25 +174,22 @@ describe('Overview', () => {
     expect(document.querySelector('main')!.textContent).not.toMatch(/€/)
   })
 
-  it('"See what happens" opens the guided step 1 with the demo breakdown and AI ideas on', async () => {
+  it('"Watch the 1-minute demo" opens the demo', async () => {
     vi.stubEnv('VITE_TRACE_DATA_MODE', 'mock')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('mock mode must not call fetch')))
     const router = renderAt()
-    await userEvent.click(screen.getByRole('link', { name: /See what happens/ }))
-    expect(router.state.location.pathname).toBe('/guided')
-    // The sentence names the truck's type and place once the world has loaded.
-    expect(
-      await screen.findByText('Truck T-07 (refrigerated, at North Hub) breaks down at 08:20; the repair takes 1 h 30 min.'),
-    ).toHaveAttribute('data-testid', 'incident-sentence')
-    expect(screen.getByRole('checkbox', { name: /Also ask the AI for ideas/ })).toBeChecked()
+    await userEvent.click(screen.getByRole('link', { name: /Watch the 1-minute demo/ }))
+    expect(router.state.location.pathname).toBe('/demo')
+    expect(screen.getByRole('heading', { level: 1, name: 'What TRACE does' })).toBeInTheDocument()
   })
 
-  it('"Report another breakdown" opens step 1 with AI ideas off', async () => {
+  it('"Skip the demo" opens step 1 ready to write, with AI ideas off', async () => {
     vi.stubEnv('VITE_TRACE_DATA_MODE', 'mock')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('mock mode must not call fetch')))
     const router = renderAt()
-    await userEvent.click(screen.getByRole('link', { name: 'Report another breakdown' }))
+    await userEvent.click(screen.getByRole('link', { name: /Skip the demo, describe a problem/ }))
     expect(router.state.location.pathname).toBe('/guided')
+    expect(screen.getByRole('textbox', { name: 'Describe the truck breakdown' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /Also ask the AI for ideas/ })).not.toBeChecked()
   })
 

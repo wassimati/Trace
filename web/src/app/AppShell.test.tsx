@@ -33,6 +33,7 @@ describe('AppShell', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect(nav).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Demo' })).toHaveAttribute('href', '/demo')
     expect(screen.getByRole('link', { name: 'Handle an incident' })).toHaveAttribute('href', '/guided')
     expect(screen.getByText('Semicolon Logistics (fictional)')).toBeInTheDocument()
   })

@@ -8,6 +8,7 @@ import {
   MapPin,
   Network,
   Package,
+  Play,
   Route,
   ShieldCheck,
   Snowflake,
@@ -24,7 +25,7 @@ import { Button } from '@/ui/primitives/button'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
 import { ChainReaction } from './ChainReaction'
-import { DEMO_INCIDENT, DEMO_STATE, formatSimTime } from './demo'
+import { DEMO_INCIDENT, WRITE_STATE, formatSimTime } from './demo'
 
 const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
   {
@@ -104,12 +105,14 @@ function Hero({ story, loading }: { story: DemoStory | null; loading: boolean })
             )}
             <div className="flex flex-wrap items-center gap-3">
               <Button asChild size="lg">
-                <Link to="/guided" state={DEMO_STATE}>
-                  See what happens <ArrowRight aria-hidden />
+                <Link to="/demo">
+                  <Play aria-hidden /> Watch the 1-minute demo
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link to="/guided">Report another breakdown</Link>
+                <Link to="/guided" state={WRITE_STATE}>
+                  Skip the demo, describe a problem <ArrowRight aria-hidden />
+                </Link>
               </Button>
             </div>
           </div>
