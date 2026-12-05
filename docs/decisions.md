@@ -76,3 +76,16 @@ sign-off table in `docs/golden/demo_worked.md` is for each member to tick.
 - Interrupted runs (server restart while a run was in progress) are now failed at startup with
   a terminal `RUN_FAILED` event; they no longer count toward the per-session (1) and global (8)
   run limits.
+
+## AI promotion gate: pre-registration (AI-08, proposed 2026-12-05)
+
+Fixed before any live-model run of `bench/matrix.py`:
+
+- Held-out cases: the six in `HELD_OUT` (the report stores their hash). A no-model dry run
+  (FakeLLM) was executed on them while building the runner; they were not changed afterwards.
+- Matched evaluation budget 100, 3 repeats per case.
+- Gate: every run valid (not degraded); guided beats or ties the search-only control in at
+  least 90% of runs; never more critical breaches than the control; never worse than the
+  deterministic result; fits the free-tier daily limit.
+- If the gate does not pass, guided recovery stays out of the app and the result is reported as is.
+- Not covered: a larger synthetic world, a separate LLM+revision arm, other budgets.
