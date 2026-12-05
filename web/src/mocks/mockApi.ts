@@ -13,6 +13,11 @@
  *
  * The world itself (GET /api/world) has no contract example: ./local/world_demo_mini.json is a
  * byte-identical copy of the backend seed world, mock-only.
+ *
+ * Mock-only addition to the completed run: a workable AI plan that loses on cost (€325:
+ * transfer SH-21 to L-14 and hold L-30, without moving L-12's dry cargo), so the guided view can
+ * show "the AI proposes, the engine validates and ranks". Its numbers were computed by the real
+ * engine (./local/generate_ai_losing.py), not written by hand; it is labelled FIXTURE too.
  */
 import clarificationEvents from './local/run_events_clarification.json'
 import health from './fixtures/health.json'
@@ -23,6 +28,7 @@ import runViewCompleted from './fixtures/run_view_completed.json'
 import scenarioDetailCompound from './fixtures/scenario_detail_compound.json'
 import sessionCreated from './fixtures/session_created.json'
 import worldGraph from './fixtures/world_graph.json'
+import scenarioDetailAiLosing from './local/scenario_detail_ai_losing.json'
 import seedWorld from './local/world_demo_mini.json'
 import type {
   CreateRunRequest,
@@ -52,16 +58,35 @@ function mockRun(view: RunView, events: RunEvent[]): MockRun {
   return { view: { ...view, last_event_seq: finalSeq }, events, finalSeq, rankingSeq }
 }
 
-const COMPLETED = mockRun(runViewCompleted as RunView, runEvents as RunEvent[])
+// JSON imports widen string unions (e.g. event `type`) to `string`, so cast via unknown.
+const compound = scenarioDetailCompound as unknown as ScenarioDetail
+const aiLosing = scenarioDetailAiLosing as unknown as ScenarioDetail
+
+/** The generated run plus the AI plan that loses: it ranks 2nd (€325), before greedy and no action. */
+function withAiLosingPlan(view: RunView): RunView {
+  const after = (rank: number | null | undefined) => (rank != null && rank >= aiLosing.summary.rank! ? rank + 1 : rank)
+  return {
+    ...view,
+    baseline: view.baseline && { ...view.baseline, rank: after(view.baseline.rank) },
+    candidates: [...view.candidates.map((s) => ({ ...s, rank: after(s.rank) })), aiLosing.summary],
+    recommendation: view.recommendation && {
+      ...view.recommendation,
+      compared_scenarios: view.recommendation.compared_scenarios + 1,
+    },
+  }
+}
+
+const COMPLETED = mockRun(withAiLosingPlan(runViewCompleted as RunView), runEvents as RunEvent[])
 const CLARIFICATION = mockRun(runViewClarification as RunView, clarificationEvents as RunEvent[])
 const runs: Record<string, MockRun> = {
   [COMPLETED.view.run_id]: COMPLETED,
   [CLARIFICATION.view.run_id]: CLARIFICATION,
 }
 
-// JSON imports widen string unions (e.g. event `type`) to `string`, so cast via unknown.
-const compound = scenarioDetailCompound as unknown as ScenarioDetail
-const scenarioDetails: Record<string, ScenarioDetail> = { [compound.summary.scenario_id]: compound }
+const scenarioDetails: Record<string, ScenarioDetail> = {
+  [compound.summary.scenario_id]: compound,
+  [aiLosing.summary.scenario_id]: aiLosing,
+}
 
 export class MockNotFound extends Error {}
 

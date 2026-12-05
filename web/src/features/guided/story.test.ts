@@ -4,7 +4,7 @@ import compound from '@/mocks/fixtures/scenario_detail_compound.json'
 import runView from '@/mocks/fixtures/run_view_completed.json'
 import seedWorld from '@/mocks/local/world_demo_mini.json'
 import { indexWorld } from './labels'
-import { cardLine, fixCards, impactOf, proposer, rejections, tradeOff, waitingSentences, whySentences } from './story'
+import { cardLine, checkedIdeas, fixCards, impactOf, proposer, rejections, tradeOff, waitingSentences, whySentences } from './story'
 
 const w = indexWorld(seedWorld as unknown as World)
 const fixture = () => structuredClone(runView) as unknown as RunView
@@ -76,6 +76,56 @@ describe('fixCards', () => {
     const cards = fixCards(run)
     expect(cards.find((c) => c.role === 'quick')!.recommended).toBe(true)
     expect(cards.find((c) => c.role === 'trace')!.recommended).toBe(false)
+  })
+})
+
+describe('checkedIdeas', () => {
+  /** The fixture run plus a workable AI plan that loses on cost (test data only). */
+  const withLosingAiPlan = (eur = 1200) => {
+    const run = fixture()
+    const ai: ScenarioSummary = {
+      ...scenario(run, 'sc-04'),
+      scenario_id: 'sc-05',
+      label: 'LLM: T-02 runs L-12, hold L-30 25 min',
+      feasible: true,
+      rejection_reason: null,
+      rank: 3,
+      metrics: { ...scenario(run, 'sc-02').metrics, objective_eur: eur },
+    }
+    run.candidates = [...run.candidates, ai]
+    return run
+  }
+
+  it('shows a workable AI plan that loses, compared with the recommendation', () => {
+    const run = withLosingAiPlan()
+    expect(checkedIdeas(run, fixCards(run))).toEqual([
+      expect.objectContaining({
+        scenario: expect.objectContaining({ scenario_id: 'sc-05' }),
+        who: 'The AI',
+        verdict: "The engine checked it: it works, but costs €1,200, €1,135 more than TRACE's fix.",
+      }),
+    ])
+  })
+
+  it('compares with waiting when waiting is recommended', () => {
+    const run = withLosingAiPlan(4000)
+    run.recommendation = { ...run.recommendation!, scenario_id: run.baseline!.scenario_id }
+    const ideas = checkedIdeas(run, fixCards(run))
+    expect(ideas.find((i) => i.scenario.scenario_id === 'sc-05')!.verdict).toBe(
+      'The engine checked it: it works, but costs €4,000, €700 more than waiting.',
+    )
+  })
+
+  it('leaves out the cards, the recommendation and refused plans', () => {
+    const run = fixture()
+    expect(checkedIdeas(run, fixCards(run))).toEqual([])
+  })
+
+  it('leaves out a plan that repeats a card (same plan, same cost)', () => {
+    const run = fixture()
+    const quick = scenario(run, 'sc-02')
+    run.candidates = [...run.candidates, { ...quick, scenario_id: 'sc-06', source: 'LLM', label: 'LLM: T-02 replaces T-07 on L-12' }]
+    expect(checkedIdeas(run, fixCards(run))).toEqual([])
   })
 })
 

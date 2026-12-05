@@ -118,6 +118,19 @@ describe('guided flow (mock mode)', () => {
           WAIT,
         ),
       ).toBeInTheDocument()
+      // An AI plan that works but loses: the engine validated it and ranked it below TRACE's fix.
+      const checked = screen.getByRole('region', { name: 'Ideas the engine checked but did not pick' })
+      expect(checked).toHaveTextContent('The AI suggested:')
+      expect(
+        await within(checked).findByText(
+          /^Move shipment SH-21 \(cold, critical, for East Clinic\) onto route L-14 \(.+\) and hold route L-30 \(South Hub → East Clinic\) for 10 min\.$/,
+          {},
+          WAIT,
+        ),
+      ).toBeInTheDocument()
+      expect(checked).toHaveTextContent("The engine checked it: it works, but costs €325, €260 more than TRACE's fix.")
+      expect(checked).toHaveTextContent('2 shipments arrive late.')
+      expect(checked).toHaveTextContent('FIXTURE')
       const refused = screen.getByRole('region', { name: 'Ideas the engine threw out' })
       expect(refused).toHaveTextContent('The AI suggested:')
       expect(refused).toHaveTextContent(

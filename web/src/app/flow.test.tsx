@@ -84,8 +84,8 @@ describe('demo flow (mock mode)', () => {
     const table = await screen.findByRole('table', { name: 'Scenario comparison' })
     expect(screen.getByRole('note', { name: 'Recommendation' })).toHaveTextContent('saves €3,235 vs no action')
 
-    await user.click(within(table).getByRole('button', { name: /^LLM/ }))
-    const llmCard = screen.getByRole('article', { name: /Proof card: LLM/ })
+    await user.click(within(table).getByRole('button', { name: /^LLM: T-05 replaces T-07/ }))
+    const llmCard = screen.getByRole('article', { name: /Proof card: LLM: T-05/ })
     expect(llmCard).toHaveTextContent('Infeasible')
     expect(llmCard.textContent).not.toMatch(/€/)
 
