@@ -2,7 +2,8 @@
 
     cd backend && uv run python ../bench/run.py            # real engine
     cd backend && uv run python ../bench/run.py --stub     # dry run, prints only
-Add --hybrid to compare Gemini plans (needs <repo>/.env).
+Add --hybrid to compare Gemini plans, or --guided for the search-guided revision (AI-07).
+Both need <repo>/.env.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "backend")]
 
+from app.agents.guided import guided_recovery  # noqa: E402
 from app.agents.intake import investigate  # noqa: E402
 from app.agents.orchestrator import run_recovery  # noqa: E402
 from app.config import APP_VERSION  # noqa: E402
@@ -184,6 +186,35 @@ async def hybrid_row(engine, world, incident, llm):
     return entry
 
 
+async def guided_row(engine, world, incident, llm):
+    """AI-07 arm, plus a search-only control given at least as many evaluations."""
+    calls = record_calls(llm)
+    out = await guided_recovery(engine, world, incident, llm)
+    control, used = search_plans(engine, world, incident, out.evaluations)
+    return {
+        **out.best.result.metrics.model_dump(),
+        "degraded": out.degraded,
+        "rounds": out.rounds,
+        "simulations": out.evaluations,
+        "llm_calls": llm.calls,
+        "best_source": out.best.plan.source.value,
+        "deterministic_objective_eur": out.deterministic_best.result.metrics.objective_eur,
+        "control_search_objective_eur": control[0].result.metrics.objective_eur
+        if control
+        else None,
+        "control_simulations": used,
+        "plans": [
+            {
+                "plan": i.plan.model_dump(mode="json"),
+                "feasible": i.result.feasible,
+                "objective_eur": i.result.metrics.objective_eur,
+            }
+            for i in out.ai_plans
+        ],
+        "calls": calls,
+    }
+
+
 def llm_factory():
     from app.agents.budget import DailyLimit
     from app.agents.gemini_adapter import build_llm
@@ -225,7 +256,8 @@ def main() -> int:
     else:
         engine = DeterministicEngine()
     report = {}
-    model, new_llm = llm_factory() if "--hybrid" in sys.argv else (None, None)
+    guided = "--guided" in sys.argv
+    model, new_llm = llm_factory() if "--hybrid" in sys.argv or guided else (None, None)
     try:
         for name, world, incident in cases():
             entry = report[name] = {"no_action": row(engine.impact(world, incident), 1)}
@@ -235,10 +267,20 @@ def main() -> int:
                 found, used = search_plans(engine, world, incident, budget, beam_width=width)
                 ms = round((time.perf_counter() - start) * 1000, 2)
                 entry[label] = row(found[0] if found else None, used, ms)
-            if new_llm:
+            if new_llm and not guided:
                 if len(report) > 1:
                     time.sleep(10)  # stay under the free-tier requests per minute
                 entry["llm"] = asyncio.run(hybrid_row(engine, world, incident, new_llm()))
+            if guided:
+                if len(report) > 1:
+                    time.sleep(10)
+                g = entry["guided"] = asyncio.run(guided_row(engine, world, incident, new_llm()))
+                print(
+                    f"  guided: best={g['objective_eur']} from {g['best_source']}"
+                    f" deterministic={g['deterministic_objective_eur']}"
+                    f" control={g['control_search_objective_eur']} calls={g['llm_calls']}"
+                    f" degraded={g['degraded']}"
+                )
             print(
                 f"{name:20}",
                 "  ".join(f"{k}={v.get('objective_eur', '-')}" for k, v in entry.items()),

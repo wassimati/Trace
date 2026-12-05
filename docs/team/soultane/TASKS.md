@@ -17,7 +17,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-07 — Search-guided Gemini revision with baseline retention
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Aya 1
 - Depends on: AI-06 (Soultane, in_review)
 - Paths: backend/app/agents/, backend/app/recovery/
@@ -31,7 +31,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Aya 1
-- Depends on: AI-07 (Soultane, todo)
+- Depends on: AI-07 (Soultane, in_review)
 - Paths: bench/
 - Spec: docs/implementation/AI_PLAN.md
 - Acceptance:
