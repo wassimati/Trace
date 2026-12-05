@@ -14,8 +14,8 @@
 | Exposure | `/api/v2/*` and dev-login paths → 404 (the v1 image has no v2 routes); no secrets configured; `/docs` and `/openapi.json` are public (v1 API description, acceptable for the demo) |
 | Latency (warm, from Europe, 30 requests) | `/api/health` p50 154 ms, p95 167 ms, max 192 ms |
 | Analysis duration (warm) | submit → COMPLETED 0.97, 1.39, 1.42 s |
-| Cold start | COLD_START_RESULT |
-| Filesystem | ephemeral (Render docs): sessions and run history in SQLite are lost on restart, sleep and deploy. PERSISTENCE_RESULT |
+| Cold start | after 28.5 min without requests (last request 20:32:24Z): first `/api/health` answered 200 after **17.5 s**, the next one in 0.15 s (one measurement; Render documents up to about a minute) |
+| Filesystem | ephemeral (Render docs): sessions and run history in SQLite are lost on restart, sleep and deploy. **Confirmed:** a session and run created at 20:25:31Z were readable at 20:32 (200) and gone after the idle period (`404 Unknown session` at 21:00:53Z) |
 
 ## Component inventory
 
