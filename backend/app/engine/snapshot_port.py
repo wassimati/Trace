@@ -23,7 +23,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from uuid import UUID
 
-from app.domain.actions import RecoveryPlan
+from app.domain.actions import NoAction, PlanSource, RecoveryPlan
 from app.domain.incident import (
     DriverUnavailableIncident,
     Incident,
@@ -34,6 +34,8 @@ from app.domain.incident import (
 from app.domain.results import LegOption, SimulationResult, VehicleOption
 from app.domain.v2.incident import IncidentDraft, IncidentKind
 from app.domain.v2.snapshot import WorldSnapshotV2
+from app.engine.cache_keys import EvaluationCache, evaluation_key
+from app.engine.simulator import NO_ACTION_PLAN_ID
 from app.engine.snapshot_engine import (
     V1_DETAIL_MAX_MINUTE,
     PreparedSnapshot,
@@ -138,6 +140,14 @@ class SnapshotEnginePort:
 
     `on_evaluation(count)` runs before each engine evaluation: the analysis handler uses it as
     its cancellation / timeout / lease checkpoint and to report progress.
+
+    `cache` (ENG-02, optional) is a bounded in-process EvaluationCache keyed by
+    app.engine.cache_keys.evaluation_key; a hit returns the identical frozen evaluation. `count`
+    counts requested evaluations (cached or not) so budgets and results do not depend on the
+    cache; `engine_runs` counts evaluations actually computed.
+
+    `trace` lists every requested evaluation in call order as (plan hash, state hash): the
+    replay record pins it with one digest (app.engine.replay).
     """
 
     def __init__(
@@ -145,24 +155,36 @@ class SnapshotEnginePort:
         engine: SnapshotEngine,
         prepared: PreparedSnapshot,
         on_evaluation: Callable[[int], None] | None = None,
+        cache: EvaluationCache | None = None,
     ) -> None:
         self.engine = engine
         self.prepared = prepared
         self.on_evaluation = on_evaluation
+        self.cache = cache
         self.evaluations: dict[str, SnapshotEvaluation] = {}
         self.count = 0
+        self.engine_runs = 0
+        self.trace: list[tuple[str, str]] = []
 
     def _evaluate(self, incident: Incident, plan: RecoveryPlan | None) -> SimulationResult:
         if self.on_evaluation is not None:
             self.on_evaluation(self.count)
         self.count += 1
         if plan is None:
-            ev = self.engine.impact(self.prepared, incident)
-        else:
+            plan = RecoveryPlan(
+                id=NO_ACTION_PLAN_ID, source=PlanSource.NO_ACTION, actions=(NoAction(),)
+            )
+        key = evaluation_key(self.prepared, incident, plan, self.engine.engine)
+        ev = self.cache.get(key) if self.cache is not None else None
+        if ev is None:
+            self.engine_runs += 1
             ev = self.engine.evaluate(self.prepared, incident, plan)
+            if self.cache is not None:
+                self.cache.put(key, ev)
         if ev.detail is None:
             raise DetailUnavailable(ev.detail_omitted or "no v1 detail for this snapshot")
         self.evaluations[ev.plan_id] = ev
+        self.trace.append((key.plan_hash, ev.detail.state_hash))
         return ev.detail
 
     # EnginePort ---------------------------------------------------------------------------

@@ -228,9 +228,17 @@ The engine is pure and the input is immutable, so a retry recomputes the same re
   "search": {"strategy": "no_action+greedy+beam_search", "evaluation_budget": 100,
              "evaluations_used": 102, "search_evaluations": 100, "exhaustive": false},
   "not_modelled": ["per-vehicle cost per km (deadhead uses costs.deadhead_per_km)"],
-  "unchecked": {}
+  "unchecked": {},
+  "replay": {"schema": "trace.replay/1", "snapshot_hash": "sha256:…", "engine_version": "1.0.0",
+             "run": {"max_simulations": 100, "beam_width": 6, "depth": 4, "keep": 3, "seed": null},
+             "evaluations": {"count": 102, "digest": "sha256:…"}, "scenarios": [ ... ],
+             "llm_outputs": [], ...}
 }
 ```
+
+`replay` (ENG-02) is what `app.platform.replay.replay_analysis` needs to re-run the analysis
+without any model call and compare: see
+[Deterministic replay](snapshot-v2.md#deterministic-replay).
 
 Money is integer minor units in `metrics` (`Money{amount_minor, currency}`). No percentage
 is reported anywhere (so no division by a zero baseline). The euro values inside
