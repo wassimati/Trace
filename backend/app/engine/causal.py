@@ -108,9 +108,16 @@ class EventLog:
         return self.ids.get(key) if key else None
 
 
-def chain(events: tuple[SimulationEvent, ...], last_id: str) -> list[SimulationEvent]:
-    """Events from the root cause to `last_id`, following cause links."""
-    by_id = {e.id: e for e in events}
+def chain(
+    events: tuple[SimulationEvent, ...],
+    last_id: str,
+    by_id: dict[str, SimulationEvent] | None = None,
+) -> list[SimulationEvent]:
+    """Events from the root cause to `last_id`, following cause links. Pass `by_id` (the
+    events indexed by id) when calling this for many targets of one result (ENG-03 profile:
+    rebuilding it per call made causal paths quadratic in events x targets)."""
+    if by_id is None:
+        by_id = {e.id: e for e in events}
     out: list[SimulationEvent] = []
     seen: set[str] = set()
     current: str | None = last_id
@@ -126,8 +133,9 @@ def causal_paths(
 ) -> tuple[CausalPath, ...]:
     """targets: (entity_id, outcome event id, outcome text). Kept only if rooted in a cause."""
     paths = []
+    by_id = {e.id: e for e in events}
     for entity_id, event_id, text in targets:
-        steps = chain(events, event_id)
+        steps = chain(events, event_id, by_id)
         if len(steps) < 2 or steps[0].type not in ROOT_TYPES:
             continue
         root = steps[0]
