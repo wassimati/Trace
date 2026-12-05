@@ -1,10 +1,25 @@
+import { Pause, Play } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 import type { ScenarioDetail, SimulationEvent } from '@/features/graph/types'
 import { eventLabel } from '@/features/inspector/inspect'
 import { useWorkspace } from '@/state/workspace'
 import { cn } from '@/ui/utils'
 import { eventRange, sortEvents } from './derive'
+import { playbackStops } from './playback'
+import { usePlayback } from './usePlayback'
 import { formatMinutes } from './time'
+
+/**
+ * Brings a row into view by scrolling the event list only. scrollIntoView would also scroll
+ * the page, which jumps the whole workspace while the day plays.
+ */
+function revealRow(list: HTMLElement | null, row: HTMLElement | null | undefined) {
+  if (!list || !row) return
+  const top = row.offsetTop
+  const bottom = top + row.offsetHeight
+  if (top < list.scrollTop) list.scrollTop = top
+  else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight
+}
 
 function tone(e: SimulationEvent): string {
   switch (e.type) {
@@ -22,22 +37,39 @@ function tone(e: SimulationEvent): string {
   }
 }
 
-/** VIS-03: chronological simulation events + time scrubber (simulation clock, not wall-clock). */
+/**
+ * VIS-03: chronological simulation events + time scrubber (simulation clock, not wall-clock),
+ * with "Play the day". Keyed by scenario so switching plans always stops playback.
+ */
 export function EventTimeline({ scenario }: { scenario: ScenarioDetail | null }) {
+  return <Timeline key={scenario?.summary.scenario_id ?? 'none'} scenario={scenario} />
+}
+
+function Timeline({ scenario }: { scenario: ScenarioDetail | null }) {
   const timeCursor = useWorkspace((s) => s.timeCursor)
   const focusedEventId = useWorkspace((s) => s.focusedEventId)
-  const setTimeCursor = useWorkspace((s) => s.setTimeCursor)
   const selectNode = useWorkspace((s) => s.selectNode)
   const focusEvent = useWorkspace((s) => s.focusEvent)
 
   const events = useMemo(() => sortEvents(scenario?.result.events ?? []), [scenario])
   const range = eventRange(events)
+  const stops = useMemo(() => playbackStops(events), [events])
   const listRef = useRef<HTMLOListElement>(null)
+  const { playing, play, pause, seek } = usePlayback('timeline', stops)
+
+  // While playing, keep the latest revealed event in view.
+  useEffect(() => {
+    if (!playing || timeCursor === null) return
+    const list = listRef.current
+    const rows = list?.querySelectorAll<HTMLElement>('[data-future="false"]')
+    revealRow(list, rows?.[rows.length - 1])
+  }, [playing, timeCursor])
+
 
   useEffect(() => {
     if (!focusedEventId) return
-    const row = listRef.current?.querySelector<HTMLElement>(`[data-event-id="${focusedEventId}"]`)
-    row?.scrollIntoView?.({ block: 'nearest' })
+    const list = listRef.current
+    revealRow(list, list?.querySelector<HTMLElement>(`[data-event-id="${focusedEventId}"]`))
   }, [focusedEventId])
 
   if (!scenario || !range) {
@@ -48,7 +80,8 @@ export function EventTimeline({ scenario }: { scenario: ScenarioDetail | null })
     )
   }
 
-  const [min, max] = range
+  const [, max] = range
+  const min = stops[0] ?? range[0]
   const cursor = timeCursor ?? max
   const times = [...new Set(events.map((e) => e.t))]
   const prev = [...times].reverse().find((t) => t < cursor)
@@ -64,9 +97,19 @@ export function EventTimeline({ scenario }: { scenario: ScenarioDetail | null })
         <div className="ml-auto flex items-center gap-2 text-xs">
           <button
             type="button"
+            className="inline-flex items-center gap-1 rounded border border-primary bg-primary px-2.5 py-1 font-semibold text-primary-foreground"
+            onClick={playing ? pause : play}
+            aria-pressed={playing}
+            data-testid="play-day"
+          >
+            {playing ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />}
+            {playing ? 'Pause' : 'Play the day'}
+          </button>
+          <button
+            type="button"
             className="rounded border px-2 py-1 disabled:opacity-40"
             disabled={prev === undefined}
-            onClick={() => prev !== undefined && setTimeCursor(prev)}
+            onClick={() => prev !== undefined && seek(prev)}
           >
             ◀ Previous event
           </button>
@@ -74,7 +117,7 @@ export function EventTimeline({ scenario }: { scenario: ScenarioDetail | null })
             type="button"
             className="rounded border px-2 py-1 disabled:opacity-40"
             disabled={next === undefined}
-            onClick={() => next !== undefined && setTimeCursor(next)}
+            onClick={() => next !== undefined && seek(next)}
           >
             Next event ▶
           </button>
@@ -82,7 +125,7 @@ export function EventTimeline({ scenario }: { scenario: ScenarioDetail | null })
             type="button"
             className="rounded border px-2 py-1 disabled:opacity-40"
             disabled={timeCursor === null}
-            onClick={() => setTimeCursor(null)}
+            onClick={() => seek(null)}
           >
             Final state
           </button>
@@ -98,12 +141,12 @@ export function EventTimeline({ scenario }: { scenario: ScenarioDetail | null })
           max={max}
           step={5}
           value={cursor}
-          onChange={(e) => setTimeCursor(Number(e.target.value))}
+          onChange={(e) => seek(Number(e.target.value))}
           className="w-full accent-[var(--trace-primary)]"
         />
         <span className="font-mono text-xs text-muted-foreground">{formatMinutes(max)}</span>
       </div>
-      <ol ref={listRef} className="max-h-64 overflow-y-auto px-2 py-2 text-sm" aria-label="Simulation events">
+      <ol ref={listRef} className="relative max-h-64 overflow-y-auto px-2 py-2 text-sm" aria-label="Simulation events">
         {events.map((e) => {
           const future = e.t > cursor
           return (
