@@ -31,3 +31,11 @@ def system_tx(engine: Engine) -> Iterator[Connection]:
     Use only for the SECURITY DEFINER job functions and global tables."""
     with engine.begin() as conn:
         yield conn
+
+
+def lock_operational_state(conn: Connection, tenant_id: UUID, *, exclusive: bool) -> None:
+    """Per-tenant operational-state lock (ENG-06, see app/platform/opstate.py): exclusive for
+    a decision approval, shared for network record writes and snapshot activation. A
+    transaction-level advisory lock: released at commit/rollback, effective across processes."""
+    fn = "pg_advisory_xact_lock" if exclusive else "pg_advisory_xact_lock_shared"
+    conn.execute(text(f"SELECT {fn}(hashtextextended(:k, 13))"), {"k": f"{tenant_id}|opstate"})

@@ -242,6 +242,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 409, 422),
         idempotent="body idempotency_key",
         tags=("snapshots",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -253,6 +254,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.Page[s.SnapshotSummary],
         paginated=True,
         tags=("snapshots",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -263,6 +265,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Wassim",
         WorldSnapshotV2,
         tags=("snapshots",),
+        status=IMPLEMENTED,
     ),
     E(
         "POST",
@@ -294,6 +297,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         idempotent="Idempotency-Key header",
         preconditions="draft.snapshot_id is the active snapshot",
         tags=("incidents",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -305,6 +309,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.Page[s.IncidentView],
         paginated=True,
         tags=("incidents",),
+        status=IMPLEMENTED,
     ),
     E(
         "POST",
@@ -334,6 +339,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 409, 422, 429),
         idempotent="idempotency_key (200 on replay)",
         tags=("jobs",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -344,6 +350,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Wassim",
         JobView,
         tags=("jobs",),
+        status=IMPLEMENTED,
     ),
     E(
         "POST",
@@ -358,6 +365,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 404, 409),
         idempotent="repeatable",
         tags=("jobs",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -368,6 +376,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Wassim",
         list[JobEvent],
         tags=("jobs",),
+        status=IMPLEMENTED,
     ),
     # -------------------------------------------------------------- analyses (Prevent / Recover)
     E(
@@ -384,6 +393,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         idempotent="body idempotency_key",
         preconditions="snapshot_hash is the active snapshot",
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -394,6 +404,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Wassim",
         s.AnalysisView,
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -404,6 +415,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Wassim",
         ScenarioDetail,
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "POST",
@@ -486,6 +498,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
             "evaluation differs from expected_objective; 403 above approval_limit"
         ),
         tags=("decisions",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -497,6 +510,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.Page[DecisionRecord],
         paginated=True,
         tags=("decisions",),
+        status=IMPLEMENTED,
     ),
     # -------------------------------------------------------------- AI
     E(

@@ -39,6 +39,10 @@ services:
     command: ["python", "-m", "app.jobs.worker", "--queue", "cpu"]
     environment: &worker-env
       TRACE_DATABASE_URL: postgresql+psycopg://trace_app:${TRACE_APP_PASSWORD:-change-me-local-only}@postgres:5432/trace
+      TRACE_ENV: ${TRACE_ENV:-development}
+    # SIGTERM lets the worker finish its current job; an unfinished job is recovered by
+    # another worker when its lease expires (docs/architecture/job-platform.md).
+    stop_grace_period: 60s
     depends_on: {migrate: {condition: service_completed_successfully}}
 
   worker-io:
@@ -46,6 +50,7 @@ services:
     build: {context: ., dockerfile: ops/platform.Dockerfile}
     command: ["python", "-m", "app.jobs.worker", "--queue", "io"]
     environment: *worker-env
+    stop_grace_period: 60s
     depends_on: {migrate: {condition: service_completed_successfully}}
 
   prometheus:

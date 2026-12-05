@@ -6,6 +6,7 @@ Production: the same app also serves the built SPA (web/dist) on the same origin
 
 from __future__ import annotations
 
+import logging
 import time
 from pathlib import Path
 from typing import Annotated
@@ -58,7 +59,9 @@ def create_app() -> FastAPI:
     ) -> PlainTextResponse:
         if not settings.trace_metrics_enabled:
             raise TraceError(404, "NOT_FOUND", "Metrics are disabled (TRACE_METRICS_ENABLED).")
-        return PlainTextResponse(metrics.render(), media_type="text/plain; version=0.0.4")
+        return PlainTextResponse(
+            metrics.render() + _job_metrics(settings), media_type="text/plain; version=0.0.4"
+        )
 
     api = APIRouter(prefix=API_PREFIX)
     api.include_router(routes_health.router)
@@ -109,3 +112,17 @@ def _mount_spa(app: FastAPI, static_dir: Path | None) -> None:
 
 
 app = create_app()
+
+
+def _job_metrics(settings: Settings) -> str:
+    from app.api.v2.context import platform_engine
+    from app.api.v2.jobs_api import job_metrics
+
+    engine = None
+    if settings.trace_feature_api_v2 and settings.trace_database_url is not None:
+        engine = platform_engine(settings)
+    try:
+        return job_metrics(engine)
+    except Exception:  # metrics must never fail the scrape because the database is down
+        logging.getLogger("trace.api").warning("job metrics unavailable")
+        return "# TYPE trace_job_metrics_up gauge\ntrace_job_metrics_up 0\n"

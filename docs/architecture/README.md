@@ -15,6 +15,9 @@ and states exactly what exists today. The v1 description of the running demo is
 | [data-model.md](data-model.md) | Tenant entities (ERD) and units/time/money conventions |
 | [security-tenancy.md](security-tenancy.md) | RLS, database roles, RBAC, negative tests |
 | [jobs-and-events.md](jobs-and-events.md) | Job lifecycle, leases, SSE, outbox, approval, audit |
+| [job-platform.md](job-platform.md) | Job API, worker runtime, SSE and network/snapshot repositories as built (PLT-03, PLT-02) |
+| [analyses.md](analyses.md) | Incidents and recover analyses on the worker as built (ENG-05): flows, data model, failure handling, measurements, limits |
+| [decisions.md](decisions.md) | Decision approval as built (ENG-06): fresh-state revalidation, locks, invariants, audit and outbox, authorization, measurements |
 | [snapshot-v2.md](snapshot-v2.md) | WorldSnapshotV2, hashing, v1 adapter, cache keys, replay |
 
 Status labels used everywhere in this folder:
@@ -120,14 +123,18 @@ Rules (checked by `backend/tests/architecture/`, foundation):
 | CI: ruff, pytest, eslint, tsc, vitest, build, contracts drift | Implemented | `.github/workflows/` |
 | Pydantic v2 contracts | Foundation (in progress) | `backend/app/domain/v2/` |
 | v1 ↔ v2 snapshot adapter, snapshot validation | Foundation (in progress) | `backend/app/domain/v2/adapter.py`, `validation.py` |
-| PostgreSQL job store and worker | Foundation (in progress) | `backend/app/jobs/`, `backend/migrations/` |
+| PostgreSQL job store and worker runtime (heartbeat, retry classes, timeouts, graceful shutdown, tenant fairness) | Implemented, in review (PLT-03) | `backend/app/jobs/`, [job-platform.md](job-platform.md) |
+| Job API: create (idempotent), get, cancel, events JSON and SSE with Last-Event-ID | Implemented, in review (PLT-03) | `backend/app/api/v2/jobs_api.py` |
+| Network records and snapshot repositories, `snapshot.compile` job, snapshot endpoints | Implemented, in review (PLT-02) | `backend/app/platform/`, `backend/app/jobs/snapshot_compile.py` |
+| Incidents (VEHICLE_BREAKDOWN, D-31) and recover analyses: `analysis.recover` worker handler, analyses API, atomic results | Implemented, in review (ENG-05) | `backend/app/jobs/analysis_recover.py`, `backend/app/api/v2/analyses_api.py`, [analyses.md](analyses.md) |
+| Decision approval (approval only, D-37): fresh-state revalidation under a tenant lock, append-only hash-chained records, audit + outbox in one transaction, CSRF header on v2 writes | Implemented, in review (ENG-06) | `backend/app/platform/decision_store.py`, `backend/app/api/v2/decisions_api.py`, [decisions.md](decisions.md) |
 | Identity port | Foundation (in progress) | `backend/app/identity/port.py` |
-| `/api/v2` routes answering `501 NOT_IMPLEMENTED` | Foundation (in progress) | `backend/app/api/v2/` |
+| Other `/api/v2` routes answering `501 NOT_IMPLEMENTED` | Foundation (in progress) | `backend/app/api/v2/` |
 | Architecture boundary tests | Foundation (in progress) | `backend/tests/architecture/` |
 | Opt-in `/metrics` (`TRACE_METRICS_ENABLED`) | Foundation (in progress) | see [ADR 0011](../adr/0011-release-and-deployment.md) |
 | OIDC login, BFF session, memberships, RBAC | Designed, not implemented | [security-tenancy.md](security-tenancy.md) |
-| Row-level security policies and roles | Designed, not implemented | [security-tenancy.md](security-tenancy.md) |
-| Network CRUD, CSV/XLSX import, snapshot compiler | Designed, not implemented | [data-model.md](data-model.md), [snapshot-v2.md](snapshot-v2.md) |
+| Row-level security policies and roles | Implemented for platform tables (forced RLS, app/migrator roles, two-tenant tests) | `backend/migrations/`, `backend/tests/platform/` |
+| Network CRUD API (TEN-04), CSV/XLSX import (TEN-05) | Designed, not implemented | [data-model.md](data-model.md), [snapshot-v2.md](snapshot-v2.md) |
 | Engine v2 (multi-day horizon, capacity vector, driving-time state) | Designed, not implemented | [snapshot-v2.md](snapshot-v2.md) |
 | N-1 vulnerability scan, robustness, Pareto, why-not | Designed, not implemented | [capability-map.md](capability-map.md) |
 | Outbox, notifications, approval with stale check, audit log | Designed, not implemented | [jobs-and-events.md](jobs-and-events.md) |

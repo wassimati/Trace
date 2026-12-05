@@ -27,9 +27,8 @@ from app.domain.actions import HoldDeparture, PlanSource, ReassignLegs, Transfer
 from app.domain.events import TERMINAL_RUN_STATUSES, RunEvent, RunEventType, RunStatus
 from app.domain.results import ScenarioDetail, ScenarioSummary, WorldGraph
 from app.domain.world import World
-from app.engine.causal import scenario_overlay
-from app.engine.graph import build_dependency_graph, dependency_edges, world_graph
-from app.engine.interventions import apply_actions
+from app.engine.graph import world_graph
+from app.engine.scenario_detail import scenario_detail
 from app.engine.simulator import DeterministicEngine
 from app.persistence.db import Database
 from app.persistence.quota import PersistentDailyLimit
@@ -286,23 +285,8 @@ class TraceService:
         self.repo.save_run(final)
 
     def _detail(self, run, item, summary, base_result) -> ScenarioDetail:
-        state = apply_actions(self.world, run.incident, item.plan)
-        edges = tuple(dependency_edges(build_dependency_graph(self.world, state)))
-        overlay = scenario_overlay(
-            self.graph,
-            item.result,
-            base_result if item.plan.source != PlanSource.NO_ACTION else None,
-            run.incident.target_vehicle_id,
-            edges,
-        )
-        return ScenarioDetail(
-            summary=summary,
-            plan=item.plan,
-            result=item.result,
-            node_overlay=overlay.node_overlay,
-            edge_overlay=overlay.edge_overlay,
-            added_nodes=overlay.added_nodes,
-            added_edges=overlay.added_edges,
+        return scenario_detail(
+            self.world, self.graph, run.incident, item.plan, item.result, summary, base_result
         )
 
     def _fail(self, view, status, kind, summary, held) -> None:

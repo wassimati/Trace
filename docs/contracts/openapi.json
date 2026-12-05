@@ -6321,8 +6321,8 @@
     },
     "/api/v2/orgs/{org_id}/analyses": {
       "post": {
-        "description": "Permission: `analysis:run`. Idempotency: body idempotency_key. Pagination: none. Preconditions: snapshot_hash is the active snapshot. Status: answers 501 NOT_IMPLEMENTED until ENG-05 lands.",
-        "operationId": "post__orgs__org_id__analyses_api_v2_orgs__org_id__analyses_post",
+        "description": "Permission: `analysis:run`. Idempotency: body idempotency_key. Pagination: none. Ticket: ENG-05. kind `recover` runs the deterministic recover analysis on the worker (no action, greedy, bounded beam search, ranked: the best evaluated feasible alternative, never a claimed optimum). `n1_scan` and `robustness` answer 501 until ENG-07 / RES-04. 202: new analysis with its queued job; 200: idempotent replay (same key, same request); 409 IDEMPOTENCY_CONFLICT, SNAPSHOT_NOT_ACTIVE, NO_ACTIVE_SNAPSHOT, INCIDENT_SNAPSHOT_MISMATCH; 422 UNKNOWN_INCIDENT; 429 too many active jobs. Follow progress with GET /jobs/{job.job_id}/events (SSE).",
+        "operationId": "create_analysis_api_v2_orgs__org_id__analyses_post",
         "parameters": [
           {
             "in": "path",
@@ -6345,6 +6345,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisView"
+                }
+              }
+            },
+            "description": "Idempotent replay: existing job"
+          },
           "202": {
             "content": {
               "application/json": {
@@ -6426,7 +6436,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-05, Wassim] Start a recover / N-1 / robustness analysis",
+        "summary": "Start a recover / N-1 / robustness analysis",
         "tags": [
           "v2:analyses"
         ]
@@ -6434,24 +6444,24 @@
     },
     "/api/v2/orgs/{org_id}/analyses/{analysis_id}": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until ENG-05 lands.",
-        "operationId": "get__orgs__org_id__analyses__analysis_id__api_v2_orgs__org_id__analyses__analysis_id__get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: ENG-05. While the job runs, `scenarios` is empty; they appear, all at once, when `job.status` is `succeeded`. Provenance (origin, snapshot hash, engine version), search budget and usage, unchecked loads and not-modelled inputs are in `job.result` (schema analysis.recover/1). `pareto` and `coverage` are not produced by ENG-05 (AI-* tickets).",
+        "operationId": "get_analysis_api_v2_orgs__org_id__analyses__analysis_id__get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "analysis_id",
             "required": true,
             "schema": {
               "title": "Analysis Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -6507,16 +6517,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -6528,7 +6528,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-05, Wassim] Analysis with verified scenarios, Pareto set, coverage",
+        "summary": "Analysis with verified scenarios, Pareto set, coverage",
         "tags": [
           "v2:analyses"
         ]
@@ -6871,18 +6871,9 @@
     },
     "/api/v2/orgs/{org_id}/analyses/{analysis_id}/scenarios/{scenario_id}": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until ENG-05 lands.",
-        "operationId": "get__orgs__org_id__analyses__analysis_id__scenarios__scenario_id__api_v2_orgs__org_id__analyses__analysis_id__scenarios__scenario_id__get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: ENG-05. The v1-shaped ScenarioDetail (plan, result with timings, events and causal paths, graph overlay). Money in the detail is in EUR for display; the authoritative figures are the integer `metrics` of the analysis scenario.",
+        "operationId": "get_scenario_api_v2_orgs__org_id__analyses__analysis_id__scenarios__scenario_id__get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "analysis_id",
@@ -6898,6 +6889,15 @@
             "required": true,
             "schema": {
               "title": "Scenario Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -6953,16 +6953,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -6974,7 +6964,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-05, Wassim] Scenario detail",
+        "summary": "Scenario detail",
         "tags": [
           "v2:analyses"
         ]
@@ -7206,8 +7196,8 @@
     },
     "/api/v2/orgs/{org_id}/decisions": {
       "get": {
-        "description": "Permission: `decision:read`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until ENG-06 lands.",
-        "operationId": "get__orgs__org_id__decisions_api_v2_orgs__org_id__decisions_get",
+        "description": "Permission: `decision:read`. Idempotency: n/a. Pagination: cursor. Ticket: ENG-06. Append-only decision log, newest first (chain sequence). Each record carries `previous_record_hash` and `record_hash` (sha256 chain per tenant): tamper-evident, not tamper-proof.",
+        "operationId": "list_decisions_api_v2_orgs__org_id__decisions_get",
         "parameters": [
           {
             "in": "path",
@@ -7216,6 +7206,35 @@
             "schema": {
               "title": "Org Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           }
         ],
@@ -7270,16 +7289,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7291,14 +7300,14 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-06, Wassim] Decision log (append-only)",
+        "summary": "Decision log (append-only)",
         "tags": [
           "v2:decisions"
         ]
       },
       "post": {
-        "description": "Permission: `decision:approve`. Idempotency: body idempotency_key. Pagination: none. Preconditions: 409 STALE_SNAPSHOT if base_snapshot_hash is not active; 409 if the fresh evaluation differs from expected_objective; 403 above approval_limit. Status: answers 501 NOT_IMPLEMENTED until ENG-06 lands.",
-        "operationId": "post__orgs__org_id__decisions_api_v2_orgs__org_id__decisions_post",
+        "description": "Permission: `decision:approve`. Idempotency: body idempotency_key. Pagination: none. Ticket: ENG-06. Approves one stored plan of a succeeded analysis (never client-supplied actions or metrics). The server re-evaluates the plan on its snapshot and requires: the snapshot is still active and the network records still compile to it (409 STALE_SNAPSHOT, with `changed` entities); the fresh evaluation equals the stored one (409 EVALUATION_CHANGED / ENGINE_VERSION_CHANGED) and `expected_objective` (409 OBJECTIVE_MISMATCH); the plan is feasible (422 PLAN_INFEASIBLE) and every applicable hard constraint was verified (422 UNVERIFIED_CONSTRAINTS); objective within the approval limit and sites within the scope (403 APPROVAL_LIMIT_EXCEEDED / OUTSIDE_SITE_SCOPE); no other approved decision on the snapshot (409 DECISION_EXISTS). 201 new decision; 200 idempotent replay (same key, same body); 409 IDEMPOTENCY_CONFLICT. Requires the X-TRACE-CSRF: 1 header. Approval is not execution: nothing is dispatched.",
+        "operationId": "approve_plan_api_v2_orgs__org_id__decisions_post",
         "parameters": [
           {
             "in": "path",
@@ -7321,6 +7330,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionRecord"
+                }
+              }
+            },
+            "description": "Idempotent replay: existing job"
+          },
           "201": {
             "content": {
               "application/json": {
@@ -7381,16 +7400,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7402,7 +7411,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-06, Wassim] Approve a plan with fresh-state validation",
+        "summary": "Approve a plan with fresh-state validation",
         "tags": [
           "v2:decisions"
         ]
@@ -7708,8 +7717,8 @@
     },
     "/api/v2/orgs/{org_id}/incidents": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until ENG-04 lands.",
-        "operationId": "get__orgs__org_id__incidents_api_v2_orgs__org_id__incidents_get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: cursor. Ticket: ENG-04. Newest first.",
+        "operationId": "list_incidents_api_v2_orgs__org_id__incidents_get",
         "parameters": [
           {
             "in": "path",
@@ -7718,6 +7727,35 @@
             "schema": {
               "title": "Org Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           }
         ],
@@ -7772,16 +7810,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7793,14 +7821,14 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-04, Wassim] List incidents",
+        "summary": "List incidents",
         "tags": [
           "v2:incidents"
         ]
       },
       "post": {
-        "description": "Permission: `incident:report`. Idempotency: Idempotency-Key header. Pagination: none. Preconditions: draft.snapshot_id is the active snapshot. Status: answers 501 NOT_IMPLEMENTED until ENG-04 lands.",
-        "operationId": "post__orgs__org_id__incidents_api_v2_orgs__org_id__incidents_post",
+        "description": "Permission: `incident:report`. Idempotency: Idempotency-Key header. Pagination: none. Ticket: ENG-04. Kinds: VEHICLE_BREAKDOWN, DRIVER_UNAVAILABLE (subject: vehicle / driver; expected_duration_min null = rest of horizon), LEG_DELAY, SITE_DISRUPTION (subject: leg / site; expected_duration_min required, else 422 DURATION_REQUIRED; a delay reported after the leg's planned arrival is 422 INCIDENT_AFTER_ARRIVAL). The draft must name the active snapshot (409 SNAPSHOT_NOT_ACTIVE / NO_ACTIVE_SNAPSHOT), an entity of it (422 UNKNOWN_SUBJECT) and a minute inside its horizon and <= 2880 (422 INCIDENT_OUTSIDE_HORIZON / INCIDENT_TIME_NOT_SUPPORTED). With an Idempotency-Key header, a replay returns 200 with the stored incident; a different draft is 409.",
+        "operationId": "report_incident_api_v2_orgs__org_id__incidents_post",
         "parameters": [
           {
             "in": "path",
@@ -7809,6 +7837,22 @@
             "schema": {
               "title": "Org Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -7823,6 +7867,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentView"
+                }
+              }
+            },
+            "description": "Idempotent replay: existing job"
+          },
           "201": {
             "content": {
               "application/json": {
@@ -7873,16 +7927,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7894,7 +7938,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-04, Wassim] Report an incident (typed form)",
+        "summary": "Report an incident (typed form)",
         "tags": [
           "v2:incidents"
         ]
@@ -8102,8 +8146,8 @@
     },
     "/api/v2/orgs/{org_id}/jobs": {
       "post": {
-        "description": "Permission: `analysis:run`. Idempotency: idempotency_key (200 on replay). Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-03 lands.",
-        "operationId": "post__orgs__org_id__jobs_api_v2_orgs__org_id__jobs_post",
+        "description": "Permission: `analysis:run`. Idempotency: idempotency_key (200 on replay). Pagination: none. Ticket: PLT-03. Returns 202 with a new job, or 200 with the existing job when the same idempotency_key is replayed with the same request; 409 IDEMPOTENCY_CONFLICT when the key was used for a different kind, payload or max_attempts. Kinds without a registered handler answer 501.",
+        "operationId": "create_job_api_v2_orgs__org_id__jobs_post",
         "parameters": [
           {
             "in": "path",
@@ -8126,6 +8170,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            },
+            "description": "Idempotent replay: existing job"
+          },
           "202": {
             "content": {
               "application/json": {
@@ -8186,16 +8240,6 @@
             },
             "description": "Quota or rate limit (RATE_LIMITED)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8207,7 +8251,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-03, Wassim] Enqueue a job",
+        "summary": "Enqueue a job",
         "tags": [
           "v2:jobs"
         ]
@@ -8215,24 +8259,24 @@
     },
     "/api/v2/orgs/{org_id}/jobs/{job_id}": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-03 lands.",
-        "operationId": "get__orgs__org_id__jobs__job_id__api_v2_orgs__org_id__jobs__job_id__get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: PLT-03.",
+        "operationId": "get_job_api_v2_orgs__org_id__jobs__job_id__get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "job_id",
             "required": true,
             "schema": {
               "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -8288,16 +8332,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8309,7 +8343,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-03, Wassim] Get a job",
+        "summary": "Get a job",
         "tags": [
           "v2:jobs"
         ]
@@ -8317,24 +8351,24 @@
     },
     "/api/v2/orgs/{org_id}/jobs/{job_id}/cancel": {
       "post": {
-        "description": "Permission: `analysis:run`. Idempotency: repeatable. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-03 lands.",
-        "operationId": "post__orgs__org_id__jobs__job_id__cancel_api_v2_orgs__org_id__jobs__job_id__cancel_post",
+        "description": "Permission: `analysis:run`. Idempotency: repeatable. Pagination: none. Ticket: PLT-03. Queued: cancelled at once. Running: cancel_requested is set and the worker stops at its next checkpoint. Already cancelled: unchanged. Succeeded/failed: 409 JOB_FINISHED.",
+        "operationId": "cancel_job_api_v2_orgs__org_id__jobs__job_id__cancel_post",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "job_id",
             "required": true,
             "schema": {
               "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -8400,16 +8434,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8421,7 +8445,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-03, Wassim] Request cooperative cancellation",
+        "summary": "Request cooperative cancellation",
         "tags": [
           "v2:jobs"
         ]
@@ -8429,9 +8453,18 @@
     },
     "/api/v2/orgs/{org_id}/jobs/{job_id}/events": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-03 lands.",
-        "operationId": "get__orgs__org_id__jobs__job_id__events_api_v2_orgs__org_id__jobs__job_id__events_get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: PLT-03. JSON (default): events with seq > after_seq, at most `limit`. With `Accept: text/event-stream`: Server-Sent Events, `id` = seq, `event: job`; resume with the Last-Event-ID header; `: keep-alive` comments while idle; the stream closes after the terminal event or after the server's maximum stream duration (reconnect with Last-Event-ID). Authentication uses the session cookie, never a query parameter.",
+        "operationId": "job_events_api_v2_orgs__org_id__jobs__job_id__events_get",
         "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "org_id",
@@ -8442,12 +8475,42 @@
             }
           },
           {
-            "in": "path",
-            "name": "job_id",
-            "required": true,
+            "in": "query",
+            "name": "after_seq",
+            "required": false,
             "schema": {
-              "title": "Job Id",
-              "type": "string"
+              "default": 0,
+              "minimum": 0,
+              "title": "After Seq",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "last-event-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
             }
           }
         ],
@@ -8459,7 +8522,7 @@
                   "items": {
                     "$ref": "#/components/schemas/JobEvent"
                   },
-                  "title": "Response Get  Orgs  Org Id  Jobs  Job Id  Events Api V2 Orgs  Org Id  Jobs  Job Id  Events Get",
+                  "title": "Response Job Events Api V2 Orgs  Org Id  Jobs  Job Id  Events Get",
                   "type": "array"
                 }
               }
@@ -8506,16 +8569,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8527,7 +8580,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-03, Wassim] Job events (JSON ?after_seq= or SSE with Last-Event-ID)",
+        "summary": "Job events (JSON ?after_seq= or SSE with Last-Event-ID)",
         "tags": [
           "v2:jobs"
         ]
@@ -9298,8 +9351,8 @@
     },
     "/api/v2/orgs/{org_id}/snapshots": {
       "get": {
-        "description": "Permission: `snapshot:read`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-02 lands.",
-        "operationId": "get__orgs__org_id__snapshots_api_v2_orgs__org_id__snapshots_get",
+        "description": "Permission: `snapshot:read`. Idempotency: n/a. Pagination: cursor. Ticket: PLT-02. Newest first.",
+        "operationId": "list_snapshots_api_v2_orgs__org_id__snapshots_get",
         "parameters": [
           {
             "in": "path",
@@ -9308,6 +9361,35 @@
             "schema": {
               "title": "Org Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           }
         ],
@@ -9362,16 +9444,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9383,14 +9455,14 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-02, Wassim] List snapshots",
+        "summary": "List snapshots",
         "tags": [
           "v2:snapshots"
         ]
       },
       "post": {
-        "description": "Permission: `snapshot:activate`. Idempotency: body idempotency_key. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-02 lands.",
-        "operationId": "post__orgs__org_id__snapshots_api_v2_orgs__org_id__snapshots_post",
+        "description": "Permission: `snapshot:activate`. Idempotency: body idempotency_key. Pagination: none. Ticket: PLT-02. Enqueues a snapshot.compile job that rebuilds the snapshot from the current network records with the settings of the organization's latest snapshot (revision +1 if the content changed, deduplicated otherwise). 409 NO_BASELINE_SNAPSHOT if the organization has no snapshot yet: create the first one with POST /jobs (kind snapshot.compile, explicit settings) or an import. The job result holds the validation report.",
+        "operationId": "compile_snapshot_api_v2_orgs__org_id__snapshots_post",
         "parameters": [
           {
             "in": "path",
@@ -9413,6 +9485,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            },
+            "description": "Idempotent replay: existing job"
+          },
           "202": {
             "content": {
               "application/json": {
@@ -9463,16 +9545,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9484,7 +9556,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-02, Wassim] Compile an immutable snapshot from the network records",
+        "summary": "Compile an immutable snapshot from the network records",
         "tags": [
           "v2:snapshots"
         ]
@@ -9492,24 +9564,24 @@
     },
     "/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}": {
       "get": {
-        "description": "Permission: `snapshot:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-02 lands.",
-        "operationId": "get__orgs__org_id__snapshots__snapshot_uuid__api_v2_orgs__org_id__snapshots__snapshot_uuid__get",
+        "description": "Permission: `snapshot:read`. Idempotency: n/a. Pagination: none. Ticket: PLT-02.",
+        "operationId": "get_snapshot_api_v2_orgs__org_id__snapshots__snapshot_uuid__get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "snapshot_uuid",
             "required": true,
             "schema": {
               "title": "Snapshot Uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -9565,16 +9637,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9586,7 +9648,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-02, Wassim] Get a snapshot",
+        "summary": "Get a snapshot",
         "tags": [
           "v2:snapshots"
         ]
