@@ -38,8 +38,8 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 
 | ID | Task | Owner | Reviewer | Priority | Status | Depends on |
 |---|---|---|---|---|---|---|
-| PLT-02 | PostgreSQL repositories (network, snapshots) with tenant_tx; snapshot compile job | Wassim | Soultane | P1 | todo | PLT-01 |
-| PLT-03 | Job API: POST/GET/cancel + resumable SSE on JobStore | Wassim | Soultane | P1 | todo | PLT-01 |
+| PLT-02 | PostgreSQL repositories (network, snapshots) with tenant_tx; snapshot compile job | Wassim | Soultane | P1 | in_review | PLT-01 |
+| PLT-03 | Job API: POST/GET/cancel + resumable SSE on JobStore | Wassim | Soultane | P1 | in_review | PLT-01 |
 | PLT-04 | Outbox relay with idempotent consumers | Wassim | Soultane | P2 | todo | PLT-03 |
 | PLT-06 | Metrics coverage + OpenTelemetry traces (optional profile) | Wassim | Soultane | P2 | todo | PLT-03 |
 | PLT-08 | Backup/restore drill and rollback runbook | Wassim | Soultane | P2 | todo | PLT-02 |

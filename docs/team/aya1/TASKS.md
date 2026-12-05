@@ -40,7 +40,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Wassim
-- Depends on: PLT-02 (Wassim, todo)
+- Depends on: PLT-02 (Wassim, in_review)
 - Paths: backend/app/identity/
 - Spec: docs/adr/0006-identity-tenancy-rls.md
 - Acceptance:
@@ -62,7 +62,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Aya 2
-- Depends on: TEN-02 (Aya 1, todo), PLT-02 (Wassim, todo)
+- Depends on: TEN-02 (Aya 1, todo), PLT-02 (Wassim, in_review)
 - Paths: backend/app/network/ (new), web/src/features/
 - Spec: docs/architecture/data-model.md
 - Acceptance:
@@ -73,7 +73,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Aya 2
-- Depends on: PLT-03 (Wassim, todo), TEN-04 (Aya 1, todo)
+- Depends on: PLT-03 (Wassim, in_review), TEN-04 (Aya 1, todo)
 - Paths: backend/app/imports/ (new), web/src/features/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
@@ -84,7 +84,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Aya 2
-- Depends on: TEN-05 (Aya 1, todo), PLT-02 (Wassim, todo)
+- Depends on: TEN-05 (Aya 1, todo), PLT-02 (Wassim, in_review)
 - Paths: backend/app/api/v2/, web/src/features/
 - Spec: docs/architecture/snapshot-v2.md
 - Acceptance:

@@ -51,7 +51,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Soultane
-- Depends on: PLT-03 (Wassim, todo), ENG-01 (Wassim, todo)
+- Depends on: PLT-03 (Wassim, in_review), ENG-01 (Wassim, todo)
 - Paths: backend/app/jobs/, backend/app/api/v2/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
@@ -61,7 +61,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Soultane
-- Depends on: PLT-02 (Wassim, todo), ENG-05 (Wassim, todo)
+- Depends on: PLT-02 (Wassim, in_review), ENG-05 (Wassim, todo)
 - Paths: backend/app/api/v2/, backend/migrations/
 - Spec: docs/architecture/jobs-and-events.md
 - Acceptance:
@@ -70,7 +70,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## PLT-02 — PostgreSQL repositories (network, snapshots) with tenant_tx; snapshot compile job
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Soultane
 - Depends on: PLT-01 (Wassim, in_review)
 - Paths: backend/app/platform/, backend/migrations/
@@ -82,7 +82,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## PLT-03 — Job API: POST/GET/cancel + resumable SSE on JobStore
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Soultane
 - Depends on: PLT-01 (Wassim, in_review)
 - Paths: backend/app/api/v2/, backend/app/jobs/
@@ -96,7 +96,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Soultane
-- Depends on: ENG-01 (Wassim, todo), PLT-02 (Wassim, todo)
+- Depends on: ENG-01 (Wassim, todo), PLT-02 (Wassim, in_review)
 - Paths: backend/app/engine/, backend/app/platform/
 - Spec: docs/architecture/snapshot-v2.md
 - Acceptance:
@@ -126,7 +126,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Soultane
-- Depends on: PLT-03 (Wassim, todo)
+- Depends on: PLT-03 (Wassim, in_review)
 - Paths: backend/app/jobs/
 - Spec: docs/architecture/jobs-and-events.md
 - Acceptance:
@@ -136,7 +136,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Soultane
-- Depends on: PLT-03 (Wassim, todo)
+- Depends on: PLT-03 (Wassim, in_review)
 - Paths: backend/app/platform/, ops/observability/
 - Spec: docs/adr/0011-release-and-deployment.md
 - Acceptance:
@@ -147,7 +147,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Soultane
-- Depends on: PLT-02 (Wassim, todo)
+- Depends on: PLT-02 (Wassim, in_review)
 - Paths: docs/implementation/GATES.md
 - Spec: docs/implementation/GATES.md
 - Acceptance:
@@ -157,7 +157,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Soultane
-- Depends on: PLT-02 (Wassim, todo)
+- Depends on: PLT-02 (Wassim, in_review)
 - Paths: backend/app/integrations/ (new)
 - Spec: docs/adr/0010-fuel-and-geo-data.md
 - Acceptance:
