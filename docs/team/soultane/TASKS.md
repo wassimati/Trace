@@ -29,7 +29,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-08 — Benchmark matrix at matched evaluation budgets + promotion gate report
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_progress
 - Reviewer: Aya 1
 - Depends on: AI-07 (Soultane, in_review)
 - Paths: bench/
@@ -72,7 +72,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-12 — Intake v2: IncidentDraft / ClarificationRequest for every kind
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Aya 1
 - Depends on: ENG-04 (Wassim, todo)
 - Paths: backend/app/agents/
@@ -83,7 +83,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-13 — Durable LLM reservations and global quota in PostgreSQL
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_progress
 - Reviewer: Wassim
 - Depends on: PLT-02 (Wassim, todo)
 - Paths: backend/app/agents/budget.py, backend/migrations/
