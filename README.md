@@ -14,6 +14,18 @@ Zyrelyx Global AI Hackathon 2026.
 > deterministic search matched or beat the AI plan in 14 of 14 cases (see `bench/README.md`).
 > No demo video or deployment exists yet, so none is linked here.
 
+### Platform foundation (v2, in progress, not part of the demo)
+
+The multi-tenant platform has a tested foundation and **no finished features yet**:
+- v2 contracts (`backend/app/domain/v2/`) with an exact v1 adapter;
+- PostgreSQL migrations with forced row-level security;
+- durable jobs with leases and fencing, and a worker;
+- 39 `/api/v2` endpoints in the [catalog](docs/contracts/ENDPOINT_CATALOG.md). Only `/api/v2/health` is implemented; the rest answer `501`.
+
+Start at [docs/architecture/README.md](docs/architecture/README.md), the [ADRs](docs/adr/README.md)
+and the [task inventory](docs/implementation/TASKS.md). The independent review that led here is in
+[docs/enterprise-review/](docs/enterprise-review/README.md).
+
 ---
 
 ## The problem

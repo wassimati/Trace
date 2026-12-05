@@ -1,0 +1,52 @@
+# Review requests by module responsibility (CLAUDE.md §2). Handles verified from commit
+# authorship on this repository: Aya 1 = ayaAhd123, Aya 2 = Itsayael9, Soultane = SoultaneRaqi,
+# Wassim = wassimati. CODEOWNERS requests reviews; it only enforces them if branch protection
+# requires code-owner review (not enabled: decide as a team).
+
+# Wassim: engine, API, platform, delivery
+/backend/app/engine/                @wassimati
+/backend/app/api/                   @wassimati
+/backend/app/persistence/           @wassimati
+/backend/app/platform/              @wassimati
+/backend/app/jobs/                  @wassimati
+/backend/migrations/                @wassimati
+/ops/                               @wassimati
+/compose.yaml                       @wassimati
+/Dockerfile                         @wassimati
+/Makefile                           @wassimati
+/.github/workflows/                 @wassimati
+
+# Soultane: AI and decision intelligence
+/backend/app/agents/                @SoultaneRaqi
+/backend/app/recovery/              @SoultaneRaqi
+/backend/tests/agents/              @SoultaneRaqi
+/bench/                             @SoultaneRaqi
+
+# Aya 1: tenant operations and product UI
+/backend/app/identity/              @ayaAhd123 @wassimati
+/web/src/app/                       @ayaAhd123
+/web/src/ui/                        @ayaAhd123
+/web/src/api/                       @ayaAhd123
+/web/src/features/overview/         @ayaAhd123
+/web/src/features/incident/         @ayaAhd123
+/web/src/features/trace/            @ayaAhd123
+/web/src/features/scenarios/        @ayaAhd123
+/web/src/features/decision/         @ayaAhd123
+
+# Aya 2: resilience, verification, graphs, e2e
+/web/src/features/graph/            @Itsayael9
+/web/src/features/timeline/         @Itsayael9
+/web/src/features/inspector/        @Itsayael9
+/web/src/features/evidence/         @Itsayael9
+/web/e2e/                           @Itsayael9
+/docs/golden/                       @Itsayael9
+/backend/tests/golden/              @Itsayael9
+/backend/tests/contracts/golden_v2/ @Itsayael9
+/ops/observability/grafana/         @Itsayael9 @wassimati
+
+# Shared contracts LAST: GitHub applies the last matching rule, so these win.
+/backend/app/domain/                @wassimati @SoultaneRaqi @ayaAhd123 @Itsayael9
+/backend/app/api/v2/catalog.py      @wassimati @SoultaneRaqi @ayaAhd123 @Itsayael9
+/backend/app/recovery/ports.py      @wassimati @SoultaneRaqi @ayaAhd123 @Itsayael9
+/docs/contracts/                    @wassimati @SoultaneRaqi @ayaAhd123 @Itsayael9
+

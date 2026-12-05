@@ -16,18 +16,34 @@ Shared by everyone (announce before changing): `backend/app/recovery/ports.py` (
 
 Individual guides: [aya1.md](aya1.md) · [aya2.md](aya2.md) · [soultane.md](soultane.md) · [wassim.md](wassim.md)
 
-## Current status (foundation)
+## v2 work packages (current)
 
-* Only `GET /api/health` is implemented. Every other endpoint returns `501 NOT_IMPLEMENTED`.
-* Domain contracts, the mini fixture and the EnginePort exist as a **draft for team review**.
-* `DeterministicEngine` raises `NotImplementedError`; agent modules are stubs; `FakeEngine` exists for contract work only.
-* No measured simulation or benchmark numbers exist yet.
+Start in your folder. It contains your work package, a brief for your coding assistant and
+your generated task list:
+
+| Member | Workstream | v2 branch | Package |
+|---|---|---|---|
+| Wassim | Engine and platform | `feat/v2-wassim-engine-platform` | [wassim/](wassim/README.md) |
+| Soultane | AI and decision intelligence | `feat/v2-soultane-ai-decision` | [soultane/](soultane/README.md) |
+| Aya 1 | Tenant operations, identity, CRUD, imports, approval UI, shell | `feat/v2-aya1-tenant-operations` | [aya1/](aya1/README.md) |
+| Aya 2 | Resilience, verification, N-1, graphs, oracles, e2e, dashboards | `feat/v2-aya2-resilience-verification` | [aya2/](aya2/README.md) |
+
+The files `<member>.md` in this folder are the original v1 work packages, kept for history.
+
+## Current status
+
+* v1 demo (`/api`): every route is implemented on the deterministic engine. It is tagged
+  `v0.2-stable` after the Phase 0 gate (PR #4). No deployment exists yet (PLT-07).
+* v2 platform (`/api/v2`): contracts, endpoint catalog, PostgreSQL migrations with forced RLS,
+  durable jobs and worker exist and are tested. Only `/api/v2/health` is implemented; every
+  other v2 route answers `501 NOT_IMPLEMENTED` with its ticket and owner.
+* Task inventory and dependency graph: [../implementation/TASKS.md](../implementation/TASKS.md).
 
 ## Collaboration rules
 
-1. `main` is the integration branch. Work on your team branch (or short `feat/<ticket>-name` branches cut from it) and open PRs into `main`.
+1. `main` holds verified releases only; `develop` is the integration branch. Work on your v2 branch (or short `feat/<ticket>-name` branches cut from it) and open PRs into `develop`. Releases go `develop` → `main` through a reviewed PR after the release gate (docs/implementation/GATES.md).
 2. Peer review when practical — any member can review any PR. CI must be green before merge.
-3. Merge to `main` at least twice a day; rebase/merge `main` into your branch often.
+3. Merge `develop` into your branch often (at least daily); never force-push shared branches.
 4. Shared-contract changes (domain models, API schemas, EnginePort, examples) are **announced in the team chat first**, recorded in `docs/decisions.md`, followed by `make contracts`.
 5. No edits in another member's directories without agreeing first. Small fixes: ask, or open a PR and tag them.
 6. Never commit secrets, never enable paid AI, never present FIXTURE / FAKE_ENGINE values as real results.
