@@ -1,0 +1,13 @@
+{
+  "note": "Written by hand from the planted defects, before running the validator. Order-insensitive. Each entry: [code, severity, entity_id].",
+  "valid": false,
+  "issues": [
+    ["DUPLICATE_ID", "ERROR", "V-1"],
+    ["WINDOW_INVERTED", "ERROR", "D-2"],
+    ["UNKNOWN_REFERENCE", "ERROR", "L-1"],
+    ["REEFER_REQUIRED", "ERROR", "L-2"],
+    ["CAPACITY_EXCEEDED", "ERROR", "L-2"],
+    ["TRAVEL_MISMATCH", "WARNING", "L-3"],
+    ["ROUTE_BROKEN", "ERROR", "SH-2"]
+  ]
+}

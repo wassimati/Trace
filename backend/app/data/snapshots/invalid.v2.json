@@ -1,0 +1,39 @@
+{
+  "schema_version": 2,
+  "snapshot_id": "invalid-example",
+  "synthetic": true,
+  "name": "Invalid world with planted defects (expected errors in invalid.v2.expected.json)",
+  "epoch": "2026-12-06T23:00:00Z",
+  "sites": [
+    {"id": "HUB-A", "name": "Hub A", "kind": "HUB"},
+    {"id": "HUB-B", "name": "Hub B", "kind": "HUB"},
+    {"id": "CUS-C", "name": "Customer C", "kind": "CUSTOMER"}
+  ],
+  "lanes": [
+    {"origin": "HUB-A", "destination": "HUB-B", "travel_min": 60, "distance_km": 50},
+    {"origin": "HUB-B", "destination": "CUS-C", "travel_min": 40, "distance_km": 30}
+  ],
+  "vehicles": [
+    {"id": "V-1", "type": "REEFER", "capacity": {"pallets": 20}, "site_id": "HUB-A"},
+    {"id": "V-1", "type": "REEFER", "capacity": {"pallets": 20}, "site_id": "HUB-A"},
+    {"id": "V-2", "type": "DRY", "capacity": {"pallets": 20}, "site_id": "HUB-B"}
+  ],
+  "drivers": [
+    {"id": "D-1", "name": "Driver One", "home_site_id": "HUB-A", "shift_start": 360, "shift_end": 1080},
+    {"id": "D-2", "name": "Driver Two", "home_site_id": "HUB-B", "shift_start": 360, "shift_end": 300}
+  ],
+  "legs": [
+    {"id": "L-1", "origin": "HUB-A", "destination": "HUB-B", "vehicle_id": "V-9", "driver_id": "D-1",
+     "planned_dep": 480, "load_min": 20, "travel_min": 60, "unload_min": 20, "shipment_ids": ["SH-2"]},
+    {"id": "L-2", "origin": "HUB-B", "destination": "CUS-C", "vehicle_id": "V-2", "driver_id": "D-2",
+     "planned_dep": 620, "load_min": 20, "travel_min": 40, "unload_min": 10, "shipment_ids": ["SH-1"]},
+    {"id": "L-3", "origin": "HUB-A", "destination": "HUB-B", "vehicle_id": "V-1", "driver_id": "D-1",
+     "planned_dep": 700, "load_min": 20, "travel_min": 90, "unload_min": 20, "shipment_ids": ["SH-2"]}
+  ],
+  "shipments": [
+    {"id": "SH-1", "quantity": {"pallets": 25}, "requires_reefer": true, "priority": "CRITICAL",
+     "deadline": 720, "leg_ids": ["L-2"]},
+    {"id": "SH-2", "quantity": {"pallets": 5}, "requires_reefer": false, "priority": "STANDARD",
+     "deadline": 900, "leg_ids": ["L-1", "L-3"]}
+  ]
+}
