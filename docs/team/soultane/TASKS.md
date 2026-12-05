@@ -113,7 +113,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 | PLT-06 | Metrics coverage + OpenTelemetry traces (optional profile) | Wassim | Soultane | P2 | todo | PLT-03 |
 | PLT-08 | Backup/restore drill and rollback runbook | Wassim | Soultane | P2 | todo | PLT-02 |
 | PLT-09 | Fuel and geo provider adapters (tier 1-2) with ProviderStatus | Wassim | Soultane | P2 | todo | PLT-02 |
-| ENG-01 | Engine evaluates WorldSnapshotV2 natively (multi-day, minor units) keeping v1 goldens | Wassim | Soultane | P1 | todo | PLT-01 |
+| ENG-01 | Engine evaluates WorldSnapshotV2 natively (multi-day, minor units) keeping v1 goldens | Wassim | Soultane | P1 | in_review | PLT-01 |
 | ENG-02 | Cache keys and deterministic replay store (LLM outputs stored) | Wassim | Soultane | P2 | todo | ENG-01, PLT-02 |
 | ENG-03 | Measure engine scale at 250 and 2,500 vehicles | Wassim | Soultane | P2 | todo | ENG-01 |
 | ENG-04 | Incident kinds v2 (driver unavailable, leg delay, site disruption) + incidents API | Wassim | Soultane | P1 | todo | ENG-01 |

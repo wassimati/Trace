@@ -25,6 +25,9 @@ needs team review**. Add a new row for every contract or architecture change.
 | D-18 | 2026-12-04 | `scenario_id = "sc-" + sha256(world, incident, plan)[:12]`; plan ids include their source, so rows from different proposers never share an id (audit item C4). | Proposed — needs team review |
 | D-19 | 2026-12-04 | Engine: a leg is departed (cannot be changed) when `planned_dep <= decision_time`, matching `recovery/greedy.affected_legs`. | Proposed — needs team review |
 | D-20 | 2026-12-04 | Vitest `testTimeout` 15 s (was the 5 s default): reproduced in a Linux `node:24` container, two frontend tests exceeded 5 s on first render although their assertions pass; no assertion changed. | Adopted |
+| D-21 | 2026-12-05 | ENG-01 (engine on WorldSnapshotV2): the v2 path reuses the v1 scheduling core; costs go through a tariff. v1 keeps its float-euro arithmetic (v1 outputs byte-identical, checked on 15,838 recorded outputs). v2 money is integer minor units; the deadhead term (km x rate) is accumulated exactly as a Decimal and **rounded once per plan, half to even**. | Proposed — needs team review |
+| D-22 | 2026-12-05 | ENG-01: kg and m³ capacity is enforced only where it is fully known (vehicle declares a limit AND every load on the leg declares a value). Partly known loads are listed as `unchecked`, never assumed to weigh 0. `validate_snapshot` still checks pallets only. | Proposed — needs team review |
+| D-23 | 2026-12-05 | ENG-01: `ENGINE_VERSION` stays 1.0.0. No existing result changes, and the v2 path is new. The next semantic change to either path bumps it. | Proposed — needs team review |
 
 ## Fixture assumptions FX-01…FX-12 (need team sign-off)
 
