@@ -10,6 +10,7 @@ from app.recovery.ports import EnginePort
 from app.recovery.scoring import Evaluated, make_plan, rank, signature
 
 HOLD_STEPS = (10, 15, 30, 45, 60)
+MAX_ACTIONS = 4  # RecoveryPlan limit
 
 
 def candidate_actions(engine: EnginePort, world: World, incident: Incident) -> list:
@@ -67,16 +68,23 @@ def search_plans(
     *,
     beam_width: int = 6,
     depth: int = 4,
+    stats: dict[str, int] | None = None,
+    seeds: list[tuple] | None = None,
 ) -> tuple[list[Evaluated], int]:
     """(ranked feasible SEARCH plans, evaluate() calls used)."""
     pool = candidate_actions(engine, world, incident)
     found: list[Evaluated] = []
-    frontier: list[tuple] = [()]
+    # seeds warm-start the beam: their actions are extended instead of the empty plan
+    frontier: list[tuple] = [tuple(s) for s in seeds] if seeds else [()]
     seen: set[str] = set()
-    used = 0
+    used = expanded = pruned = 0
     for _ in range(depth):
         children: list[Evaluated] = []
         for parent in frontier:
+            if len(parent) >= MAX_ACTIONS:
+                continue
+            if used < max_simulations:
+                expanded += 1
             for action in pool:
                 if used >= max_simulations:
                     break
@@ -93,5 +101,9 @@ def search_plans(
         if not children:
             break
         found += children
-        frontier = [c.plan.actions for c in _beam(children, beam_width)]
+        kept = _beam(children, beam_width)
+        pruned += len(children) - len(kept)
+        frontier = [c.plan.actions for c in kept]
+    if stats is not None:
+        stats.update(nodes_expanded=expanded, pruned=pruned)
     return rank(found), used

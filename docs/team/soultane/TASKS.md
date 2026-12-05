@@ -5,7 +5,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-06 — Benchmark forensics: store proposed plans and prompts; explain the EUR 3,075 plateau
 
-- Phase / priority / status: submission / P0 / todo
+- Phase / priority / status: submission / P0 / in_review
 - Reviewer: Aya 1
 - Depends on: none
 - Paths: bench/, backend/app/agents/
@@ -17,9 +17,9 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-07 — Search-guided Gemini revision with baseline retention
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Aya 1
-- Depends on: AI-06 (Soultane, todo)
+- Depends on: AI-06 (Soultane, in_review)
 - Paths: backend/app/agents/, backend/app/recovery/
 - Spec: docs/implementation/AI_PLAN.md
 - Acceptance:
@@ -31,7 +31,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / todo
 - Reviewer: Aya 1
-- Depends on: AI-07 (Soultane, todo)
+- Depends on: AI-07 (Soultane, in_review)
 - Paths: bench/
 - Spec: docs/implementation/AI_PLAN.md
 - Acceptance:
@@ -40,7 +40,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-09 — Pareto set, lexicographic tie-break, SearchCoverage, exhaustive certificate on small worlds
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Aya 1
 - Depends on: PLT-01 (Wassim, in_review)
 - Paths: backend/app/recovery/
@@ -51,9 +51,9 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-10 — Why-not (ContrastiveExplanation) + ActionAttribution + grounding check
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Aya 1
-- Depends on: AI-09 (Soultane, todo)
+- Depends on: AI-09 (Soultane, in_review)
 - Paths: backend/app/recovery/, backend/app/agents/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
@@ -95,7 +95,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Aya 1
-- Depends on: AI-10 (Soultane, todo)
+- Depends on: AI-10 (Soultane, in_review)
 - Paths: backend/app/agents/
 - Spec: docs/implementation/AI_PLAN.md
 - Acceptance:

@@ -22,7 +22,7 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 |---|---|---|---|---|---|---|
 | PLT-07 | Deploy the v0.2-stable demo on an approved free host, warm-up and smoke | Wassim | Soultane | P0 | todo | P0-07 |
 | RES-08 | Real-API end-to-end test (Playwright against the built image) in CI | Aya 2 | Wassim | P0 | todo | P0-07 |
-| AI-06 | Benchmark forensics: store proposed plans and prompts; explain the EUR 3,075 plateau | Soultane | Aya 1 | P0 | todo | — |
+| AI-06 | Benchmark forensics: store proposed plans and prompts; explain the EUR 3,075 plateau | Soultane | Aya 1 | P0 | in_review | — |
 | TEN-09 | Honest AI page: benchmark results from /api/benchmarks/latest and what AI did in this run | Aya 1 | Aya 2 | P1 | todo | P0-06 |
 | RES-02 | N-1 vulnerability scan on the demo world (engine v1 via adapter) -> VulnerabilityReport | Aya 2 | Wassim | P1 | todo | PLT-01 |
 | INT-02 | Demo video, README pitch and judging walkthrough (all four contribute) | Aya 1 | Aya 2 | P0 | todo | PLT-07 |
@@ -51,10 +51,10 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | ENG-05 | analysis.recover job handler on the worker + analyses API | Wassim | Soultane | P1 | todo | PLT-03, ENG-01 |
 | ENG-06 | Atomic decision approval: fresh-state validation, 409 STALE_SNAPSHOT, hash-chained records | Wassim | Soultane | P1 | todo | PLT-02, ENG-05 |
 | ENG-07 | FX-06: end-of-horizon and repositioning cost term | Wassim | Soultane | P2 | todo | ENG-01 |
-| AI-07 | Search-guided Gemini revision with baseline retention | Soultane | Aya 1 | P1 | todo | AI-06 |
+| AI-07 | Search-guided Gemini revision with baseline retention | Soultane | Aya 1 | P1 | in_review | AI-06 |
 | AI-08 | Benchmark matrix at matched evaluation budgets + promotion gate report | Soultane | Aya 1 | P1 | todo | AI-07 |
-| AI-09 | Pareto set, lexicographic tie-break, SearchCoverage, exhaustive certificate on small worlds | Soultane | Aya 1 | P1 | todo | PLT-01 |
-| AI-10 | Why-not (ContrastiveExplanation) + ActionAttribution + grounding check | Soultane | Aya 1 | P1 | todo | AI-09 |
+| AI-09 | Pareto set, lexicographic tie-break, SearchCoverage, exhaustive certificate on small worlds | Soultane | Aya 1 | P1 | in_review | PLT-01 |
+| AI-10 | Why-not (ContrastiveExplanation) + ActionAttribution + grounding check | Soultane | Aya 1 | P1 | in_review | AI-09 |
 | AI-11 | My Plan backend (needs PlanSource OPERATOR contract change) | Soultane | Wassim | P1 | todo | PLT-01 |
 | AI-12 | Intake v2: IncidentDraft / ClarificationRequest for every kind | Soultane | Aya 1 | P2 | todo | ENG-04 |
 | AI-13 | Durable LLM reservations and global quota in PostgreSQL | Soultane | Wassim | P2 | todo | PLT-02 |

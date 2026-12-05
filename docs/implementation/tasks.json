@@ -197,7 +197,7 @@
     "intake score labelled as the rule-based parser"
    ],
    "spec": "docs/implementation/AI_PLAN.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-09",
@@ -587,7 +587,7 @@
     "no model code executed"
    ],
    "spec": "docs/implementation/AI_PLAN.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "AI-08",
@@ -627,7 +627,7 @@
     "hold-10 vs hold-15 tie resolved visibly"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "AI-10",
@@ -648,7 +648,7 @@
     "grounded=false when a check fails"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "AI-11",

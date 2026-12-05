@@ -168,7 +168,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: integration / P1 / todo
 - Reviewer: Aya 2
-- Depends on: TEN-06 (Aya 1, todo), ENG-05 (Wassim, todo), AI-10 (Soultane, todo), RES-06 (Aya 2, todo), ENG-06 (Wassim, todo)
+- Depends on: TEN-06 (Aya 1, todo), ENG-05 (Wassim, todo), AI-10 (Soultane, in_review), RES-06 (Aya 2, todo), ENG-06 (Wassim, todo)
 - Paths: backend/tests/integration/ (new), web/e2e/
 - Spec: docs/implementation/ROADMAP.md
 - Acceptance:
