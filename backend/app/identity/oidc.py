@@ -153,7 +153,7 @@ class OidcClient:
             "code_verifier": login.verifier,
         }
         secret = self.settings.trace_oidc_client_secret
-        if secret is not None:
+        if secret is not None and secret.get_secret_value():  # empty = public client (PKCE only)
             data["client_secret"] = secret.get_secret_value()
         try:
             response = self.http.post(self.metadata()["token_endpoint"], data=data)

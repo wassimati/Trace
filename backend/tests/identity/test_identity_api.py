@@ -66,7 +66,7 @@ def sign_in(client, provider, *, subject="user-123") -> str:
         follow_redirects=False,
     )
     assert done.status_code == 302, done.text
-    assert done.headers["location"] == "/app"
+    assert done.headers["location"] == "/account"
     cookie = done.cookies.get("trace_session")
     assert cookie and cookie.startswith("s.")
     set_cookie = done.headers.get_list("set-cookie")

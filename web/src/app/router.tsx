@@ -2,6 +2,8 @@ import { createBrowserRouter, type RouteObject } from 'react-router'
 import { GuidedPage } from '@/features/guided/GuidedPage'
 import { IncidentIntake } from '@/features/incident/IncidentIntake'
 import { AiPage } from '@/features/ai/AiPage'
+import { AccountPage } from '@/features/account/AccountPage'
+import { MembersPage } from '@/features/account/MembersPage'
 import { DemoTour } from '@/features/overview/DemoTour'
 import { OverviewPage } from '@/features/overview/OverviewPage'
 import { AppShell } from './AppShell'
@@ -23,6 +25,8 @@ export const routes: RouteObject[] = [
       { path: 'incident', element: <IncidentIntake /> },
       { path: 'workspace', element: <WorkspacePage /> },
       { path: 'workspace/:runId', element: <WorkspacePage /> },
+      { path: 'account', element: <AccountPage /> },
+      { path: 'account/orgs/:orgId', element: <MembersPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

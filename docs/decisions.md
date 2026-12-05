@@ -130,3 +130,8 @@ sign-off table in `docs/golden/demo_worked.md` is for each member to tick.
   the caller's own, no editing a member who holds permissions the caller lacks. Named roles
   are not added (that would be a contract change).
 - New dependency: `pyjwt[crypto]` (ID token verification).
+- **Local sign-in uses Keycloak** (compose profile `auth`, realm in `ops/keycloak/`, public
+  client with PKCE, synthetic users with local placeholder passwords). This is for development
+  and the demo only; the production provider is still ADR 0006. Setup: `docs/identity-local.md`.
+- **Roles are UI presets** (Admin, Planner, Approver, Viewer in `web/src/features/account/roles.ts`)
+  that fill in permissions; the API still stores and checks permissions only.

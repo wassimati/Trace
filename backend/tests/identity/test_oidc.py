@@ -166,6 +166,13 @@ def test_code_exchange_sends_the_pkce_verifier_and_verifies_the_returned_token(p
     assert sent["client_secret"] == ["cs"]
 
 
+def test_an_empty_client_secret_means_a_public_client(provider):
+    state = LoginState.new()
+    provider.nonce = state.nonce
+    client(provider, trace_oidc_client_secret=SecretStr("")).exchange("code-1", state)
+    assert "client_secret" not in provider.token_requests[-1]
+
+
 def test_a_refused_code_is_unauthorized(provider):
     provider.token_status = 400
     with pytest.raises(Unauthorized):

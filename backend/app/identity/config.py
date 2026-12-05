@@ -32,7 +32,7 @@ class OidcSettings(BaseSettings):
     trace_oidc_scopes: str = "openid profile email"
     trace_oidc_algorithms: str = "RS256,ES256"
     """Accepted ID token signature algorithms. Never `none`, never HMAC."""
-    trace_oidc_post_login_path: str = "/app"
+    trace_oidc_post_login_path: str = "/account"
     """Where the browser lands after login (a path on this site, never an absolute URL)."""
     trace_oidc_timeout_seconds: float = Field(default=10, gt=0, le=60)
     trace_session_secret: SecretStr | None = None

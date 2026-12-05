@@ -33,6 +33,7 @@ describe('AppShell', () => {
     expect(screen.getByRole('link', { name: 'Demo' })).toHaveAttribute('href', '/demo')
     expect(screen.getByRole('link', { name: 'Report a breakdown' })).toHaveAttribute('href', '/guided')
     expect(screen.getByRole('link', { name: 'Workspace' })).toHaveAttribute('href', '/workspace')
+    expect(screen.getByRole('link', { name: 'Your team' })).toHaveAttribute('href', '/account')
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
     expect(screen.getByText('Semicolon Logistics (fictional)')).toBeInTheDocument()
   })

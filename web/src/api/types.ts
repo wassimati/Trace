@@ -50,3 +50,10 @@ export type BenchmarkMeta = S['BenchmarkMeta']
 // World
 export type WorldGraph = S['WorldGraph']
 export type World = S['World']
+
+// v2 identity and organizations (TEN-02, TEN-03)
+export type Me = S['Me']
+export type Organization = S['Organization']
+export type MembershipView = S['MembershipView']
+export type MembershipUpsert = S['MembershipUpsert']
+export type Money = S['Money']
