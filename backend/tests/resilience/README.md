@@ -41,6 +41,24 @@ at 910 against a deadline of 840: 70 min late, critical: 500 + 20 × 70 = **€1
 survive: 840 − 710 = **130 min**. The cost after recovery is not hand-checked here (it depends
 on the bounded search).
 
+## Drivers (DRIVER_UNAVAILABLE, same template: first use, 90 min)
+
+Screened drivers: D-03 (L-12, 500), D-05 (L-30, 680), D-02 (L-25, 710). D-04 drives only the
+empty L-14. The driver's legs wait until the driver is back; the vehicle stays usable.
+
+- **D-03 at 500, back at 590**: L-12 loads at 590, exactly as with T-07's repair, so no action
+  is the demo's **€3,300** with time to survive **180 min**. Wassim's independent hand values
+  (`tests/engine/test_driver_incident.py`) show a €75 plan exists (three transfers + hold L-30
+  10); the bounded scan reports what it found within its share of the budget, an upper bound.
+- **D-05 at 680, back at 770**: L-30 loads at 770, like T-09's repair: **€1,700**, time to
+  survive **130 min**. After recovery **€40**: another driver at Hub South (D-03 is free after
+  L-12 at 650 + 5) drives L-30 on time, at the cost of one reassignment (€40).
+- **D-02 at 710, back at 800**: L-25 loads at 800, so SH-50 is 70 min late, costing
+  500 + 20 × 70 = **€1,900**, with time to survive 840 − 710 = **130 min**. **No recovery**: the
+  only other drivers (D-03, D-04, D-05) are at Hub South from 650 onwards, and coming back takes
+  120 min, so none can be at Hub North before 770. No plan, so no action cost (null, never 0).
+  Binding constraint: L-25 `INCIDENT_DRIVER`. This is the worst row of the scan.
+
 | Role | Member | Date |
 |---|---|---|
 | Hand calculation | Aya 2 | 2026-12-05 |

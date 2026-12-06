@@ -64,6 +64,11 @@ def only(env):
     return c.source_leg_id, c.target_leg_id, c.absorbable_delay_min, c.binding_constraint
 
 
+def status(env):
+    (c,) = env.connections
+    return c.status.value
+
+
 def test_connections_follow_the_plans_transfers(world):
     assert connections(world, NO_ACTION) == [("L-12", "L-30")]
     assert connections(world, compound(15)) == [("L-14", "L-30")]
@@ -71,14 +76,21 @@ def test_connections_follow_the_plans_transfers(world):
 
 @pytest.mark.parametrize(("hold", "slack"), [(15, 5), (10, 0)])
 def test_hold_15_absorbs_5_and_hold_10_absorbs_nothing(snapshot, hold, slack):
-    env, skipped = envelope(snapshot, compound(hold))
-    assert skipped == ()
+    env = envelope(snapshot, compound(hold))
+    assert status(env) == "THRESHOLD"
     assert only(env) == ("L-14", "L-30", slack, "TRANSFER_CUTOFF")
+    (c,) = env.connections
+    # The outcome changes one minute later: SH-21 missed, +€3,000, one critical breach.
+    assert c.first_changed.delay_min == slack + 1
+    assert c.first_changed.critical_breaches == 1
+    assert c.first_changed.objective.amount_minor == 6500 + 300000
+    assert c.resolution_min == 1 and c.tested_max_delay_min == 60
     assert env.provenance.origin == "ENGINE"
+    assert env.plan_id == compound(hold).id
 
 
 def test_quick_fix_absorbs_nothing_because_sh50_is_already_late(snapshot):
-    env, _ = envelope(snapshot, GREEDY)
+    env = envelope(snapshot, GREEDY)
     assert only(env) == ("L-12", "L-30", 0, "DEADLINE")
 
 
@@ -88,24 +100,26 @@ def test_no_failure_on_the_inbound_leg_leaves_the_planned_slack(snapshot):
     t02 = VehicleBreakdownIncident(
         id="INC-2", target_vehicle_id="T-02", at=500, repair_min=90, decision_time=500
     )
-    env, _ = envelope(snapshot, NO_ACTION, incident=t02)
+    env = envelope(snapshot, NO_ACTION, incident=t02)
     assert only(env) == ("L-12", "L-30", 10, "TRANSFER_CUTOFF")
 
 
-def test_a_departed_inbound_leg_cannot_be_probed(snapshot):
+def test_a_departed_inbound_leg_is_unavailable(snapshot):
     late = VehicleBreakdownIncident(
         id="INC-3", target_vehicle_id="T-02", at=710, repair_min=90, decision_time=710
     )
-    env, skipped = envelope(snapshot, NO_ACTION, incident=late)
-    assert env.connections == ()
-    assert skipped[0].reason == "inbound leg already departed"
+    (c,) = envelope(snapshot, NO_ACTION, incident=late).connections
+    assert (c.status.value, c.reason, c.absorbable_delay_min) == (
+        "UNAVAILABLE",
+        "LEG_DEPARTED",
+        None,
+    )
 
 
-def test_inbound_leg_already_beyond_the_hold_cap_is_skipped(snapshot):
-    env, skipped = envelope(snapshot, NO_ACTION)
-    assert env.connections == ()
-    assert [(s.source_leg_id, s.target_leg_id) for s in skipped] == [("L-12", "L-30")]
-    assert "90 min late" in skipped[0].reason
+def test_inbound_leg_already_at_the_hold_cap_is_unavailable(snapshot):
+    # No action under T-07: L-12 is already 90 min late, above the 60 min hold cap.
+    (c,) = envelope(snapshot, NO_ACTION).connections
+    assert (c.status.value, c.reason, c.absorbable_delay_min) == ("UNAVAILABLE", "HOLD_CAP", None)
 
 
 class ShapedEngine(DeterministicEngine):
@@ -127,21 +141,31 @@ class ShapedEngine(DeterministicEngine):
         return result.model_copy(update={"metrics": metrics, "feasible": True})
 
 
-def test_non_monotone_outcome_gives_no_number(snapshot):
+def test_non_monotone_outcome_gives_the_grid_and_no_number(snapshot):
     flaky = ShapedEngine(lambda d: 100.0 if 10 <= d < 20 else 65.0)
-    env, skipped = envelope(snapshot, compound(15), engine=flaky)
-    assert env.connections == ()
-    assert skipped[0].reason == "outcome is not monotone over the grid"
+    (c,) = envelope(snapshot, compound(15), engine=flaky).connections
+    assert c.status.value == "NON_MONOTONE"
+    assert c.absorbable_delay_min is None
+    assert [p.delay_min for p in c.grid] == [0, 10, 20, 30, 40, 50, 60]
+    assert [p.objective.amount_minor for p in c.grid][:3] == [6500, 10000, 6500]
 
 
-def test_never_changing_within_the_probe_limit_is_reported_as_a_lower_bound(snapshot):
+def test_never_changing_within_the_probe_limit_is_a_lower_bound(snapshot):
     calm = ShapedEngine(lambda d: 65.0)
-    env, skipped = envelope(snapshot, compound(15), engine=calm)
-    assert env.connections == ()
-    assert skipped[0].reason == "absorbs at least 60 min (probe limit)"
+    (c,) = envelope(snapshot, compound(15), engine=calm).connections
+    assert c.status.value == "LOWER_BOUND"
+    assert c.absorbable_delay_min == c.tested_max_delay_min == 60
+    assert c.binding_constraint is None and c.first_changed is None
 
 
 def test_bisection_finds_the_exact_minute(snapshot):
     step = ShapedEngine(lambda d: 65.0 if d <= 37 else 500.0)
-    env, _ = envelope(snapshot, compound(15), engine=step)
+    env = envelope(snapshot, compound(15), engine=step)
     assert only(env)[2] == 37
+
+
+def test_every_connection_appears_once_and_evaluations_are_counted(snapshot):
+    env = envelope(snapshot, compound(15))
+    (c,) = env.connections
+    # 6 grid points beyond d = 0, then bisection between 0 and 10: 5, 7, 6.
+    assert c.evaluations_used == 6 + 3

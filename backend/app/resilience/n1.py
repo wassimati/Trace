@@ -1,14 +1,14 @@
 """N-1 vulnerability scan on engine v1 through the v2 adapter. Ticket RES-02.
 
-For each vehicle that carries cargo, break it down at its first use, let TRACE find the best
-recovery it can within a fixed share of the budget, and rank the failures by what they still
-cost *after* that recovery (docs/implementation/FEATURE_SPECS.md §1.1). Every number comes from
-`engine.evaluate`; nothing is estimated.
+For each vehicle and each driver that carries cargo, take it out of service at its first use,
+let TRACE find the best recovery it can within a fixed share of the budget, and rank the
+failures by what they still cost *after* that recovery (docs/implementation/FEATURE_SPECS.md
+§1.1). Every number comes from `engine.evaluate`; nothing is estimated.
 
 Honest limits:
 - "Cost after recovery" is the best *evaluated* plan, an upper bound on the true best recovery.
-- Only vehicle failures: engine v1 has one incident type (VEHICLE_BREAKDOWN). Driver, transfer
-  and site failures need new incident types in the engine first.
+- Vehicles (VEHICLE_BREAKDOWN) and drivers (DRIVER_UNAVAILABLE). Transfer and site failures are
+  not scanned yet.
 - No probabilities: every failure is treated as equally possible.
 """
 
@@ -18,10 +18,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.domain.actions import NoAction, PlanSource
-from app.domain.incident import VehicleBreakdownIncident
+from app.domain.incident import DriverUnavailableIncident, Incident, VehicleBreakdownIncident
 from app.domain.results import ShipmentStatus, SimulationResult
 from app.domain.v2.adapter import snapshot_to_world, to_minor
 from app.domain.v2.analysis import (
+    BindingConstraint,
     FailureKind,
     Provenance,
     SearchCoverage,
@@ -49,24 +50,62 @@ class FailureTemplate:
     outage_min: int | None
 
 
+DEMO_TEMPLATE = FailureTemplate(outage_min=90)
+"""The named template the job uses: the demo's repair time, 90 min."""
+
+
 class BudgetTooSmall(ValueError):
     pass
 
 
-def first_use(world: World, vehicle_id: str) -> int | None:
-    """Planned loading start of the vehicle's first leg that carries cargo, or None."""
+@dataclass(frozen=True)
+class Subject:
+    kind: FailureKind
+    id: str
+    first_use: int
+
+
+def first_use(world: World, *, vehicle_id: str | None = None, driver_id: str | None = None):
+    """Planned loading start of the resource's first leg that carries cargo, or None."""
     starts = [
         leg.planned_dep - leg.load_min
         for leg in world.legs
-        if leg.vehicle_id == vehicle_id and leg.shipment_ids
+        if leg.shipment_ids
+        and (vehicle_id is None or leg.vehicle_id == vehicle_id)
+        and (driver_id is None or leg.driver_id == driver_id)
     ]
     return min(starts) if starts else None
 
 
-def screen(world: World) -> list[tuple[str, int]]:
-    """Vehicles worth scanning, with their failure time: those with downstream cargo."""
-    found = [(v.id, first_use(world, v.id)) for v in world.vehicles]
-    return sorted((vid, t) for vid, t in found if t is not None)
+def screen(world: World) -> list[Subject]:
+    """Resources worth scanning, with their failure time: those with downstream cargo."""
+    out: list[Subject] = []
+    for v in world.vehicles:
+        if (t := first_use(world, vehicle_id=v.id)) is not None:
+            out.append(Subject(FailureKind.VEHICLE, v.id, t))
+    for d in world.drivers:
+        if (t := first_use(world, driver_id=d.id)) is not None:
+            out.append(Subject(FailureKind.DRIVER, d.id, t))
+    return sorted(out, key=lambda s: (s.kind.value, s.id))
+
+
+def incident_for(subject: Subject, template: FailureTemplate) -> Incident:
+    at = subject.first_use
+    if subject.kind == FailureKind.VEHICLE:
+        return VehicleBreakdownIncident(
+            id=f"INC-N1-{subject.id}",
+            target_vehicle_id=subject.id,
+            at=at,
+            repair_min=template.outage_min,
+            decision_time=at,
+        )
+    return DriverUnavailableIncident(
+        id=f"INC-N1-{subject.id}",
+        target_driver_id=subject.id,
+        at=at,
+        unavailable_min=template.outage_min,
+        decision_time=at,
+    )
 
 
 def time_to_survive(result: SimulationResult, failure_at: int) -> int | None:
@@ -93,23 +132,38 @@ def time_to_survive(result: SimulationResult, failure_at: int) -> int | None:
     return max(0, min(moments) - failure_at) if moments else None
 
 
+def binding_constraints(result: SimulationResult) -> tuple[BindingConstraint, ...]:
+    """The engine's own binding constraint of every leg it had to start late."""
+    return tuple(
+        BindingConstraint(leg_id=t.leg_id, constraint=t.binding_constraint)
+        for t in sorted(result.leg_timings, key=lambda t: t.leg_id)
+        if t.binding_constraint
+    )
+
+
 def _eur(amount: float, what: str) -> Money:
     return Money(amount_minor=to_minor(amount, what), currency="EUR")
 
 
 def _row(
-    vehicle_id: str, no_action: SimulationResult, best: Evaluated | None, failure_at: int
+    subject: Subject,
+    no_action: SimulationResult,
+    best: Evaluated | None,
+    coverage: SearchCoverage,
 ) -> Vulnerability:
-    after = best.result.metrics if best else no_action.metrics
+    outcome = best.result if best else no_action
     return Vulnerability(
-        failure=FailureKind.VEHICLE,
-        subject_id=vehicle_id,
+        failure=subject.kind,
+        subject_id=subject.id,
         cost_without_recovery=_eur(no_action.metrics.objective_eur, "no-action objective"),
-        cost_after_recovery=_eur(after.objective_eur, "objective after recovery"),
-        critical_breaches_after_recovery=after.critical_breaches,
-        time_to_survive_min=time_to_survive(no_action, failure_at),
+        cost_after_recovery=_eur(outcome.metrics.objective_eur, "objective after recovery"),
+        critical_breaches_after_recovery=outcome.metrics.critical_breaches,
+        time_to_survive_min=time_to_survive(no_action, subject.first_use),
         time_to_recover_min=None,  # definition pending a team decision (FEATURE_SPECS §1.1)
         best_plan_id=best.plan.id if best else None,
+        action_cost=_eur(best.result.metrics.action_cost_eur, "action cost") if best else None,
+        binding_constraints=binding_constraints(outcome),
+        coverage=coverage,
     )
 
 
@@ -119,8 +173,36 @@ def _rank_key(v: Vulnerability) -> tuple:
         -v.cost_after_recovery.amount_minor,
         -v.critical_breaches_after_recovery,
         -v.cost_without_recovery.amount_minor,
+        v.failure.value,
         v.subject_id,
     )
+
+
+class BudgetExhausted(RuntimeError):
+    pass
+
+
+class CheckedEngine:
+    """EnginePort wrapper: calls `checkpoint()` before every evaluation (job cancellation),
+    counts evaluations in `calls` and refuses one beyond `limit`."""
+
+    def __init__(
+        self, engine: EnginePort, checkpoint: Callable[[], None], limit: int | None = None
+    ) -> None:
+        self._engine = engine
+        self._checkpoint = checkpoint
+        self._limit = limit
+        self.calls = 0
+
+    def evaluate(self, *args, **kwargs):
+        if self._limit is not None and self.calls >= self._limit:
+            raise BudgetExhausted(f"more than {self._limit} evaluations")
+        self._checkpoint()
+        self.calls += 1
+        return self._engine.evaluate(*args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._engine, name)
 
 
 def scan(
@@ -131,10 +213,12 @@ def scan(
     template: FailureTemplate,
     evaluation_budget: int,
     search: SearchFn = search_plans,
+    checkpoint: Callable[[], None] = lambda: None,
+    progress: Callable[[float, str], None] = lambda fraction, note: None,
 ) -> VulnerabilityReport:
-    """Rank single-vehicle failures by their cost after the best evaluated recovery.
+    """Rank single-resource failures by their cost after the best evaluated recovery.
 
-    The budget is split evenly across the screened vehicles (FEATURE_SPECS: B_total / |R|) and
+    The budget is split evenly across the screened resources (FEATURE_SPECS: B_total / |R|) and
     is never exceeded: each failure spends one evaluation on "no action" and the rest on search.
     """
     world = snapshot_to_world(snapshot).world
@@ -145,20 +229,17 @@ def scan(
             f"{evaluation_budget} evaluations for {len(subjects)} failures: "
             f"need at least {MIN_BUDGET_PER_FAILURE * len(subjects)}."
         )
+    checked = CheckedEngine(engine, checkpoint)
     rows: list[Vulnerability] = []
     used = expanded = pruned = 0
     origins: set[str] = set()
-    for vehicle_id, at in subjects:
-        incident = VehicleBreakdownIncident(
-            id=f"INC-N1-{vehicle_id}",
-            target_vehicle_id=vehicle_id,
-            at=at,
-            repair_min=template.outage_min,
-            decision_time=at,
+    for i, subject in enumerate(subjects):
+        incident = incident_for(subject, template)
+        no_action = checked.evaluate(
+            world, incident, make_plan(PlanSource.NO_ACTION, (NoAction(),))
         )
-        no_action = engine.evaluate(world, incident, make_plan(PlanSource.NO_ACTION, (NoAction(),)))
         stats: dict[str, int] = {}
-        found, spent = search(engine, world, incident, max_simulations=share - 1, stats=stats)
+        found, spent = search(checked, world, incident, max_simulations=share - 1, stats=stats)
         used += 1 + spent
         expanded += stats.get("nodes_expanded", 0)
         pruned += stats.get("pruned", 0)
@@ -168,7 +249,16 @@ def scan(
         best = next(iter(rank(found)), None)
         if best and best.result.metrics.objective_eur >= no_action.metrics.objective_eur:
             best = None
-        rows.append(_row(vehicle_id, no_action, best, at))
+        coverage = SearchCoverage(
+            strategy=STRATEGY,
+            evaluation_budget=share,
+            evaluations_used=1 + spent,
+            nodes_expanded=stats.get("nodes_expanded", 0),
+            pruned=stats.get("pruned", 0),
+            exhaustive=False,
+        )
+        rows.append(_row(subject, no_action, best, coverage))
+        progress((i + 1) / (len(subjects) + 1), f"{subject.kind.value} {subject.id}")
 
     if len(origins) > 1:
         raise ValueError(f"mixed result origins in one scan: {sorted(origins)}")
