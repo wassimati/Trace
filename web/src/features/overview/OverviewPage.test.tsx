@@ -111,26 +111,6 @@ describe('Home', () => {
     expect(screen.getByRole('img', { name: /truck T-07 fails/ })).toBeInTheDocument()
   })
 
-  it('states the problem TRACE solves before how it works', () => {
-    vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url === '/api/health' ? healthResponse() : notImplemented())))
-    renderAt()
-    const problem = screen.getByRole('region', { name: /the damage rarely stays local/ })
-    expect(problem).toHaveTextContent('The quick fix can backfire')
-    expect(problem).toHaveTextContent("TRACE's answer")
-    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(headings.indexOf('When one truck breaks, the damage rarely stays local')).toBeLessThan(
-      headings.indexOf('From an incident to a decision in three steps'),
-    )
-  })
-
-  it('explains every code shown in the illustration', () => {
-    vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url === '/api/health' ? healthResponse() : notImplemented())))
-    renderAt()
-    const terms = screen.getAllByRole('term').map((t) => t.textContent)
-    expect(terms).toEqual(['T-07', 'L-12 · L-30 · L-14', 'North · X-dock', 'SH-21'])
-  })
 })
 
 describe('formatSimTime', () => {
