@@ -106,10 +106,10 @@ def test_kinds_without_a_handler_answer_501(client, member, tenants):
 def test_production_without_an_identity_adapter_refuses_every_request(make_client, member, tenants):
     a, _ = tenants
     client = make_client(trace_env="production", trace_dev_auth=False)
-    # OIDC (TEN-02) does not exist yet: production answers 501 instead of letting anyone in,
-    # even with a valid-looking dev cookie
+    # Production uses OidcIdentity (TEN-02); with login not configured it answers 503 DISABLED
+    # instead of letting anyone in, even with a valid-looking dev cookie
     r = client.post(jobs_url(a), json=smoke("api-prod-01"), headers=member(a))
-    assert r.status_code == 501 and r.json()["error"]["details"] == {"ticket": "TEN-02"}
+    assert r.status_code == 503 and r.json()["error"]["code"] == "DISABLED"
 
 
 def test_active_job_quota(make_client, member, tenants):

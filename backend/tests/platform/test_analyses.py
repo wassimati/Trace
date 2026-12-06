@@ -446,7 +446,8 @@ def test_production_fails_closed(make_client, demo):
         demo["hash"],
         "an-prod-01",
     )
-    assert r.status_code == 501  # OIDC (TEN-02) not implemented: no identity, no access
+    # TEN-02 exists (OidcIdentity) but is not configured here: closed, never the dev identity
+    assert r.status_code == 503 and r.json()["error"]["code"] == "DISABLED"
 
 
 def test_every_tenant_table_forces_row_level_security(engines):
