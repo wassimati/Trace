@@ -49,7 +49,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## RES-06 — Two-tenant negative tests (API + UI): IDOR, SSE, imports, jobs
 
-- Phase / priority / status: v2 / P1 / in_progress
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Wassim
 - Depends on: TEN-03 (Aya 1, todo), PLT-03 (Wassim, in_review)
 - Paths: backend/tests/, web/e2e/
