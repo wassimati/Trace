@@ -24,7 +24,7 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | RES-08 | Real-API end-to-end test (Playwright against the built image) in CI | Aya 2 | Wassim | P0 | in_review | P0-07 |
 | AI-06 | Benchmark forensics: store proposed plans and prompts; explain the EUR 3,075 plateau | Soultane | Aya 1 | P0 | in_review | — |
 | TEN-09 | Honest AI page: benchmark results from /api/benchmarks/latest and what AI did in this run | Aya 1 | Aya 2 | P1 | todo | P0-06 |
-| RES-02 | N-1 vulnerability scan on the demo world (engine v1 via adapter) -> VulnerabilityReport | Aya 2 | Wassim | P1 | in_progress | PLT-01 |
+| RES-02 | N-1 vulnerability scan on the demo world (engine v1 via adapter) -> VulnerabilityReport | Aya 2 | Wassim | P1 | in_review | PLT-01 |
 | INT-02 | Demo video, README pitch and judging walkthrough (all four contribute) | Aya 1 | Aya 2 | P0 | todo | PLT-07 |
 
 ## foundation
@@ -69,7 +69,7 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | TEN-08 | Driver acknowledgement links and notification records | Aya 1 | Aya 2 | P2 | todo | ENG-06 |
 | RES-03 | Safety envelope (absorbable delay per connection) | Aya 2 | Wassim | P2 | in_review | ENG-01 |
 | RES-04 | Robust grid over uncertain repair durations (minimax regret) | Aya 2 | Soultane | P1 | in_review | ENG-05 |
-| RES-05 | Vulnerability and robustness views on the graph | Aya 2 | Wassim | P2 | todo | RES-02, RES-04 |
+| RES-05 | Vulnerability and robustness views on the graph | Aya 2 | Wassim | P2 | in_progress | RES-02, RES-04 |
 | RES-06 | Two-tenant negative tests (API + UI): IDOR, SSE, imports, jobs | Aya 2 | Wassim | P1 | in_progress | TEN-03, PLT-03 |
 | RES-07 | Grafana dashboards and alerts on TRACE metrics | Aya 2 | Wassim | P2 | todo | PLT-06 |
 

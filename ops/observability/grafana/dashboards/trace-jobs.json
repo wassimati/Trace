@@ -1,0 +1,497 @@
+{
+ "uid": "trace-jobs",
+ "title": "TRACE jobs and workers",
+ "tags": [
+  "trace",
+  "jobs"
+ ],
+ "schemaVersion": 39,
+ "editable": false,
+ "refresh": "30s",
+ "time": {
+  "from": "now-1h",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "id": 100,
+   "type": "row",
+   "title": "Health",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "panels": []
+  },
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Targets up",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 1
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "up{job=~\"trace-api|trace-worker\"}",
+     "legendFormat": "{{job}} {{instance}}"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "Seconds since last worker poll",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 1
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "time() - trace_worker_last_poll_timestamp_seconds",
+     "legendFormat": "{{queue}} {{instance}}"
+    }
+   ],
+   "description": "Above 60 s: worker stuck or database down."
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Queue metrics readable",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 1
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max(trace_job_metrics_up)",
+     "legendFormat": "metrics up"
+    }
+   ],
+   "description": "0 = the API could not read PostgreSQL."
+  },
+  {
+   "id": 101,
+   "type": "row",
+   "title": "Queues",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 9
+   },
+   "panels": []
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "Jobs by queue and status",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 10
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max by (queue, status) (trace_jobs)",
+     "legendFormat": "{{queue}} {{status}}"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Oldest queued job age",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 10
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max by (queue) (trace_job_oldest_queued_seconds)",
+     "legendFormat": "{{queue}}"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Expired leases not yet recovered",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 18
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max by (queue) (trace_job_expired_leases)",
+     "legendFormat": "{{queue}}"
+    }
+   ],
+   "description": "Only when trace_job_detail_metrics_available is 1."
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Busy workers",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 18
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (queue) (trace_worker_busy)",
+     "legendFormat": "{{queue}}"
+    }
+   ]
+  },
+  {
+   "id": 102,
+   "type": "row",
+   "title": "Execution",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 26
+   },
+   "panels": []
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "Attempts finished by outcome",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 27
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (queue, outcome) (increase(trace_worker_jobs_finished_total[5m]))",
+     "legendFormat": "{{queue}} {{outcome}}"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "Failure ratio of attempts",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 27
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(trace_worker_jobs_finished_total{outcome=\"failed\"}[5m])) / sum(rate(trace_worker_jobs_finished_total[5m]))",
+     "legendFormat": "failed / all"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "type": "timeseries",
+   "title": "p95 job time by kind",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 35
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.95, sum by (le, kind) (rate(trace_worker_job_duration_seconds_bucket[5m])))",
+     "legendFormat": "{{kind}}"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "type": "timeseries",
+   "title": "p95 queue wait",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 35
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(trace_worker_queue_wait_seconds_bucket[5m])))",
+     "legendFormat": "p95 wait"
+    }
+   ]
+  },
+  {
+   "id": 103,
+   "type": "row",
+   "title": "Analyses",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 43
+   },
+   "panels": []
+  },
+  {
+   "id": 12,
+   "type": "timeseries",
+   "title": "p95 recover analysis time by result",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 44
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.95, sum by (le, result) (rate(trace_analysis_recover_seconds_bucket[15m])))",
+     "legendFormat": "{{result}}"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "type": "timeseries",
+   "title": "Engine evaluations per second (recover)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 44
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(trace_analysis_engine_evaluations_total[5m]))",
+     "legendFormat": "evaluations/s"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "type": "timeseries",
+   "title": "Heartbeats by result",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 52
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (result) (rate(trace_worker_heartbeats_total[5m]))",
+     "legendFormat": "{{result}}"
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "type": "timeseries",
+   "title": "Worker DB errors and recovered leases",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 52
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (queue) (increase(trace_worker_db_errors_total[15m]))",
+     "legendFormat": "db errors {{queue}}"
+    },
+    {
+     "refId": "B",
+     "expr": "sum by (queue) (increase(trace_worker_expired_leases_recovered_total[15m]))",
+     "legendFormat": "leases recovered {{queue}}"
+    }
+   ]
+  }
+ ]
+}

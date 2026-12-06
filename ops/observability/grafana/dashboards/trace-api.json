@@ -1,12 +1,31 @@
 {
  "uid": "trace-api",
- "title": "TRACE API (starter \u2014 extend in RES-07)",
+ "title": "TRACE API",
+ "tags": [
+  "trace",
+  "api"
+ ],
  "schemaVersion": 39,
+ "editable": false,
+ "refresh": "30s",
  "time": {
   "from": "now-1h",
   "to": "now"
  },
  "panels": [
+  {
+   "id": 100,
+   "type": "row",
+   "title": "Traffic",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "panels": []
+  },
   {
    "id": 1,
    "type": "timeseries",
@@ -19,7 +38,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 0
+    "y": 1
    },
    "fieldConfig": {
     "defaults": {
@@ -47,7 +66,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 0
+    "y": 1
    },
    "fieldConfig": {
     "defaults": {
@@ -61,7 +80,8 @@
      "expr": "histogram_quantile(0.95, sum by (le, route) (rate(trace_http_request_duration_seconds_bucket[5m])))",
      "legendFormat": "{{route}}"
     }
-   ]
+   ],
+   "description": "histogram_quantile interpolates inside buckets: an estimate."
   },
   {
    "id": 3,
@@ -75,7 +95,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 8
+    "y": 9
    },
    "fieldConfig": {
     "defaults": {
@@ -103,7 +123,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 8
+    "y": 9
    },
    "fieldConfig": {
     "defaults": {
@@ -116,6 +136,166 @@
      "refId": "A",
      "expr": "sum by (route) (rate(trace_http_requests_total{status=\"429\"}[5m]))",
      "legendFormat": "{{route}}"
+    }
+   ]
+  },
+  {
+   "id": 101,
+   "type": "row",
+   "title": "Decisions, streams, AI quota",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 17
+   },
+   "panels": []
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Decision approvals by outcome",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 18
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (outcome) (increase(trace_decision_approvals_total[15m]))",
+     "legendFormat": "{{outcome}}"
+    }
+   ],
+   "description": "increase() extrapolates: small counts show as non-integers."
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Open job event streams (SSE)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 12,
+    "y": 18
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(trace_sse_streams)",
+     "legendFormat": "streams"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "LLM calls today vs daily cap",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 18,
+    "y": 18
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max(trace_llm_calls_reserved_today)",
+     "legendFormat": "reserved today"
+    },
+    {
+     "refId": "B",
+     "expr": "max(trace_llm_daily_call_limit)",
+     "legendFormat": "daily cap"
+    }
+   ],
+   "description": "Gemini free tier; the cap is TRACE_DAILY_LLM_CALL_LIMIT (0 = no calls)."
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "Database pool",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 26
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (state) (trace_db_pool_connections{job=\"trace-api\"})",
+     "legendFormat": "{{state}}"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "Demo runs active",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 26
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(trace_demo_runs_active)",
+     "legendFormat": "active"
     }
    ]
   }
