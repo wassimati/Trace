@@ -5,6 +5,7 @@ production. Every refusal is checked to write nothing (no decision, audit or out
 
 from __future__ import annotations
 
+import json
 import threading
 import time
 import uuid
@@ -21,6 +22,7 @@ from app.platform.network_store import NetworkStore
 from app.platform.snapshot_store import CompileSettings, SnapshotStore
 from tests.platform.conftest import ALL
 from tests.platform.test_analyses import (
+    ENTITIES,
     SETTINGS_KEYS,
     activate,
     analyse,
@@ -771,3 +773,74 @@ def test_concurrent_activations_of_different_snapshots_end_with_one_active(engin
             targets.reverse()
     finally:
         pools[0].dispose()
+
+
+# ------------------------------------------------------------------ freshness of imported snapshots
+
+
+def imported_like(engines, tenant, doc: dict) -> str:
+    """What an import does (TEN-05): the uploaded document is stored as the snapshot, with the
+    file's own watermark, and the records are written from it in the same transaction."""
+    from app.domain.v2.snapshot import WorldSnapshotV2, content_hash
+
+    snapshot = WorldSnapshotV2.model_validate({**doc, "tenant_id": str(tenant)})
+    digest = content_hash(snapshot)
+    snaps = SnapshotStore(engines[0])
+    with tenant_tx(engines[0], tenant) as conn:
+        for entity in ENTITIES:
+            for item in getattr(snapshot, entity):
+                data = item.model_dump(mode="json")
+                rid = data.get("id") or f"{data['origin']}-{data['destination']}"
+                conn.execute(
+                    text(
+                        "INSERT INTO network_records (tenant_id, entity, record_id, data, source)"
+                        " VALUES (:t, :e, :r, CAST(:d AS jsonb), 'import')"
+                    ),
+                    {"t": tenant, "e": entity, "r": rid, "d": json.dumps(data)},
+                )
+        row, _ = SnapshotStore._insert(conn, tenant, snapshot, digest)
+    snaps.activate(tenant, row.snapshot_uuid)
+    return digest
+
+
+def test_an_imported_snapshot_is_fresh_until_a_record_changes(client, engines, tenants, member):
+    """The watermark stored with an imported snapshot is the file's, not the records' edit
+    time. Freshness must still hold right after the import, and still catch any later edit,
+    even one that is reverted."""
+    a, _ = tenants
+    doc = demo_doc()
+    assert doc["watermarks"][0]["observed_at"] != "now"  # the file brings its own watermark
+    digest = imported_like(engines, a, doc)
+    cookies = member(a, approval_limit_minor=LIMIT)
+    view = analysed(client, engines, a, cookies, doc, digest, "an-imp-0001")
+
+    # an edit after the import, then reverted: still a change (it happened after the snapshot)
+    network = NetworkStore(engines[0])
+    current = network.get(a, "vehicles", "T-05")
+    edited = network.replace(
+        a,
+        "vehicles",
+        "T-05",
+        {**current.data, "available_until": 400},
+        expected_version=current.version,
+    )
+    r = approve(client, a, cookies, body(view, best(view), "dec-imp-0001"))
+    assert r.status_code == 409 and code(r) == "STALE_SNAPSHOT"
+    network.replace(a, "vehicles", "T-05", current.data, expected_version=edited.version)
+    r = approve(client, a, cookies, body(view, best(view), "dec-imp-0002"))
+    assert r.status_code == 409 and code(r) == "STALE_SNAPSHOT"
+    assert r.json()["error"]["details"]["changed"] == [
+        {"entity": "network", "id": "watermark", "change": "edited since compile"}
+    ]
+    assert counts(engines, a) == NOTHING
+
+
+def test_an_imported_snapshot_can_be_approved_right_away(client, engines, tenants, member):
+    a, _ = tenants
+    doc = demo_doc()
+    digest = imported_like(engines, a, doc)
+    cookies = member(a, approval_limit_minor=LIMIT)
+    view = analysed(client, engines, a, cookies, doc, digest, "an-imp-0002")
+    r = approve(client, a, cookies, body(view, best(view), "dec-imp-0003"))
+    assert r.status_code == 201, r.text
+    assert r.json()["snapshot_hash"] == digest
