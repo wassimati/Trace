@@ -50,7 +50,7 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | ENG-04 | Incident kinds v2 (driver unavailable, leg delay, site disruption) in the engine + incidents API for them (VEHICLE_BREAKDOWN storage/API delivered by ENG-05, D-31) | Wassim | Soultane | P1 | todo | ENG-01 |
 | ENG-05 | analysis.recover job handler on the worker + analyses API | Wassim | Soultane | P1 | in_review | PLT-03, ENG-01 |
 | ENG-06 | Atomic decision approval: fresh-state validation, 409 STALE_SNAPSHOT, hash-chained records | Wassim | Soultane | P1 | in_review | PLT-02, ENG-05 |
-| ENG-07 | FX-06: positioning-deadline cost (explicit obligation on empty last legs) | Wassim | Soultane | P2 | in_review | ENG-01 |
+| ENG-07 | FX-06: end-of-horizon and repositioning cost term | Wassim | Soultane | P2 | todo | ENG-01 |
 | AI-07 | Search-guided Gemini revision with baseline retention | Soultane | Aya 1 | P1 | in_review | AI-06 |
 | AI-08 | Benchmark matrix at matched evaluation budgets + promotion gate report | Soultane | Aya 1 | P1 | todo | AI-07 |
 | AI-09 | Pareto set, lexicographic tie-break, SearchCoverage, exhaustive certificate on small worlds | Soultane | Aya 1 | P1 | in_review | PLT-01 |

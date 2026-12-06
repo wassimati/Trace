@@ -114,14 +114,6 @@ class LegV2(V2Model):
     travel_min: PositiveDuration
     unload_min: Duration
     shipment_ids: tuple[EntityId, ...] = ()
-    positioning_deadline: EngineMinute | None = None
-    """ENG-07 (proposal, docs/contracts/proposals/ENG-07-positioning-deadline.md): the minute by
-    which this leg's vehicle must have finished it (unload end) at its destination, because of
-    an obligation the snapshot does not model (e.g. a pickup or a next-day start there). Only
-    on a leg that carries no shipments and is its vehicle's last leg in the snapshot; then
-    the obligation is not represented anywhere else and missing it costs
-    `costs.positioning_late_base + costs.positioning_late_per_min x minutes late`. None (the
-    default) means the leg's arrival time has no stated value: no cost, whatever its delay."""
 
 
 class ShipmentV2(V2Model):
@@ -149,10 +141,6 @@ class CostModelV2(V2Model):
     transfer: MinorUnits = 2_500
     hold: MinorUnits = 0
     deadhead_per_km: MinorUnits = 120
-    positioning_late_base: MinorUnits = 0
-    """ENG-07: charged once per missed `LegV2.positioning_deadline` (modelled penalty)."""
-    positioning_late_per_min: MinorUnits = 0
-    """ENG-07: per minute a `positioning_deadline` is missed (modelled penalty)."""
 
 
 class WatermarkSource(StrEnum):
@@ -198,30 +186,9 @@ class WorldSnapshotV2(V2Model):
         return self
 
 
-# Fields added after the contract freeze (ENG-07). While they hold their default they are left
-# out of the canonical form, so every snapshot that does not use them keeps the content hash
-# it had before they existed (stored analyses and decisions name snapshots by that hash).
-_ADDED_COST_FIELDS = {"positioning_late_base": 0, "positioning_late_per_min": 0}
-_ADDED_LEG_FIELDS = {"positioning_deadline": None}
-
-
-def canonical_data(snapshot: WorldSnapshotV2) -> dict:
-    """JSON-mode dump with post-freeze additive fields left out while at their default (see
-    `_ADDED_COST_FIELDS`). Used for the content hash and for committed fixture files."""
-    data = snapshot.model_dump(mode="json")
-    for key, default in _ADDED_COST_FIELDS.items():
-        if data["costs"].get(key) == default:
-            del data["costs"][key]
-    for leg in data["legs"]:
-        for key, default in _ADDED_LEG_FIELDS.items():
-            if leg.get(key) == default:
-                del leg[key]
-    return data
-
-
 def canonical_json(snapshot: WorldSnapshotV2) -> bytes:
     """Deterministic serialisation: sorted keys, no whitespace, UTF-8, JSON-mode values."""
-    data = canonical_data(snapshot)
+    data = snapshot.model_dump(mode="json")
     return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 
 

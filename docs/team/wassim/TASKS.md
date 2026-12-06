@@ -114,17 +114,15 @@ dependency is `done` or its contract is frozen (PLT-01).
 - Acceptance:
   - [ ] measured p95 published with hardware; no extrapolated claims
 
-## ENG-07 — FX-06: positioning-deadline cost (explicit obligation on empty last legs)
+## ENG-07 — FX-06: end-of-horizon and repositioning cost term
 
-- Phase / priority / status: v2 / P2 / in_review
+- Phase / priority / status: v2 / P2 / todo
 - Reviewer: Soultane
 - Depends on: ENG-01 (Wassim, in_review)
 - Paths: backend/app/engine/
-- Spec: docs/architecture/positioning-cost.md
+- Spec: docs/decisions.md
 - Acceptance:
-  - [ ] independent hand-calculated golden case by Aya 2 (pending)
-  - [ ] contract proposal approved (pending)
-  - [ ] v1 and existing snapshot results unchanged
+  - [ ] new hand-calculated golden case; v1 behaviour unchanged
 
 ## PLT-04 — Outbox relay with idempotent consumers
 
