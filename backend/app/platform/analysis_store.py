@@ -27,6 +27,7 @@ from sqlalchemy import Connection, Engine, text
 from app.domain.results import ScenarioDetail
 from app.domain.v2.analysis import ScenarioMetricsV2
 from app.domain.v2.jobs import JobKind, JobRequest, JobView
+from app.engine.recover_run import ScenarioRow
 from app.jobs.store import _VIEW_COLUMNS, IdempotencyConflict, JobStore, _view
 from app.platform.db import tenant_tx
 from app.platform.errors import Conflict, TraceDomainError
@@ -47,19 +48,6 @@ class UnknownIncident(TraceDomainError):
 
 class IncidentSnapshotMismatch(Conflict):
     code = "INCIDENT_SNAPSHOT_MISMATCH"
-
-
-@dataclass(frozen=True)
-class ScenarioRow:
-    scenario_id: str
-    position: int
-    plan_id: str
-    source: str
-    feasible: bool
-    rank: int | None
-    metrics: ScenarioMetricsV2
-    unchecked: tuple[str, ...]
-    detail: ScenarioDetail
 
 
 @dataclass(frozen=True)

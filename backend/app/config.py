@@ -64,6 +64,13 @@ class Settings(BaseSettings):
     trace_analysis_max_simulations: int = Field(default=100, ge=10, le=1000)
     """Engine evaluations the bounded beam search of one recover analysis may spend (ENG-05).
     Copied into the job payload at creation, so a replayed or retried job keeps its budget."""
+    trace_engine_cache_entries: int = Field(default=0, ge=0, le=10_000)
+    """Bounded in-process engine evaluation cache of a worker process (ENG-02); 0 (default)
+    disables it. Results are identical with or without it (tests/engine/test_cache_and_replay.py).
+    One analysis never re-evaluates a plan, so it helps only when the same incident is analysed
+    again in the same process (retry, re-run, replay), and only with at least budget + 3 entries.
+    Bounded by entries, not bytes: one entry is roughly 0.06 MB (5 vehicles) to 0.5 MB
+    (50 vehicles) of Python objects (docs/architecture/snapshot-v2.md, "Cache keys")."""
     trace_sse_poll_s: float = Field(default=0.5, gt=0, le=10)
     trace_sse_heartbeat_s: float = Field(default=15, gt=0, le=60)
     trace_sse_max_duration_s: float = Field(default=300, gt=0, le=3600)
