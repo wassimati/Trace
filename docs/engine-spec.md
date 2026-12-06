@@ -64,6 +64,56 @@ load_start = max(
   (plan infeasible) from service failure (late/unfulfilled outcome).
 - Turnaround after a DEADHEAD arrival: see FX-12 in [decisions.md](decisions.md).
 
+### Driver unavailability (ENG-04, `DRIVER_UNAVAILABLE`)
+
+`DriverUnavailableIncident(target_driver_id, at, unavailable_min | None, decision_time)`, the
+engine form of `IncidentDraft(kind=DRIVER_UNAVAILABLE)`. Same pre-departure rule as a vehicle
+breakdown, applied to the driver instead of the vehicle:
+
+- A leg **driven by the absent driver** that has not departed at `at`
+  (`load_start + load_min > at`) cannot start loading before the driver is back:
+  `load_start >= at + unavailable_min`; binding constraint `INCIDENT_DRIVER`. A leg the driver
+  has already driven out is completed.
+- `unavailable_min = None` (unknown): those legs are **cancelled** and their shipments become
+  unfulfilled; reassigning a leg to that driver is a hard `DRIVER_UNAVAILABLE` violation.
+  With a known return, a reassigned leg simply waits for the driver.
+- A **deadhead** the absent driver would drive (FX-10: whoever brought the vehicle) obeys the
+  same rule; if the driver never comes back, the deadhead and the leg it serves are cancelled.
+- The **vehicle stays available** with another driver. A replacement driver is checked like any
+  driver: at the leg's origin (`LOCATION_MISMATCH`), within shift + overtime
+  (`DRIVER_SHIFT_EXCEEDED`), `available`, and the driver gap after their previous activity.
+- **Not modelled (not checked, not assumed satisfied):** driver qualifications or licences
+  (for example ADR, reefer handling), driving and rest-time regulation (for example EU 561/2006),
+  a driver becoming unavailable while driving (mid-leg), and the time a replacement needs to be
+  called in. A plan that relies on them is feasible under this model only.
+- Evidence: the `INCIDENT_APPLIED` event has the driver as entity and `available_at` in its
+  detail; delayed legs point to it as their cause (no separate "driver available" event exists
+  in the v1 event contract). Causal paths read "D-03 unavailable at 08:20 → …".
+- Vehicle-breakdown results are unchanged (same events, details and state hashes), so the
+  engine version is not bumped: no existing result changes meaning.
+
+### Leg delay (ENG-04, `LEG_DELAY`)
+
+`LegDelayIncident(target_leg_id, at, delay_min, decision_time)`: the leg **arrives `delay_min`
+later** than it otherwise would (traffic, border, weather). Its departure is unchanged;
+unloading, transfers and the vehicle's and driver's next legs follow from the later arrival.
+The leg must not have been planned to arrive by `at` (`planned_dep + travel_min > at`), else
+`EngineInputError`. The duration is **required**: an unknown delay is analysed with a grid of
+durations (`IncidentDraft.expected_duration_min = None` → robustness grid), never guessed.
+Evidence: the leg's `LEG_ARRIVED` event has the incident as its cause. A leg already under way
+cannot be reassigned (`ALREADY_DEPARTED`); recovery is by holding or transferring downstream.
+
+### Site disruption (ENG-04, `SITE_DISRUPTION`)
+
+`SiteDisruptionIncident(target_site_id, at, closed_min, decision_time)`: no loading or
+unloading **starts** at the site in `[at, at + closed_min)`. A leg whose loading would start
+there in the window loads at the reopening (binding constraint `INCIDENT_SITE`); a leg arriving
+there in the window waits and unloads from the reopening (its `LEG_UNLOADED` event points to the
+incident). Activities already started continue. Vehicles may still arrive and wait; empty
+deadhead moves are not handling and are not affected. Duration required, as for `LEG_DELAY`.
+Not modelled: partial capacity at the site, queueing order after the reopening (everyone may
+start at the reopening minute), and site opening hours outside the incident.
+
 ## Algorithm
 
 ```
