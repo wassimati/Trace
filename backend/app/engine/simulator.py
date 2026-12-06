@@ -48,7 +48,12 @@ from app.domain.results import (
 )
 from app.domain.world import LegKind, Priority, VehicleType, World
 from app.engine.causal import EventLog, causal_paths, hhmm
-from app.engine.graph import build_dependency_graph, find_cycle, schedule_order
+from app.engine.graph import (
+    build_dependency_graph,
+    direct_schedule_order,
+    find_cycle,
+    schedule_order,
+)
 from app.engine.interventions import WorkingLeg, WorkingState, apply_actions, tariff_of
 from app.engine.money import Amount
 from app.engine.snapshot_input import SnapshotWorld
@@ -143,8 +148,12 @@ class DeterministicEngine:
         log = EventLog()
         self._log_roots(world, incident, state, log)
 
-        graph = build_dependency_graph(world, state)
-        cycle = find_cycle(graph)
+        order, cycle = direct_schedule_order(state), None
+        if order is None:  # a cycle: the NetworkX graph names it, exactly as before ENG-03
+            graph = build_dependency_graph(world, state)
+            cycle = find_cycle(graph)
+            if not cycle:
+                order = schedule_order(graph)
         if cycle:
             state.violate(
                 ViolationCode.CYCLE_DETECTED,
@@ -153,7 +162,7 @@ class DeterministicEngine:
             )
             return _Run(state, log)
 
-        schedule = self._schedule(world, incident, state, log, schedule_order(graph))
+        schedule = self._schedule(world, incident, state, log, order)
         outcomes = self._outcomes(world, state, schedule, log)
         return _Run(state, log, schedule, outcomes)
 

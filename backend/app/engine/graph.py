@@ -10,6 +10,7 @@ Resource sequence = the legs of one vehicle (or driver) in planned order: (plann
 
 from __future__ import annotations
 
+import heapq
 import itertools
 from collections import defaultdict
 from collections.abc import Iterable
@@ -103,6 +104,55 @@ def schedule_order(graph: nx.DiGraph) -> list[str]:
     return list(
         nx.lexicographical_topological_sort(graph, key=lambda n: (graph.nodes[n]["planned_dep"], n))
     )
+
+
+def direct_schedule_order(state: WorkingState) -> list[str] | None:
+    """`schedule_order(build_dependency_graph(world, state))` without building the NetworkX
+    graph, or None when that graph would have a cycle (the caller then builds it to name the
+    cycle). ENG-03 profile: graph construction plus NetworkX's sort were ~13 % of one
+    evaluation at 2,500 vehicles.
+
+    Same order by construction: the edges are the same pairs (resource sequences in planned
+    order, then shipment routes; a pair counts once, as in the DiGraph), and the sort key
+    (planned_dep, id) is unique per node, so the lexicographically smallest topological order
+    that `nx.lexicographical_topological_sort` returns is the one this Kahn's sort returns.
+    Acyclic graphs (every schedulable plan) also skip `find_cycle`, which finds nothing there."""
+    legs = state.legs
+    ordered = sorted(legs.values(), key=_order)
+    succ: dict[str, set[str]] = {leg.id: set() for leg in ordered}
+    indegree = dict.fromkeys(succ, 0)
+
+    def edge(a: str, b: str) -> None:
+        if b not in succ[a]:
+            succ[a].add(b)
+            indegree[b] += 1
+
+    last_vehicle: dict[str, str] = {}
+    last_driver: dict[str, str] = {}
+    for leg in ordered:
+        if (prev := last_vehicle.get(leg.vehicle_id)) is not None:
+            edge(prev, leg.id)
+        last_vehicle[leg.vehicle_id] = leg.id
+        if (prev := last_driver.get(leg.driver_id)) is not None:
+            edge(prev, leg.id)
+        last_driver[leg.driver_id] = leg.id
+    for route in state.routes.values():
+        if any(i not in succ for i in route):
+            return None  # not a leg of this state: let the graph path handle it
+        for a, b in itertools.pairwise(route):
+            edge(a, b)
+
+    ready = [(legs[i].planned_dep, i) for i, d in indegree.items() if d == 0]
+    heapq.heapify(ready)
+    out: list[str] = []
+    while ready:
+        _, node = heapq.heappop(ready)
+        out.append(node)
+        for child in succ[node]:
+            indegree[child] -= 1
+            if indegree[child] == 0:
+                heapq.heappush(ready, (legs[child].planned_dep, child))
+    return out if len(out) == len(succ) else None
 
 
 def constraints_of(graph: nx.DiGraph, source: str, target: str) -> list[DependencyConstraint]:
