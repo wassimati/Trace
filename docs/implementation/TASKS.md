@@ -40,14 +40,14 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 |---|---|---|---|---|---|---|
 | PLT-02 | PostgreSQL repositories (network, snapshots) with tenant_tx; snapshot compile job | Wassim | Soultane | P1 | in_review | PLT-01 |
 | PLT-03 | Job API: POST/GET/cancel + resumable SSE on JobStore | Wassim | Soultane | P1 | in_review | PLT-01 |
-| PLT-04 | Outbox relay with idempotent consumers | Wassim | Soultane | P2 | todo | PLT-03 |
-| PLT-06 | Metrics coverage + OpenTelemetry traces (optional profile) | Wassim | Soultane | P2 | todo | PLT-03 |
-| PLT-08 | Backup/restore drill and rollback runbook | Wassim | Soultane | P2 | todo | PLT-02 |
-| PLT-09 | Fuel and geo provider adapters (tier 1-2) with ProviderStatus | Wassim | Soultane | P2 | todo | PLT-02 |
+| PLT-04 | Outbox relay with idempotent consumers | Wassim | Soultane | P2 | in_review | PLT-03 |
+| PLT-06 | Metrics coverage + OpenTelemetry traces (optional profile) | Wassim | Soultane | P2 | in_review | PLT-03 |
+| PLT-08 | Backup/restore drill and rollback runbook | Wassim | Soultane | P2 | in_review | PLT-02 |
+| PLT-09 | Fuel and geo provider adapters (tier 1-2) with ProviderStatus | Wassim | Soultane | P2 | in_review | PLT-02 |
 | ENG-01 | Engine evaluates WorldSnapshotV2 natively (multi-day, minor units) keeping v1 goldens | Wassim | Soultane | P1 | in_review | PLT-01 |
-| ENG-02 | Cache keys and deterministic replay store (LLM outputs stored) | Wassim | Soultane | P2 | todo | ENG-01, PLT-02 |
-| ENG-03 | Measure engine scale at 250 and 2,500 vehicles | Wassim | Soultane | P2 | todo | ENG-01 |
-| ENG-04 | Incident kinds v2 (driver unavailable, leg delay, site disruption) in the engine + incidents API for them (VEHICLE_BREAKDOWN storage/API delivered by ENG-05, D-31) | Wassim | Soultane | P1 | todo | ENG-01 |
+| ENG-02 | Cache keys and deterministic replay store (LLM outputs stored) | Wassim | Soultane | P2 | in_review | ENG-01, PLT-02 |
+| ENG-03 | Measure engine scale at 250 and 2,500 vehicles | Wassim | Soultane | P2 | in_review | ENG-01 |
+| ENG-04 | Incident kinds v2 (driver unavailable, leg delay, site disruption) in the engine + incidents API for them (VEHICLE_BREAKDOWN storage/API delivered by ENG-05, D-31) | Wassim | Soultane | P1 | in_review | ENG-01 |
 | ENG-05 | analysis.recover job handler on the worker + analyses API | Wassim | Soultane | P1 | in_review | PLT-03, ENG-01 |
 | ENG-06 | Atomic decision approval: fresh-state validation, 409 STALE_SNAPSHOT, hash-chained records | Wassim | Soultane | P1 | in_review | PLT-02, ENG-05 |
 | ENG-07 | FX-06: positioning-deadline cost (explicit obligation on empty last legs) | Wassim | Soultane | P2 | in_review | ENG-01 |

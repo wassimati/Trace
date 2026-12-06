@@ -362,7 +362,7 @@
     "at-least-once delivery, consumers dedupe by event id"
    ],
    "spec": "docs/architecture/jobs-and-events.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "PLT-06",
@@ -383,7 +383,7 @@
     "traces off by default"
    ],
    "spec": "docs/adr/0011-release-and-deployment.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "PLT-08",
@@ -402,7 +402,7 @@
     "restore drill executed and timed"
    ],
    "spec": "docs/implementation/GATES.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "PLT-09",
@@ -422,7 +422,7 @@
     "Morocco: no official data, FIXTURE only"
    ],
    "spec": "docs/adr/0010-fuel-and-geo-data.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "ENG-01",
@@ -463,7 +463,7 @@
     "replay without calling the model gives identical results"
    ],
    "spec": "docs/architecture/snapshot-v2.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "ENG-03",
@@ -483,7 +483,7 @@
     "measured p95 published with hardware; no extrapolated claims"
    ],
    "spec": "docs/implementation/GATES.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "ENG-04",
@@ -503,7 +503,7 @@
     "hand-calculated case per kind"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "ENG-05",
