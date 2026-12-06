@@ -158,7 +158,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## INT-01 — Integration slice (all four): import -> activate -> incident -> analysis -> why-not -> approve (stale check) -> audit; tenant B negative tests
 
-- Phase / priority / status: integration / P1 / todo
+- Phase / priority / status: integration / P1 / in_progress
 - Reviewer: Aya 2
 - Depends on: TEN-06 (Aya 1, todo), ENG-05 (Wassim, in_review), AI-10 (Soultane, in_review), RES-06 (Aya 2, in_progress), ENG-06 (Wassim, in_review)
 - Paths: backend/tests/integration/ (new), web/e2e/

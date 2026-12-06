@@ -1023,7 +1023,7 @@
     "one scripted run, two tenants, all checks green in CI"
    ],
    "spec": "docs/implementation/ROADMAP.md",
-   "status": "todo"
+   "status": "in_progress"
   }
  ]
 }

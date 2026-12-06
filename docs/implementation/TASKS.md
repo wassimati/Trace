@@ -77,7 +77,7 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 
 | ID | Task | Owner | Reviewer | Priority | Status | Depends on |
 |---|---|---|---|---|---|---|
-| INT-01 | Integration slice (all four): import -> activate -> incident -> analysis -> why-not -> approve (stale check) -> audit; tenant B negative tests | Wassim | Aya 2 | P1 | todo | TEN-06, ENG-05, AI-10, RES-06, ENG-06 |
+| INT-01 | Integration slice (all four): import -> activate -> incident -> analysis -> why-not -> approve (stale check) -> audit; tenant B negative tests | Wassim | Aya 2 | P1 | in_progress | TEN-06, ENG-05, AI-10, RES-06, ENG-06 |
 
 ## Dependency graph (open tasks)
 
