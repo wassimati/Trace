@@ -96,6 +96,7 @@ def build_router() -> APIRouter:
     from app.api.v2.decisions_api import build_decisions_router
     from app.api.v2.identity_api import build_identity_router
     from app.api.v2.imports_api import build_imports_router
+    from app.api.v2.integrations_api import build_integrations_router
     from app.api.v2.jobs_api import build_jobs_router
     from app.api.v2.network_api import build_network_router
     from app.api.v2.notifications_api import build_notifications_router
@@ -107,6 +108,7 @@ def build_router() -> APIRouter:
     router.include_router(build_network_router())
     router.include_router(build_imports_router())
     router.include_router(build_notifications_router())
+    router.include_router(build_integrations_router())
     for endpoint in catalog.ENDPOINTS:
         if endpoint.status == catalog.IMPLEMENTED:
             continue

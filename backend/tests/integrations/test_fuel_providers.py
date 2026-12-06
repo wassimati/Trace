@@ -172,7 +172,7 @@ def test_france_failures_are_codes(response, code):
 
 
 def test_morocco_is_a_labelled_fixture_never_observed_or_official():
-    value = morocco_reference_value(datetime(2026, 12, 5, 12, tzinfo=UTC))
+    value = morocco_reference_value()
     assert value.origin is ObservationOrigin.FIXTURE
     assert value.synthetic is True and value.price_kind is PriceKind.REFERENCE
     assert value.observation.country == "MA" and value.observation.currency == "MAD"
@@ -180,6 +180,12 @@ def test_morocco_is_a_labelled_fixture_never_observed_or_official():
     assert "not observed" in value.note
     text = value.model_dump_json().lower()
     assert "official" not in text and "officiel" not in text
+    # the label travels inside the shared contract itself (what the API serves)
+    assert value.observation.source == "trace-synthetic-fixture"
+    assert value.observation.licence.startswith("SYNTHETIC")
+    # a fixed definition time, never the time of the request: it must not look fresh
+    assert value.observation.observed_at == datetime(2026, 12, 5, tzinfo=UTC)
+    assert morocco_reference_value() == value
 
 
 def _obs(**kw) -> FuelPriceObservation:

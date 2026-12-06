@@ -47,10 +47,12 @@ def test_v2_health_lists_every_endpoint_and_is_honest(tmp_path):
         "/api/v2/orgs/{org_id}/analyses/{analysis_id}/scenarios/{scenario_id}",
         "/api/v2/orgs/{org_id}/decisions",
         "/api/v2/orgs/{org_id}/decisions",
+        "/api/v2/orgs/{org_id}/fuel-prices",
         "/api/v2/orgs/{org_id}/imports",
         "/api/v2/orgs/{org_id}/imports/{import_id}/report",
         "/api/v2/orgs/{org_id}/incidents",
         "/api/v2/orgs/{org_id}/incidents",
+        "/api/v2/orgs/{org_id}/integrations/status",
         "/api/v2/orgs/{org_id}/jobs",
         "/api/v2/orgs/{org_id}/jobs/{job_id}",
         "/api/v2/orgs/{org_id}/jobs/{job_id}/cancel",
@@ -191,3 +193,13 @@ def test_job_endpoints_answer_503_without_a_platform_database(tmp_path, url):
 def test_job_endpoints_answer_503_when_v2_is_disabled(tmp_path):
     r = client_with(tmp_path).get(f"/api/v2/orgs/{uuid.uuid4()}/jobs/{uuid.uuid4()}")
     assert r.status_code == 503 and r.json()["error"]["code"] == "DISABLED"
+
+
+def test_integration_endpoints_need_a_session_and_the_platform(tmp_path):
+    """PLT-09 endpoints are routed (no 501) and refuse before reading anything: 503 when the
+    platform database is not configured (membership cannot be checked). The tenant paths
+    (401/403/404, data) run against PostgreSQL in tests/platform/test_integrations_api.py."""
+    c = client_with(tmp_path, trace_feature_api_v2=True)
+    for path in ("/api/v2/orgs/o/integrations/status", "/api/v2/orgs/o/fuel-prices?country=FR"):
+        r = c.get(path)
+        assert r.status_code == 503 and r.json()["error"]["code"] == "DISABLED", r.text

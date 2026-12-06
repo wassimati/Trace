@@ -21,6 +21,7 @@ from app.domain.v2.integrations import ProviderState, ProviderStatus
 from app.integrations.errors import IntegrationError, ProviderErrorCode
 from app.integrations.fuel_fr import FuelFetchResult
 from app.integrations.geo_osrm import GeoFetchResult
+from app.integrations.sources import ES_FUEL, FR_FUEL, OSRM_OSM
 from app.integrations.status import ProviderHealth
 from app.integrations.store import ProviderStore
 
@@ -28,6 +29,17 @@ log = logging.getLogger(__name__)
 
 DEFAULT_FUEL_MAX_AGE = timedelta(hours=24)
 DEFAULT_LANES_MAX_AGE = timedelta(days=30)
+
+SHARED_PROVIDERS: tuple[tuple[str, str, str], ...] = (
+    ("fuel-fr", "fuel_prices", FR_FUEL.source_id),
+    ("fuel-es", "fuel_prices", ES_FUEL.source_id),
+)
+"""(provider, capability, source id) of shared reference data. Each is listed in `statuses`
+even before its first refresh (UNCONFIGURED, or DISABLED when its licence is unverified)."""
+TENANT_PROVIDERS: tuple[tuple[str, str, str], ...] = (
+    ("geo-osrm", "travel_matrix", OSRM_OSM.source_id),
+)
+"""Per-tenant providers, listed for every tenant (UNCONFIGURED until that tenant's refresh)."""
 
 
 def fixture_status(now: datetime) -> ProviderStatus:
@@ -37,7 +49,10 @@ def fixture_status(now: datetime) -> ProviderStatus:
         capability="fuel_prices",
         state=ProviderState.DISABLED,
         checked_at=now,
-        detail="no open price source; FIXTURE reference value only (not observed)",
+        detail=(
+            "source=trace-synthetic-fixture; no open price source; "
+            "FIXTURE: SYNTHETIC reference value only (not observed)"
+        ),
     )
 
 
@@ -74,12 +89,29 @@ class ProviderRunner:
         return self._run(tenant_id, provider, "travel_matrix", source_id, call, keep)
 
     def statuses(self, tenant_id: str | None) -> tuple[ProviderStatus, ...]:
+        """Every registered provider, shared ones and those of `tenant_id` (never another
+        tenant's), plus the Morocco fixture entry. Never-refreshed providers are included."""
         now = self._clock()
+        known = {(h.tenant_id, h.provider): h for h in self._store.all_health(tenant_id)}
+        defaults = [(None, *p) for p in SHARED_PROVIDERS]
+        if tenant_id:
+            defaults += [(tenant_id, *p) for p in TENANT_PROVIDERS]
+        for tenant, provider, capability, source_id in defaults:
+            known.setdefault(
+                (tenant, provider),
+                ProviderHealth(
+                    provider=provider, capability=capability, source_id=source_id, tenant_id=tenant
+                ),
+            )
         found = tuple(
             h.to_contract(now, self._max_age.get(h.capability, DEFAULT_FUEL_MAX_AGE))
-            for h in self._store.all_health(tenant_id)
+            for _, h in sorted(known.items(), key=lambda kv: (kv[0][0] or "", kv[0][1]))
         )
         return (*found, fixture_status(now))
+
+    @property
+    def store(self) -> ProviderStore:
+        return self._store
 
     def _run(self, tenant_id, provider, capability, source_id, call, keep) -> ProviderHealth:
         previous = self._store.health((tenant_id, provider)) or ProviderHealth(

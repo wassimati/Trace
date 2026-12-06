@@ -457,10 +457,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED PLT-09, Wassim] Fuel price observations near the tenant's sites
-         * @description Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-09 lands.
+         * Fuel price observations for one country (shared reference data, last good refresh)
+         * @description Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Ticket: PLT-09. Observations of the last successful refresh, ordered by station then time; never fetched on request. FR: open data (Licence Ouverte 2.0; show `source` and `observed_at`). ES: 503 SOURCE_DISABLED (licence unverified). MA: one SYNTHETIC fixture reference value (`source` trace-synthetic-fixture, `licence` SYNTHETIC...), never an observed price. Other countries: 404. Prices are thousandths of `currency` per litre; no conversion. `cursor` is opaque.
          */
-        get: operations["get__orgs__org_id__fuel_prices_api_v2_orgs__org_id__fuel_prices_get"];
+        get: operations["list_fuel_prices_api_v2_orgs__org_id__fuel_prices_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -561,10 +561,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED PLT-09, Wassim] Provider status (fuel, geo, telematics, notifications)
-         * @description Permission: `integration:admin`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-09 lands.
+         * Provider status (fuel, geo, telematics, notifications)
+         * @description Permission: `integration:admin`. Idempotency: n/a. Pagination: none. Ticket: PLT-09. Every registered provider (fuel FR/ES, geo OSRM for this tenant) and the Morocco fixture entry. `state`: OK, DEGRADED (last attempt failed or data older than the threshold: fuel 24 h, lanes 30 days), DISABLED (licence unverified, or no source), UNCONFIGURED (never refreshed in this process). `detail` is `key=value` pairs (source, last_success, age_s, error code, failures, stale); never error text, URLs or secrets. Process-local: resets on restart (D-73).
          */
-        get: operations["get__orgs__org_id__integrations_status_api_v2_orgs__org_id__integrations_status_get"];
+        get: operations["integration_status_api_v2_orgs__org_id__integrations_status_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5077,9 +5077,14 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__fuel_prices_api_v2_orgs__org_id__fuel_prices_get: {
+    list_fuel_prices_api_v2_orgs__org_id__fuel_prices_get: {
         parameters: {
-            query?: never;
+            query: {
+                country: string;
+                fuel_type?: components["schemas"]["FuelType"] | null;
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path: {
                 org_id: string;
@@ -5124,17 +5129,8 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Validation failed (VALIDATION_ERROR) */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5547,7 +5543,7 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__integrations_status_api_v2_orgs__org_id__integrations_status_get: {
+    integration_status_api_v2_orgs__org_id__integrations_status_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5601,15 +5597,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */

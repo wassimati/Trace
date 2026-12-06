@@ -21,6 +21,8 @@ from app.api.v2.routes import build_router as build_v2_router
 from app.config import APP_VERSION, Settings, get_settings
 from app.platform import tracing
 from app.platform.errors import TraceDomainError
+from app.integrations.runner import ProviderRunner
+from app.integrations.store import InMemoryProviderStore
 from app.platform.ids import correlation_id
 from app.platform.metrics import CONTENT_TYPE, Registry, token_ok
 
@@ -43,6 +45,9 @@ def create_app() -> FastAPI:
     metrics = Registry()
     app.state.metrics = metrics
     tracing.configure("trace-api", get_settings().trace_otel_enabled)
+    # PLT-09: process-local provider store (D-73). Nothing refreshes it yet (no scheduler):
+    # fuel FR answers 503 PROVIDER_UNAVAILABLE and its status UNCONFIGURED until a refresh.
+    app.state.providers = ProviderRunner(InMemoryProviderStore())
 
     @app.middleware("http")
     async def correlate_and_measure(request: Request, call_next):
