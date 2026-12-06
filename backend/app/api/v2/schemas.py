@@ -177,14 +177,6 @@ class Acknowledgement(V2Api):
 # instruction was carried out.
 
 
-class AcknowledgeRequest(V2Api):
-    """Body of the public POST /acknowledgements. The token travels in the body, never in a URL
-    path or query (access logs, Referer); the driver page reads it from the URL fragment
-    (`/ack#<token>`), which browsers never send to the server."""
-
-    token: str = Field(min_length=16, max_length=100)
-
-
 class CreateAcknowledgementLinks(V2Api):
     driver_ids: list[EntityId] = Field(min_length=1, max_length=50)
     """Drivers of the approved decision; duplicates are refused (422)."""
