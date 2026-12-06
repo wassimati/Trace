@@ -140,7 +140,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/acknowledgements": {
+    "/api/v2/acknowledgements/{token}": {
         parameters: {
             query?: never;
             header?: never;
@@ -150,10 +150,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [PLANNED TEN-08, Aya 1] Driver confirms receipt of an instruction (link token in the body)
-         * @description Permission: `none (see preconditions)`. Idempotency: repeatable: the first acknowledgement time is kept. Pagination: none. Preconditions: no login; token issued by TRACE, unexpired, not revoked (else 404 unknown, 410 expired/revoked); receipt only, not proof of execution; rate-limited per client. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.
+         * Driver acknowledges an instruction (signed link)
+         * @description Permission: none (public link). Idempotency: repeatable. Pagination: none. Ticket: TEN-08. No login. Pressing again returns the first time.
          */
-        post: operations["post__acknowledgements_api_v2_acknowledgements_post"];
+        post: operations["acknowledge_api_v2_acknowledgements__token__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -185,10 +185,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED TEN-02, Aya 1] Current user and memberships
-         * @description Permission: `none (see preconditions)`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-02 lands.
+         * Current user and memberships
+         * @description Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-02. The signed-in user and their memberships (401 without a session).
          */
-        get: operations["get__me_api_v2_me_get"];
+        get: operations["get_me_api_v2_me_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -205,16 +205,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED TEN-03, Aya 1] Organizations the user belongs to
-         * @description Permission: `none (see preconditions)`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.
+         * Organizations the user belongs to
+         * @description Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-03. Organizations the caller is a member of, newest first.
          */
-        get: operations["get__orgs_api_v2_orgs_get"];
+        get: operations["list_orgs_api_v2_orgs_get"];
         put?: never;
         /**
-         * [PLANNED TEN-03, Aya 1] Create an organization (creator becomes org:admin)
-         * @description Permission: `none (see preconditions)`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.
+         * Create an organization (creator becomes org:admin)
+         * @description Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-03. Creates an organization; the caller becomes its member with every permission. Requires the X-TRACE-CSRF: 1 header.
          */
-        post: operations["post__orgs_api_v2_orgs_post"];
+        post: operations["create_org_api_v2_orgs_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -479,10 +479,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [PLANNED TEN-05, Aya 1] Upload a CSV/JSON network file; validation runs as a job
-         * @description Permission: `import:run`. Idempotency: Idempotency-Key header. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-05 lands.
+         * Upload a CSV/JSON network file; validation runs as a job
+         * @description Permission: `import:run`. Idempotency: Idempotency-Key header. Pagination: none. Ticket: TEN-05. Body = the file: JSON (whole network) or CSV (one kind, `?entity=`). Max 2 MB. Returns the validation job; the same file again returns the same job.
          */
-        post: operations["post__orgs__org_id__imports_api_v2_orgs__org_id__imports_post"];
+        post: operations["create_import_api_v2_orgs__org_id__imports_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -497,10 +497,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED TEN-05, Aya 1] Validation report and preview counts
-         * @description Permission: `import:run`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-05 lands.
+         * Validation report and preview counts
+         * @description Permission: `import:run`. Idempotency: n/a. Pagination: none. Ticket: TEN-05. 404 until the validation job has finished.
          */
-        get: operations["get__orgs__org_id__imports__import_id__report_api_v2_orgs__org_id__imports__import_id__report_get"];
+        get: operations["import_report_api_v2_orgs__org_id__imports__import_id__report_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -661,10 +661,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED TEN-03, Aya 1] List memberships
-         * @description Permission: `member:admin`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.
+         * List memberships
+         * @description Permission: `member:admin`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-03. Members of the organization.
          */
-        get: operations["get__orgs__org_id__memberships_api_v2_orgs__org_id__memberships_get"];
+        get: operations["list_members_api_v2_orgs__org_id__memberships_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -682,10 +682,10 @@ export interface paths {
         };
         get?: never;
         /**
-         * [PLANNED TEN-03, Aya 1] Create or update a membership
-         * @description Permission: `member:admin`. Idempotency: PUT. Pagination: none. Preconditions: cannot grant permissions the caller lacks. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.
+         * Create or update a membership
+         * @description Permission: `member:admin`. Idempotency: PUT. Pagination: none. Ticket: TEN-03. Creates or replaces a membership. 403 when it would grant a permission, a site or an approval limit the caller does not hold, when the caller targets themselves, or when the member holds a permission the caller lacks. 404 unknown user. 422 when the path and body user differ. Requires the X-TRACE-CSRF: 1 header.
          */
-        put: operations["put__orgs__org_id__memberships__user_id__api_v2_orgs__org_id__memberships__user_id__put"];
+        put: operations["upsert_member_api_v2_orgs__org_id__memberships__user_id__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -701,16 +701,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED TEN-04, Aya 1] List network records of one kind
-         * @description Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.
+         * List network records of one kind
+         * @description Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-04. Ordered by id; `cursor` is the last id.
          */
-        get: operations["get__orgs__org_id__network__entity__api_v2_orgs__org_id__network__entity__get"];
+        get: operations["list_records_api_v2_orgs__org_id__network__entity__get"];
         put?: never;
         /**
-         * [PLANNED TEN-04, Aya 1] Create a network record
-         * @description Permission: `network:write`. Idempotency: n/a. Pagination: none. Preconditions: site scope covers the record's site. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.
+         * Create a network record
+         * @description Permission: `network:write`. Idempotency: n/a. Pagination: none. Ticket: TEN-04. `id` is the record id; `version` is ignored (starts at 1).
          */
-        post: operations["post__orgs__org_id__network__entity__api_v2_orgs__org_id__network__entity__post"];
+        post: operations["create_record_api_v2_orgs__org_id__network__entity__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -726,16 +726,16 @@ export interface paths {
         };
         get?: never;
         /**
-         * [PLANNED TEN-04, Aya 1] Replace a network record (If-Match)
-         * @description Permission: `network:write`. Idempotency: PUT + If-Match version. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.
+         * Replace a network record (If-Match)
+         * @description Permission: `network:write`. Idempotency: PUT + If-Match version. Pagination: none. Ticket: TEN-04. Send the version you read in `If-Match`; 412 if it changed.
          */
-        put: operations["put__orgs__org_id__network__entity___record_id__api_v2_orgs__org_id__network__entity___record_id__put"];
+        put: operations["replace_record_api_v2_orgs__org_id__network__entity___record_id__put"];
         post?: never;
         /**
-         * [PLANNED TEN-04, Aya 1] Delete a network record
-         * @description Permission: `network:write`. Idempotency: DELETE. Pagination: none. Preconditions: not referenced by other records. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.
+         * Delete a network record
+         * @description Permission: `network:write`. Idempotency: DELETE. Pagination: none. Ticket: TEN-04. `If-Match` with the version you read; 409 if it changed.
          */
-        delete: operations["delete__orgs__org_id__network__entity___record_id__api_v2_orgs__org_id__network__entity___record_id__delete"];
+        delete: operations["delete_record_api_v2_orgs__org_id__network__entity___record_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -815,10 +815,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [PLANNED TEN-06, Aya 1] Make a valid snapshot the active one
-         * @description Permission: `snapshot:activate`. Idempotency: activating the active snapshot is a no-op. Pagination: none. Preconditions: snapshot validated without errors; emits snapshot.created / plan.invalidated. Status: answers 501 NOT_IMPLEMENTED until TEN-06 lands.
+         * Make a valid snapshot the active one
+         * @description Permission: `snapshot:activate`. Idempotency: activating the active snapshot is a no-op. Pagination: none. Ticket: TEN-06. Re-validates the stored snapshot; emits snapshot.created.
          */
-        post: operations["post__orgs__org_id__snapshots__snapshot_uuid__activate_api_v2_orgs__org_id__snapshots__snapshot_uuid__activate_post"];
+        post: operations["activate_snapshot_api_v2_orgs__org_id__snapshots__snapshot_uuid__activate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -835,10 +835,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [PLANNED TEN-05, Aya 1] Validate a snapshot document (no side effects)
-         * @description Permission: `import:run`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-05 lands.
+         * Validate a snapshot document (no side effects)
+         * @description Permission: `import:run`. Idempotency: n/a. Pagination: none. Ticket: TEN-05. Stores nothing.
          */
-        post: operations["post__orgs__org_id__snapshots_validate_api_v2_orgs__org_id__snapshots_validate_post"];
+        post: operations["validate_document_api_v2_orgs__org_id__snapshots_validate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -903,16 +903,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /**
-         * AcknowledgeRequest
-         * @description Body of the public POST /acknowledgements. The token travels in the body, never in a URL
-         *     path or query (access logs, Referer); the driver page reads it from the URL fragment
-         *     (`/ack#<token>`), which browsers never send to the server.
-         */
-        AcknowledgeRequest: {
-            /** Token */
-            token: string;
-        };
         /** Acknowledgement */
         Acknowledgement: {
             /** Acknowledged */
@@ -1359,6 +1349,18 @@ export interface components {
              * @default 0
              */
             hold: number;
+            /**
+             * Positioning Late Base
+             * @description ENG-07: charged once per missed `LegV2.positioning_deadline` (modelled penalty).
+             * @default 0
+             */
+            positioning_late_base: number;
+            /**
+             * Positioning Late Per Min
+             * @description ENG-07: per minute a `positioning_deadline` is missed (modelled penalty).
+             * @default 0
+             */
+            positioning_late_per_min: number;
             /**
              * Reassign
              * @default 4000
@@ -2139,6 +2141,17 @@ export interface components {
             origin: string;
             /** Planned Dep */
             planned_dep: number;
+            /**
+             * Positioning Deadline
+             * @description ENG-07 (proposal, docs/contracts/proposals/ENG-07-positioning-deadline.md): the minute by
+             *     which this leg's vehicle must have finished it (unload end) at its destination, because of
+             *     an obligation the snapshot does not model (e.g. a pickup or a next-day start there). Only
+             *     on a leg that carries no shipments and is its vehicle's last leg in the snapshot; then
+             *     the obligation is not represented anywhere else and missing it costs
+             *     `costs.positioning_late_base + costs.positioning_late_per_min x minutes late`. None (the
+             *     default) means the leg's arrival time has no stated value: no cost, whatever its delay.
+             */
+            positioning_deadline?: number | null;
             /**
              * Shipment Ids
              * @default []
@@ -3397,6 +3410,8 @@ export interface components {
              *       "currency": "EUR",
              *       "deadhead_per_km": 120,
              *       "hold": 0,
+             *       "positioning_late_base": 0,
+             *       "positioning_late_per_min": 0,
              *       "reassign": 4000,
              *       "standard_late_base": 5000,
              *       "standard_late_per_min": 200,
@@ -3806,18 +3821,16 @@ export interface operations {
             };
         };
     };
-    post__acknowledgements_api_v2_acknowledgements_post: {
+    acknowledge_api_v2_acknowledgements__token__post: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                token: string;
+            };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AcknowledgeRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -3846,31 +3859,13 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Validation failed (VALIDATION_ERROR) */
+            /** @description Validation Error */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Quota or rate limit (RATE_LIMITED) */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
@@ -3904,7 +3899,7 @@ export interface operations {
             };
         };
     };
-    get__me_api_v2_me_get: {
+    get_me_api_v2_me_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3931,15 +3926,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -3951,7 +3937,7 @@ export interface operations {
             };
         };
     };
-    get__orgs_api_v2_orgs_get: {
+    list_orgs_api_v2_orgs_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3978,15 +3964,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -3998,7 +3975,7 @@ export interface operations {
             };
         };
     };
-    post__orgs_api_v2_orgs_post: {
+    create_org_api_v2_orgs_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4040,15 +4017,6 @@ export interface operations {
             };
             /** @description Validation failed (VALIDATION_ERROR) */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5210,17 +5178,35 @@ export interface operations {
             };
         };
     };
-    post__orgs__org_id__imports_api_v2_orgs__org_id__imports_post: {
+    create_import_api_v2_orgs__org_id__imports_post: {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                entity?: components["schemas"]["NetworkEntity"] | null;
+            };
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 org_id: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorldSnapshotV2"];
+                "text/csv": string;
+            };
+        };
         responses: {
+            /** @description Idempotent replay: existing job */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportView"];
+                };
+            };
             /** @description Successful Response */
             202: {
                 headers: {
@@ -5275,15 +5261,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -5295,13 +5272,13 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__imports__import_id__report_api_v2_orgs__org_id__imports__import_id__report_get: {
+    import_report_api_v2_orgs__org_id__imports__import_id__report_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                org_id: string;
                 import_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -5350,15 +5327,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
@@ -5987,7 +5955,7 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__memberships_api_v2_orgs__org_id__memberships_get: {
+    list_members_api_v2_orgs__org_id__memberships_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6043,15 +6011,6 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -6063,13 +6022,13 @@ export interface operations {
             };
         };
     };
-    put__orgs__org_id__memberships__user_id__api_v2_orgs__org_id__memberships__user_id__put: {
+    upsert_member_api_v2_orgs__org_id__memberships__user_id__put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                org_id: string;
                 user_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -6124,15 +6083,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -6144,13 +6094,16 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__network__entity__api_v2_orgs__org_id__network__entity__get: {
+    list_records_api_v2_orgs__org_id__network__entity__get: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path: {
+                entity: components["schemas"]["NetworkEntity"];
                 org_id: string;
-                entity: string;
             };
             cookie?: never;
         };
@@ -6201,15 +6154,6 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -6221,13 +6165,13 @@ export interface operations {
             };
         };
     };
-    post__orgs__org_id__network__entity__api_v2_orgs__org_id__network__entity__post: {
+    create_record_api_v2_orgs__org_id__network__entity__post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
+                entity: components["schemas"]["NetworkEntity"];
                 org_id: string;
-                entity: string;
             };
             cookie?: never;
         };
@@ -6282,15 +6226,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -6302,14 +6237,16 @@ export interface operations {
             };
         };
     };
-    put__orgs__org_id__network__entity___record_id__api_v2_orgs__org_id__network__entity___record_id__put: {
+    replace_record_api_v2_orgs__org_id__network__entity___record_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "If-Match": string;
+            };
             path: {
-                org_id: string;
-                entity: string;
+                entity: components["schemas"]["NetworkEntity"];
                 record_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -6382,15 +6319,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -6402,14 +6330,16 @@ export interface operations {
             };
         };
     };
-    delete__orgs__org_id__network__entity___record_id__api_v2_orgs__org_id__network__entity___record_id__delete: {
+    delete_record_api_v2_orgs__org_id__network__entity___record_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "If-Match": string;
+            };
             path: {
-                org_id: string;
-                entity: string;
+                entity: components["schemas"]["NetworkEntity"];
                 record_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -6465,15 +6395,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
@@ -6781,13 +6702,13 @@ export interface operations {
             };
         };
     };
-    post__orgs__org_id__snapshots__snapshot_uuid__activate_api_v2_orgs__org_id__snapshots__snapshot_uuid__activate_post: {
+    activate_snapshot_api_v2_orgs__org_id__snapshots__snapshot_uuid__activate_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                org_id: string;
                 snapshot_uuid: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -6847,15 +6768,6 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -6867,7 +6779,7 @@ export interface operations {
             };
         };
     };
-    post__orgs__org_id__snapshots_validate_api_v2_orgs__org_id__snapshots_validate_post: {
+    validate_document_api_v2_orgs__org_id__snapshots_validate_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6920,15 +6832,6 @@ export interface operations {
             };
             /** @description Validation failed (VALIDATION_ERROR) */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };

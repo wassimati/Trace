@@ -79,8 +79,13 @@ needs team review**. Add a new row for every contract or architecture change.
 | D-77 | 2026-12-06 | Contract (TEN-08): `POST`/`GET /orgs/{org}/decisions/{decision_id}/acknowledgement-links` (Aya 1's proposal: `decision:approve` / `decision:read`, tokens shown once with `Cache-Control: no-store`, status never echoes tokens) plus `DELETE …/acknowledgement-links/{link_id}` (revoke, audited; 409 once acknowledged). At most one live link per (decision, driver): reissue after expiry or revocation is allowed. Acknowledgement = receipt confirmed, not proof of execution. Direction approved by Wassim; **needs Aya 1 (implementer) review**. | Proposed — needs team review |
 | D-78 | 2026-12-06 | Contract (TEN-08, security): the public acknowledgement becomes `POST /acknowledgements` with the token in the JSON body (was `/acknowledgements/{token}`), and the driver page reads it from the URL fragment (`/ack#<token>`), which browsers never send: tokens stay out of access logs, proxies and `Referer`. Implementation requirements for Aya 1's migration 0005 / store: `revoked_at` column, uniqueness on live links only, `trace_acknowledge` answers `revoked` (410), the acknowledgement itself is audited without the token, a per-client rate limit on the public endpoint (429). | Proposed — needs team review |
 
+| D-44 | 2026-12-05 | ENG-07 (FX-06): an empty leg's delay is priced only where the snapshot states an obligation: `LegV2.positioning_deadline` (unload end), allowed only on an empty leg that is its vehicle's last leg (otherwise it is already priced through shipments: no double counting). Cost `base + per_min × late` only when late > 0; cancelled = arrives at the horizon. Modelled penalty, not an expense. Without a deadline the behaviour is unchanged (option F). Proposal: `docs/contracts/proposals/ENG-07-positioning-deadline.md`. | Proposed — contract change, needs team review |
+| D-45 | 2026-12-05 | ENG-07: no positioning rate is presented as real. Defaults are 0. The FX-06 scenario reuses the snapshot's standard lateness tariff (5,000 + 200/min minor) as synthetic values; sensitivity across rates is in `docs/architecture/positioning-cost.md`. | Proposed — needs team review |
+| D-46 | 2026-12-05 | ENG-07: `ENGINE_VERSION` 1.1.0 (supersedes D-23's 1.0.0). Snapshots without deadlines evaluate identically; stored 1.0.0 analyses keep their values and version and become unapprovable under ENG-06 (`ENGINE_VERSION_CHANGED`) until re-run. Decisions are not modified. | Proposed — needs team review |
+| D-47 | 2026-12-05 | ENG-07 hash rule: fields added to a frozen snapshot contract after the freeze are omitted from the canonical form while at their default, so existing `content_hash` values and fixture bytes are unchanged. | Proposed — needs team review |
+| D-48 | 2026-12-05 | ENG-07 must not merge before (1) the contract proposal is approved by the affected owners and (2) Aya 2's independent golden case exists (`docs/team/ENG07_POSITIONING_HANDOFF.md`). | Proposed |
 
-## Fixture assumptions FX-01…FX-12 (need team sign-off)
+## Fixture assumptions FX-01…FX-13 (need team sign-off)
 
 These values were needed to make `backend/app/data/worlds/demo_mini.json` complete and
 valid but are **not stated** in the playbook (or need confirmation). Aya 2 uses the
@@ -100,6 +105,7 @@ signed-off versions for the golden oracle.
 | FX-10 | When a leg is reassigned and the vehicle must return, the reassigned leg's driver drives the deadhead (playbook: D-03 drives T-02's return). |
 | FX-11 | Location opening windows are all-day (00:00–24:00) in P0. |
 | FX-12 | Turnaround (10 min) appears to apply after a SERVICE leg's unload but **not** after a DEADHEAD arrival (greedy: 10:50 + 10 turnaround + 120 deadhead = 13:00, load 13:00–13:10, depart 13:10). Confirm the rule. |
+| FX-13 | (ENG-07 scenario `demo_mini_fx06`, synthetic) T-03 must be at HUB-S by L-14's planned unload end 11:10 because of an obligation outside the snapshot. **Not in the playbook.** If no such obligation exists, the demo has no deadline and the €160 FX-06 plan stands (option F). |
 
 ## Engine findings on FX / OA (2026-12-04, real DeterministicEngine)
 
@@ -127,6 +133,9 @@ sign-off table in `docs/golden/demo_worked.md` is for each member to tick.
   "feasible under the model", not validated as operationally acceptable. v1 behaviour and the
   golden expectations are unchanged; the fix needs an explicit cost term in WorldSnapshotV2
   and a new hand-calculated golden case. See `docs/implementation/tasks.json`.
+  **Update (ENG-07, in review):** implemented as an explicit positioning deadline (D-44…D-48);
+  the demo itself is unchanged, the scenario is `demo_mini_fx06.v2.json` (FX-13). Golden
+  oracle pending.
 - Interrupted runs (server restart while a run was in progress) are now failed at startup with
   a terminal `RUN_FAILED` event; they no longer count toward the per-session (1) and global (8)
   run limits.
@@ -149,3 +158,41 @@ Fixed before any live-model run of `bench/matrix.py`:
 Gate NOT passed: 18/18 runs valid, guided beat or tied search-only in 8/18 (strictly better
 in 2), required 90%. No extra critical breaches; never worse than deterministic. Guided
 recovery stays out of the app.
+## Identity and organizations (TEN-02, TEN-03; 2026-12-05, Aya 1; Wassim to review)
+- **Login is provider-neutral OIDC** (authorization code + PKCE S256, `state` and `nonce` in a
+  10-minute HMAC-signed `trace_login` cookie). The ID token is verified against the provider's
+  JWKS with asymmetric algorithms only (`none` and HMAC are never accepted), plus `iss`, `aud`,
+  `exp`/`iat` and `nonce`. ADR 0006 (which provider) stays open: any provider is configured by
+  `TRACE_OIDC_*` without code changes. Unconfigured login answers 503 `DISABLED`.
+- **BFF session**: cookie `trace_session=s.<token>` (HttpOnly, Secure, SameSite=Lax); only its
+  SHA-256 is stored (`user_sessions`), 12 h default, revoked on logout.
+- **`/api/v2/auth/{login,callback,logout}` are outside OpenAPI** (`include_in_schema=False`):
+  they are browser redirects, not JSON endpoints, so they have no typed client.
+- **Migration `0005_identity_orgs_acks`** (in Wassim's `migrations/`): `user_sessions`,
+  `acknowledgements` (RLS ENABLE + FORCE, for TEN-08), SECURITY DEFINER functions
+  `trace_user_memberships` and `trace_acknowledge`, and INSERT/UPDATE(display_name) grants on
+  `users`/`organizations` for the app role.
+- **Storage lives in `app/platform/identity_store.py`** (the dependency rule keeps
+  `app/identity/` free of SQLAlchemy); `OidcIdentity` receives a session-lookup function.
+- **Membership grants cannot escalate**: no self-edit, no permission/site/approval limit beyond
+  the caller's own, no editing a member who holds permissions the caller lacks. Named roles
+  are not added (that would be a contract change).
+- New dependency: `pyjwt[crypto]` (ID token verification).
+- **Local sign-in uses Keycloak** (compose profile `auth`, realm in `ops/keycloak/`, public
+  client with PKCE, synthetic users with local placeholder passwords). This is for development
+  and the demo only; the production provider is still ADR 0006. Setup: `docs/identity-local.md`.
+- **Roles are UI presets** (Admin, Planner, Approver, Viewer in `web/src/features/account/roles.ts`)
+  that fill in permissions; the API still stores and checks permissions only.
+## Driver acknowledgement links (TEN-08; 2026-12-05, Aya 1; Aya 2 and Wassim to review)
+- A link is made for one driver of one APPROVED decision; one link per (decision, driver),
+  never replaced, so an answer cannot be lost. Default life 24 h, at most 72 h; expired = 410.
+- "Signed" is met by a server-issued token of 256 random bits whose SHA-256 is the only thing
+  stored (`acknowledgements.token_hash`). A token the server did not issue never matches; a
+  leaked row cannot be replayed. No HMAC key to manage or rotate.
+- The driver page (`/ack/<token>`) records nothing on opening, because chat-app link previews
+  open links too; the driver presses "I got it". Pressing again returns the first time.
+- **Proposed contract addition (not in the frozen catalog; needs team agreement):**
+  `POST /orgs/{org_id}/decisions/{decision_id}/acknowledgement-links` (permission
+  `decision:approve`, body `{driver_ids, hours}`, 201 with the links, shown once) and
+  `GET` on the same path (permission `decision:read`, status per driver). Until it is agreed,
+  links are made with `uv run python -m app.notifications --org … --decision … --driver …`.

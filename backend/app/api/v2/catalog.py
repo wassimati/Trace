@@ -83,6 +83,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 1",
         s.Me,
         errors=(401,),
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     E(
@@ -95,6 +96,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.Page[s.Organization],
         errors=(401,),
         paginated=True,
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     E(
@@ -108,6 +110,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.CreateOrganization,
         201,
         (401, 409, 422),
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     E(
@@ -119,6 +122,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 1",
         s.Page[s.MembershipView],
         paginated=True,
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     E(
@@ -134,6 +138,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 404, 422),
         idempotent="PUT",
         preconditions="cannot grant permissions the caller lacks",
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     # -------------------------------------------------------------- network CRUD
@@ -146,6 +151,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 1",
         s.Page[s.NetworkRecord],
         paginated=True,
+        status=IMPLEMENTED,
         tags=("network",),
     ),
     E(
@@ -160,6 +166,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         201,
         (*AUTH, 409, 422),
         preconditions="site scope covers the record's site",
+        status=IMPLEMENTED,
         tags=("network",),
     ),
     E(
@@ -174,6 +181,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         200,
         (*AUTH, 404, 409, 412, 422),
         idempotent="PUT + If-Match version",
+        status=IMPLEMENTED,
         tags=("network",),
     ),
     E(
@@ -189,6 +197,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 404, 409),
         idempotent="DELETE",
         preconditions="not referenced by other records",
+        status=IMPLEMENTED,
         tags=("network",),
     ),
     # -------------------------------------------------------------- imports + snapshots
@@ -204,6 +213,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         202,
         (*AUTH, 413, 415, 422),
         idempotent="Idempotency-Key header",
+        status=IMPLEMENTED,
         tags=("imports",),
     ),
     E(
@@ -214,6 +224,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "TEN-05",
         "Aya 1",
         ImportValidationReport,
+        status=IMPLEMENTED,
         tags=("imports",),
     ),
     E(
@@ -227,6 +238,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         WorldSnapshotV2,
         200,
         (*AUTH, 413, 422),
+        status=IMPLEMENTED,
         tags=("snapshots",),
     ),
     E(
@@ -280,6 +292,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 404, 409),
         idempotent="activating the active snapshot is a no-op",
         preconditions="snapshot validated without errors; emits snapshot.created / plan.invalidated",  # noqa: E501
+        status=IMPLEMENTED,
         tags=("snapshots",),
     ),
     # -------------------------------------------------------------- incidents
@@ -550,20 +563,18 @@ ENDPOINTS: tuple[Endpoint, ...] = (
     ),
     E(
         "POST",
-        "/acknowledgements",
-        "Driver confirms receipt of an instruction (link token in the body)",
+        "/acknowledgements/{token}",
+        "Driver acknowledges an instruction (signed link)",
         None,
         "TEN-08",
         "Aya 1",
         s.Acknowledgement,
-        s.AcknowledgeRequest,
+        None,
         200,
-        (404, 410, 422, 429),
-        idempotent="repeatable: the first acknowledgement time is kept",
-        preconditions=(
-            "no login; token issued by TRACE, unexpired, not revoked (else 404 unknown, 410 "
-            "expired/revoked); receipt only, not proof of execution; rate-limited per client"
-        ),
+        (404, 410),
+        idempotent="repeatable",
+        preconditions="token signed, unexpired, single decision",
+        status=IMPLEMENTED,
         tags=("notifications",),
     ),
     E(

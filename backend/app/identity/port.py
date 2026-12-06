@@ -1,19 +1,21 @@
 """IdentityPort: how the platform learns who is calling. Owner: Aya 1 (TEN-02); reviewed by Wassim.
 
-The production adapter (OIDC provider behind a BFF with a secure, HttpOnly, SameSite cookie
-session) is TEN-02 and does not exist yet. `DevIdentity` exists for local development and tests
-only and refuses to start in any other environment: there is no production auth bypass.
+The production adapter is `OidcIdentity`: an OIDC login (app/identity/oidc.py) creates a
+server-side session whose cookie is secure, HttpOnly and SameSite=Lax
+(app/platform/identity_store.py). `DevIdentity` exists for local development and tests only
+and refuses to start in any other environment: there is no production auth bypass.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
 from app.domain.v2.common import Money
 from app.domain.v2.tenancy import PERMISSIONS, TenantContext
-from app.platform.errors import CapabilityUnavailable, Forbidden
+from app.platform.errors import CapabilityDisabled, Forbidden, Unauthorized
 
 
 @dataclass(frozen=True)
@@ -41,10 +43,28 @@ class IdentityPort(Protocol):
 
 
 class OidcIdentity:
-    """Placeholder for TEN-02. Fails explicitly instead of letting anyone in."""
+    """Production identity (TEN-02): the BFF session cookie created after an OIDC login.
+
+    `lookup` maps a session cookie to its live principal (or None); the API wires it to the
+    session store, so this module never touches storage. Login not configured, or no lookup:
+    503 DISABLED, never an open door. Unknown, expired or revoked session: 401."""
+
+    def __init__(self, lookup: Callable[[str], Principal | None] | None = None) -> None:
+        self._lookup = lookup
 
     def authenticate(self, session_cookie: str | None) -> Principal:
-        raise CapabilityUnavailable("OIDC identity is not implemented yet", ticket="TEN-02")
+        from app.identity.config import get_oidc_settings
+
+        if not get_oidc_settings().configured:
+            raise CapabilityDisabled("login is not configured in this deployment (TRACE_OIDC_*)")
+        if self._lookup is None:
+            raise CapabilityDisabled("the platform database is not configured")
+        if not session_cookie:
+            raise Unauthorized("no session")
+        principal = self._lookup(session_cookie)
+        if principal is None:
+            raise Unauthorized("session expired or unknown")
+        return principal
 
 
 class DevIdentity:

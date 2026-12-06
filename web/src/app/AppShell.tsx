@@ -1,18 +1,23 @@
 import { Route } from 'lucide-react'
-import { NavLink, Outlet, matchPath, useLocation, useNavigate } from 'react-router'
+import { NavLink, Outlet } from 'react-router'
 import { dataMode } from '@/api/mode'
-import { setExpertView, useExpertView } from '@/state/viewMode'
+import { AccountBadge } from '@/features/account/AccountBadge'
 import { cn } from '@/ui/utils'
 
+/**
+ * Every page is always in the menu: no hidden screens. "Report a breakdown" is the one place to
+ * declare an incident; its result links to the workspace for every detail.
+ */
 const NAV = [
-  { to: '/', label: 'Overview', end: true, expert: false },
-  { to: '/guided', label: 'Handle an incident', end: false, expert: false },
-  { to: '/incident', label: 'New incident', end: false, expert: true },
-  { to: '/workspace', label: 'Workspace', end: false, expert: true },
+  { to: '/', label: 'Home', end: true },
+  { to: '/demo', label: 'Demo', end: false },
+  { to: '/guided', label: 'Report a breakdown', end: false },
+  { to: '/workspace', label: 'Workspace', end: false },
+  { to: '/ai', label: 'The AI, honestly', end: false },
+  { to: '/account', label: 'Your team', end: false },
 ]
 
 export function AppShell() {
-  const expert = useExpertView()
   return (
     <div className="flex h-screen flex-col">
       <a
@@ -29,7 +34,7 @@ export function AppShell() {
           </span>
           <nav aria-label="Main">
             <ul className="flex items-center gap-1">
-              {NAV.filter((item) => expert || !item.expert).map((item) => (
+              {NAV.map((item) => (
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
@@ -49,8 +54,9 @@ export function AppShell() {
               ))}
             </ul>
           </nav>
-          <span className="ml-auto text-xs text-on-graphite-muted">Semicolon Logistics (fictional)</span>
-          <ExpertSwitch expert={expert} />
+          <div className="ml-auto">
+            <AccountBadge />
+          </div>
         </div>
       </header>
       {dataMode === 'mock' && (
@@ -62,42 +68,5 @@ export function AppShell() {
         <Outlet />
       </main>
     </div>
-  )
-}
-
-/**
- * Expert view on/off. On a run, it also switches screens: the guided steps of a run and its
- * workspace show the same run, so the run stays open either way.
- */
-function ExpertSwitch({ expert }: { expert: boolean }) {
-  const { pathname } = useLocation()
-  const navigate = useNavigate()
-  function toggle() {
-    const next = !expert
-    setExpertView(next)
-    const guided = matchPath('/guided/:runId/*', pathname)
-    const workspace = matchPath('/workspace/:runId', pathname)
-    if (next && guided?.params.runId) navigate(`/workspace/${encodeURIComponent(guided.params.runId)}`)
-    if (!next && workspace?.params.runId) navigate(`/guided/${encodeURIComponent(workspace.params.runId)}/happened`)
-  }
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={expert}
-      onClick={toggle}
-      className="flex items-center gap-2 rounded-md px-2 py-1 text-sm text-on-graphite-muted hover:text-on-graphite focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      <span
-        aria-hidden
-        className={cn(
-          'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors',
-          expert ? 'border-recovery-line bg-recovery-line' : 'border-on-graphite-muted bg-graphite-raised',
-        )}
-      >
-        <span className={cn('size-3.5 rounded-full bg-on-graphite transition-transform', expert ? 'translate-x-4.5' : 'translate-x-0.5')} />
-      </span>
-      Expert view
-    </button>
   )
 }

@@ -29,7 +29,7 @@ const MODES: { value: RunMode; label: string; description: string }[] = [
 ]
 
 export function IncidentIntake() {
-  useDocumentTitle('New incident')
+  useDocumentTitle('Incident form')
   const navigate = useNavigate()
   // "Try the demo incident" (Overview, empty workspace) arrives with the demo loaded. The demo
   // story includes an LLM proposal, so it selects Hybrid; the user can still switch.
@@ -66,7 +66,7 @@ export function IncidentIntake() {
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
       <div className="border-b border-border-strong pb-4">
-        <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">New incident</p>
+        <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Incident form</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">Report an incident</h1>
         <p className="mt-2 text-muted-foreground">
           Describe the disruption in plain English. TRACE computes its impact and evaluates recovery plans.

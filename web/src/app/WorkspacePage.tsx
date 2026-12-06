@@ -8,7 +8,7 @@ import { ProofCard } from '@/features/decision/ProofCard'
 import { EvidenceTable } from '@/features/evidence/EvidenceTable'
 import { OriginBadge } from '@/features/graph/OriginBadge'
 import { Clarification } from '@/features/incident/Clarification'
-import { DEMO_STATE } from '@/features/overview/demo'
+import { DEMO_STATE, WRITE_STATE } from '@/features/overview/demo'
 import { CausalInspector } from '@/features/inspector/CausalInspector'
 import { orderScenarios, scenarioDetailQuery } from '@/features/scenarios/scenarioDisplay'
 import { EventTimeline } from '@/features/timeline/EventTimeline'
@@ -66,16 +66,18 @@ function NoRun() {
           </h1>
           <p className="text-muted-foreground">
             The workspace shows one run: its trace, the network impact, the compared recovery plans and the proof
-            card. Start with the demo incident, or describe your own.
+            card. Report a breakdown first; its result links here.
           </p>
           <div className="flex flex-wrap gap-3">
             <Button asChild>
-              <Link to="/incident" state={DEMO_STATE}>
-                Load the demo incident <ArrowRight aria-hidden />
+              <Link to="/guided" state={WRITE_STATE}>
+                Report a breakdown <ArrowRight aria-hidden />
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link to="/incident">Describe an incident</Link>
+              <Link to="/guided" state={DEMO_STATE}>
+                Try the demo breakdown
+              </Link>
             </Button>
           </div>
         </div>
@@ -125,6 +127,12 @@ function RunWorkspace({ runId }: { runId: string }) {
           detail={activeDetail}
           detailMissing={activeScenarioId !== null && detail.isError}
         />
+        <Link
+          to={`/guided/${encodeURIComponent(runId)}/happened`}
+          className="ml-auto font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          Back to the plain summary
+        </Link>
       </div>
 
       <Clarification key={runId} runId={runId} />

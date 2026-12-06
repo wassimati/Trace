@@ -14,6 +14,7 @@ dependencies = [
     # zoneinfo needs an IANA database: Linux and macOS ship one; Windows does not (snapshot
     # timezone validation, app/domain/v2/snapshot.py)
     "tzdata>=2025.2; sys_platform == 'win32'",
+    "pyjwt[crypto]>=2.10",
     "uvicorn[standard]>=0.55.0",
 ]
 

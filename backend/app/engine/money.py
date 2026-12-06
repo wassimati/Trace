@@ -102,6 +102,10 @@ class MinorTariff:
             return self.c.critical_late_base + self.c.critical_late_per_min * minutes
         return self.c.standard_late_base + self.c.standard_late_per_min * minutes
 
+    def positioning_late(self, minutes: int) -> int:
+        """ENG-07: a missed positioning deadline (only called when minutes > 0)."""
+        return self.c.positioning_late_base + self.c.positioning_late_per_min * minutes
+
     def settle(self, amount: Amount) -> int:
         if isinstance(amount, float):  # defensive: a float here is a programming error
             raise TypeError("float money in the minor-unit path")

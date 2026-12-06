@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, describe, expect, it } from 'vitest'
-import { isExpertView, setExpertView } from '@/state/viewMode'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { startPractice, practiceApi } from '@/api/practice'
 import { AppShell } from './AppShell'
 import { WorkspacePage } from './WorkspacePage'
 
@@ -16,54 +17,48 @@ function renderAt(path: string) {
           { path: 'workspace', element: <WorkspacePage /> },
           { path: 'workspace/:runId', element: <h1>Workspace of a run</h1> },
           { path: 'guided/:runId/:step', element: <h1>Guided step</h1> },
+          { path: 'account/orgs/:orgId', element: <h1>Members</h1> },
         ],
       },
     ],
     { initialEntries: [path] },
   )
-  render(<RouterProvider router={router} />)
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={qc}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
   return router
 }
 
-afterEach(() => setExpertView(false))
+afterEach(() => {
+  sessionStorage.clear()
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+})
 
 describe('AppShell', () => {
-  it('marks the current route in the main navigation', () => {
+  it('shows every page in the main navigation, with no hidden screens', () => {
     renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect(nav).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Handle an incident' })).toHaveAttribute('href', '/guided')
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Demo' })).toHaveAttribute('href', '/demo')
+    expect(screen.getByRole('link', { name: 'Report a breakdown' })).toHaveAttribute('href', '/guided')
+    expect(screen.getByRole('link', { name: 'Workspace' })).toHaveAttribute('href', '/workspace')
+    expect(screen.getByRole('link', { name: 'Your team' })).toHaveAttribute('href', '/account')
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
     expect(screen.getByText('Semicolon Logistics (fictional)')).toBeInTheDocument()
   })
 
-  it('shows the technical screens in the navigation only in Expert view', async () => {
-    renderAt('/')
-    const toggle = screen.getByRole('switch', { name: 'Expert view' })
-    expect(toggle).toHaveAttribute('aria-checked', 'false')
-    expect(screen.queryByRole('link', { name: 'Workspace' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'New incident' })).not.toBeInTheDocument()
-    await userEvent.click(toggle)
-    expect(toggle).toHaveAttribute('aria-checked', 'true')
-    expect(isExpertView()).toBe(true)
-    expect(screen.getByRole('link', { name: 'Workspace' })).not.toHaveAttribute('aria-current')
-    expect(screen.getByRole('link', { name: 'New incident' })).toBeInTheDocument()
-  })
-
-  it('keeps the open run when switching between the guided steps and the workspace', async () => {
-    const router = renderAt('/guided/run-1/fixes')
-    await userEvent.click(screen.getByRole('switch', { name: 'Expert view' }))
-    expect(router.state.location.pathname).toBe('/workspace/run-1')
-    await userEvent.click(screen.getByRole('switch', { name: 'Expert view' }))
-    expect(router.state.location.pathname).toBe('/guided/run-1/happened')
-  })
-
-  it('shows one clear message with the demo button when no run is open', async () => {
-    setExpertView(true)
+  it('shows one clear message pointing to "Report a breakdown" when no run is open', async () => {
     renderAt('/')
     await userEvent.click(screen.getByRole('link', { name: 'Workspace' }))
     expect(screen.getByRole('heading', { level: 1, name: 'No run open' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Load the demo incident/ })).toHaveAttribute('href', '/incident')
+    const main = screen.getByRole('main')
+    expect(within(main).getByRole('link', { name: /Report a breakdown/ })).toHaveAttribute('href', '/guided')
+    expect(within(main).getByRole('link', { name: 'Try the demo breakdown' })).toHaveAttribute('href', '/guided')
     for (const region of ['Trace', 'Network', 'Scenario Lab', 'Inspector']) {
       expect(screen.queryByRole('region', { name: region })).not.toBeInTheDocument()
     }
@@ -78,5 +73,24 @@ describe('AppShell', () => {
     expect(skip).toHaveAttribute('href', '#main')
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main')
   })
-})
 
+  it('signed out, the header keeps the fictional demo company (v1 demo unaffected)', async () => {
+    vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'x' } }), { status: 401 })))
+    renderAt('/')
+    expect(await screen.findByText('Semicolon Logistics (fictional)')).toBeInTheDocument()
+  })
+
+  it('signed in, the header shows who you are and the organization you opened last', async () => {
+    startPractice('Dana Dispatcher')
+    const first = practiceApi.createOrg('North Freight')
+    const second = practiceApi.createOrg('South Freight') // newest is listed first
+    renderAt(`/account/orgs/${first.org_id}`)
+    const badge = await screen.findByRole('link', { name: /North Freight/ })
+    expect(badge).toHaveTextContent('Dana Dispatcher · North Freight (practice)')
+    expect(badge).toHaveAttribute('href', `/account/orgs/${first.org_id}`)
+    expect(second.name).toBe('South Freight')
+    await userEvent.click(screen.getByRole('link', { name: 'Home' }))
+    expect(screen.getByRole('link', { name: /Dana Dispatcher/ })).toHaveTextContent('North Freight')
+  })
+})

@@ -268,10 +268,15 @@ describe('RunTrace', () => {
   })
 
   it('says it is retrying while waiting for the next attempt', async () => {
+    // The message lasts as long as the wait before the retry. A long wait keeps it on screen for
+    // the whole assertion: with a short one (it was 300 ms), a busy test machine could fire the
+    // retry before React rendered the message, and the test failed now and then. Recovering after
+    // the retry is covered by "retries a failed poll automatically and recovers".
     getEventsMock.mockRejectedValueOnce(networkError()).mockResolvedValue(FIXTURE_EVENTS)
-    renderTrace('run-0001', [300, 300, 300])
+    const { unmount } = renderTrace('run-0001', [60_000, 60_000, 60_000])
     expect(await screen.findByText(/connection problem, retrying \(1\/3\)/i)).toBeInTheDocument()
-    expect(await screen.findByText('Run completed.')).toBeInTheDocument()
+    expect(getEventsMock).toHaveBeenCalledTimes(1) // still waiting: no retry yet
+    unmount() // cancels the pending retry
   })
 
   it('shows the error with Try again after 3 failed retries, then resumes on click', async () => {

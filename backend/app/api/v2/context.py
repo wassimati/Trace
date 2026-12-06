@@ -72,7 +72,14 @@ def identity_for(settings: Settings) -> IdentityPort:
         if settings.trace_env not in DevIdentity.ALLOWED_ENVIRONMENTS:
             raise RuntimeError("TRACE_DEV_AUTH is forbidden outside development/test")
         return DevCookieIdentity(settings.trace_env)
-    return OidcIdentity()
+    url = settings.trace_database_url
+    if url is None:
+        return OidcIdentity()
+    from app.platform.identity_store import SessionStore
+
+    return OidcIdentity(
+        lambda token: SessionStore(_engine(url.get_secret_value())).principal(token)
+    )
 
 
 @lru_cache(maxsize=4)
