@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, Outlet, useLocation } from 'react-router'
+import { isDemoMode } from '@/api/demoMode'
 import { isPractice } from '@/api/practice'
 import { getMe } from '@/api/v2'
 import { ME_KEY } from '@/features/account/keys'
@@ -15,7 +16,8 @@ export const NEXT_KEY = 'trace.next'
  */
 export function RequireSignIn() {
   const location = useLocation()
-  const practice = isPractice() // known at once: no waiting
+  // practice mode and demo mode are known at once (no waiting); demo mode has no accounts
+  const practice = isPractice() || isDemoMode()
   const me = useQuery({
     queryKey: ME_KEY,
     queryFn: ({ signal }) => getMe({ signal }),

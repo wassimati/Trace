@@ -13,8 +13,12 @@ import { DemoTour } from '@/features/overview/DemoTour'
 import { OverviewPage } from '@/features/overview/OverviewPage'
 import { AppShell } from './AppShell'
 import { NotFound } from './NotFound'
+import { RebuildPlaceholder } from './RebuildPlaceholder'
 import { RequireSignIn } from './RequireSignIn'
 import { WorkspacePage } from './WorkspacePage'
+
+const GUIDED = { label: 'Open the current incident flow', to: '/guided' }
+const WORKSPACE = { label: 'Open the current workspace', to: '/workspace' }
 
 /** Route table. Open to everyone: Home, the demo tour, sign-in and driver links. */
 export const routes: RouteObject[] = [
@@ -31,6 +35,15 @@ export const routes: RouteObject[] = [
         // everything below needs an account (practice mode counts)
         element: <RequireSignIn />,
         children: [
+          // new incident flow and network pages (UI rebuild; content lands phase by phase)
+          { path: 'report', element: <RebuildPlaceholder title="Report incident" today={GUIDED} /> },
+          { path: 'impact/:runId?', element: <RebuildPlaceholder title="Impact" today={GUIDED} /> },
+          { path: 'plans/:runId?', element: <RebuildPlaceholder title="Plans" today={GUIDED} /> },
+          { path: 'proof/:runId?', element: <RebuildPlaceholder title="Proof" today={GUIDED} /> },
+          { path: 'fleet', element: <RebuildPlaceholder title="Fleet" today={WORKSPACE} /> },
+          { path: 'shipments', element: <RebuildPlaceholder title="Shipments" today={WORKSPACE} /> },
+          { path: 'hubs', element: <RebuildPlaceholder title="Hubs" today={WORKSPACE} /> },
+          // current screens, kept until the new ones replace them
           { path: 'ai', element: <AiPage /> },
           { path: 'ai/:runId', element: <AiPage /> },
           { path: 'guided', element: <GuidedPage /> },

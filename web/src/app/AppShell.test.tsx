@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -18,6 +18,10 @@ function renderAt(path: string) {
           { path: 'workspace/:runId', element: <h1>Workspace of a run</h1> },
           { path: 'guided/:runId/:step', element: <h1>Guided step</h1> },
           { path: 'account/orgs/:orgId', element: <h1>Members</h1> },
+          { path: 'fleet', element: <h1>Fleet page</h1> },
+          { path: 'report', element: <h1>Report page</h1> },
+          { path: 'impact/:runId?', element: <h1>Impact page</h1> },
+          { path: 'proof/:runId?', element: <h1>Proof page</h1> },
         ],
       },
     ],
@@ -34,6 +38,7 @@ function renderAt(path: string) {
 
 afterEach(() => {
   sessionStorage.clear()
+  localStorage.clear()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
 })
@@ -42,27 +47,46 @@ describe('AppShell', () => {
   it('shows every page in the main navigation, with no hidden screens', () => {
     renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    expect(nav).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Demo' })).toHaveAttribute('href', '/demo')
-    expect(screen.getByRole('link', { name: 'Report a breakdown' })).toHaveAttribute('href', '/guided')
-    expect(screen.getByRole('link', { name: 'Workspace' })).toHaveAttribute('href', '/workspace')
-    expect(screen.getByRole('link', { name: 'Your team' })).toHaveAttribute('href', '/account')
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    const href = (name: string) => within(nav).getByRole('link', { name }).getAttribute('href')
+    expect(within(nav).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    expect(
+      ['Report incident', 'Impact', 'Plans', 'Proof', 'Fleet', 'Shipments', 'Hubs', 'The AI, honestly', 'Your team', '1-minute demo'].map(href),
+    ).toEqual(['/report', '/impact', '/plans', '/proof', '/fleet', '/shipments', '/hubs', '/ai', '/account', '/demo'])
     expect(screen.getByText('Semicolon Logistics (fictional)')).toBeInTheDocument()
   })
 
-  it('shows one clear message pointing to "Report a breakdown" when no run is open', async () => {
+  it('the top bar has one primary action, "Report incident", and no stepper outside an incident', () => {
     renderAt('/')
-    await userEvent.click(screen.getByRole('link', { name: 'Workspace' }))
-    expect(screen.getByRole('heading', { level: 1, name: 'No run open' })).toBeInTheDocument()
-    const main = screen.getByRole('main')
-    expect(within(main).getByRole('link', { name: /Report a breakdown/ })).toHaveAttribute('href', '/guided')
-    expect(within(main).getByRole('link', { name: 'Try the demo breakdown' })).toHaveAttribute('href', '/guided')
-    for (const region of ['Trace', 'Network', 'Scenario Lab', 'Inspector']) {
-      expect(screen.queryByRole('region', { name: region })).not.toBeInTheDocument()
-    }
-    expect(screen.getByRole('link', { name: 'Workspace' })).toHaveAttribute('aria-current', 'page')
+    const banner = screen.getByRole('banner')
+    expect(within(banner).getByRole('link', { name: 'Report incident' })).toHaveAttribute('href', '/report')
+    expect(screen.queryByRole('navigation', { name: 'Incident steps' })).not.toBeInTheDocument()
+  })
+
+  it('during an incident the stepper shows where you are; later steps open only once there is a run', () => {
+    renderAt('/report')
+    let steps = screen.getByRole('navigation', { name: 'Incident steps' })
+    expect(within(steps).getByText('Report incident').closest('[aria-current]')).toHaveAttribute('aria-current', 'step')
+    expect(within(steps).queryByRole('link', { name: /See the impact/ })).not.toBeInTheDocument() // no run yet
+    cleanup()
+
+    renderAt('/proof/run-0001')
+    steps = screen.getByRole('navigation', { name: 'Incident steps' })
+    expect(within(steps).getByRole('link', { name: /See the impact/ })).toHaveAttribute('href', '/impact/run-0001')
+    expect(within(steps).getByRole('link', { name: /Report incident/ })).toHaveTextContent('(done)')
+    expect(within(steps).getByText('Approve & proof').closest('[aria-current]')).toHaveAttribute('aria-current', 'step')
+  })
+
+  it('demo mode is a labelled switch; while on, every screen says the data is sample data', async () => {
+    renderAt('/')
+    const toggle = screen.getByRole('switch', { name: /Demo mode/ })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(screen.queryByText(/sample data from the playbook/)).not.toBeInTheDocument()
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent('Demo mode: sample data from the playbook')
+    expect(localStorage.getItem('trace.demoMode')).toBe('on') // remembered
+    await userEvent.click(screen.getByRole('button', { name: 'Turn off' }))
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
   })
 
   it('offers a skip link to the main content as the first focusable element', async () => {
@@ -90,7 +114,7 @@ describe('AppShell', () => {
     expect(badge).toHaveTextContent('Dana Dispatcher · North Freight (practice)')
     expect(badge).toHaveAttribute('href', `/account/orgs/${first.org_id}`)
     expect(second.name).toBe('South Freight')
-    await userEvent.click(screen.getByRole('link', { name: 'Home' }))
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Overview' }))
     expect(screen.getByRole('link', { name: /Dana Dispatcher/ })).toHaveTextContent('North Freight')
   })
 
@@ -98,8 +122,8 @@ describe('AppShell', () => {
     renderAt('/')
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }))
     const menu = screen.getByRole('dialog', { name: 'Menu' })
-    await userEvent.click(within(menu).getByRole('link', { name: 'Workspace' }))
+    await userEvent.click(within(menu).getByRole('link', { name: 'Fleet' }))
     expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'No run open' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Fleet page' })).toBeInTheDocument()
   })
 })

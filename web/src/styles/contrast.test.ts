@@ -50,12 +50,21 @@ const PAIRS: [string, string, string][] = [
   ['header nav on graphite', token('on-graphite-muted'), token('graphite')],
   ['active nav on raised graphite', token('on-graphite'), token('graphite-raised')],
   ['hover nav on raised graphite', token('on-graphite-muted'), token('graphite-raised')],
+  // 2026-12 rebuild
+  ['graphite ink on stone canvas', token('graphite'), token('background')],
+  ['graphite text on amber fill', token('graphite'), token('amber')],
+  ['graphite text on light sage fill', token('graphite'), token('sage-light')],
+  ['incident red text on white card', token('incident'), token('surface')],
+  ['incident red text on incident soft', token('incident'), token('incident-soft')],
+  ['body text on light sage fill', token('text'), token('sage-light')],
 ]
 
 /** Non-text graphics (illustration strokes and nodes) need 3:1 (WCAG 1.4.11). */
 const GRAPHICS: [string, string, string][] = [
   ['disruption line on graphite', token('disruption-line'), token('graphite')],
   ['recovery line on graphite', token('recovery-line'), token('graphite')],
+  ['sage chart line on white card', token('primary'), token('surface')],
+  ['incident marker on white card', token('incident'), token('surface')],
 ]
 
 describe('colour contrast (WCAG AA)', () => {
