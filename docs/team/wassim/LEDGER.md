@@ -27,3 +27,16 @@ Registry: `docs/implementation/tasks.json` (develop shows `todo` for work that i
 | PLT-09 | in review (FR enabled, ES disabled, MA FIXTURE) | `feat/v2-wassim-plt09-providers` | #31 | CI green; 338 passed | review; contract proposal D-74 |
 | Integration candidate 2 | verified | `rc/v2-integration-2` @ 530ccfc (develop + #16–#31 except #14, #15) | — (not a PR) | @6a4983e: GitHub CI 6/6 green incl. real-API e2e; PG 164 passed, 0 skipped. @530ccfc: GitHub CI 6/6 green (run 47582748531); make check 458 passed/11 skipped, 265 vitest | reviews |
 | INT-01 | blocked: TEN-06, AI-10, RES-06 | — | — | — | — |
+
+
+## 2026-12-06: final integration session
+
+| Item | State | Where | Evidence |
+|---|---|---|---|
+| Shared baseline | rebuilt with all new teammate work | `integration/v2-shared` | make check 550 + 327 vitest; PG 258 passed; journey 39/39; Chrome walk-through |
+| PLT-09 | endpoints implemented; D-80 direction approved by Wassim (conditions verified) | #31, #35 | integration + PG tests; RES-06 covers its routes |
+| RES-02 wiring | `n1_scan` + `GET /vulnerabilities` live (Aya 2's algorithm) | shared `e799c4c`, `8129d43` | PG equivalence test vs her scan |
+| ENG-06 fix | imported snapshots approvable | #36 | PG tests; journey |
+| ENG-03 | hot paths, results identical; targets still not met at 2,500 | #39 | equivalence corpus; CPU-time benchmark |
+| INT-01 | workflow verified end to end on the real stack, except RES-03/04 (501, Aya 2), TEN-08 link API (501, Aya 1), AI handlers (PLANNED, Soultane) | shared | journey + browser |
+| Reviews | none on any open PR | consolidation PR | — |

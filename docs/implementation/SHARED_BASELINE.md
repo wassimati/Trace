@@ -1,15 +1,18 @@
 # Shared integration baseline: `integration/v2-shared`
 
-**Provisional.** This branch is not `develop` and not a release. It combines every open v2 branch
-that is ready to consume, so that each member builds against one consistent state while the pull
-requests wait for their named reviewers (CLAUDE.md §7). Nothing here is merged into `develop` until
-its own PR is approved and green. **Never open a PR from this branch, never push to it**: it is
-rebuilt by Wassim; your work keeps flowing through your own branch and PR.
+**Provisional, and the one consolidation path into `develop`.** This branch combines every open
+v2 branch that is ready to consume, so each member builds against one consistent state. It enters
+`develop` through **one consolidation PR** (opened by Wassim, the integrator), reviewed module by
+module by its owners (CLAUDE.md §7: named reviewer + green CI). Nothing is merged without those
+approvals. The per-ticket PRs stay open as review records and are closed once the consolidation
+merges. **Members: do not push to this branch or open other PRs from it**; your new work keeps
+flowing through your own branch, and Wassim merges it here.
 
-Last rebuilt: 2026-12-06. Verified locally: `make check` exit 0 (backend 518 passed / 11 skipped,
-vitest 327 passed, contracts and TS types in sync, build); full backend suite on PostgreSQL 16
-with the backup drill **719 passed, 4 skipped** (the 4 are `test_v2_api.py` parametrizations
-skipped by design); GitHub CI: all 7 jobs green on `b7b0cd4` (run 47589904622: backend, Windows, platform PostgreSQL, contracts, frontend, staging image, real-API e2e).
+Last rebuilt: 2026-12-06 (afternoon). Verified locally on the exact branch state: `make check`
+exit 0 (pytest 550 passed / 12 skipped, vitest 327 passed in 44 files, contracts and TS types in
+sync, build); PostgreSQL 16 suites (`tests/platform tests/identity tests/network tests/imports
+tests/notifications tests/tenancy`) 258 passed, 0 skipped; local V2 journey 39/39 and a real
+Chrome walk-through (§8). GitHub CI per pushed commit: see the consolidation PR.
 
 ## 1. What it contains
 
@@ -232,3 +235,37 @@ dev identity. 32 of 32 journey checks passed after the fix below:
   - **(a)** Keep the contract. Then `check_grant` lets a caller grant limits only up to their own, so a caller without a limit grants none. The org-creation flow (or an explicit setting) must give the creator a limit.
   - **(b)** Change the contract to distinguish "no approval" from "unlimited", for example with a separate `unlimited` flag. That needs the change process (CLAUDE.md §3).
 - Not changed by Wassim: it is Aya 1's module and a shared contract.
+
+
+## 8. 2026-12-06 afternoon: what changed on this branch
+
+**Merged in** (each as its own merge commit): develop (#33 contracts, merged by Soultane), the
+#19/#25 merge commits, #35 (PLT-09 endpoints), #39 (ENG-03 hot paths), #37 (registry), #38
+(staging runbook), Aya 1 `0a8f412` + `df6d4cc`, Aya 2 `191cce9` (RES-06 two-tenant test).
+
+**Integration corrections** (separate commits, for the owners to review):
+
+| Commit | Owner | What |
+|---|---|---|
+| `7cf6264` | Aya 2 | RES-06 permission list = the frozen `PERMISSIONS` (covers PLT-09's `integration:admin`); `fuel-prices` gets `country=MA` |
+| `e799c4c` | Wassim (wiring), Aya 2 (algorithm) | `n1_scan` runs her `app.resilience.n1.scan` on the worker; template "until end of day"; checkpoint before every evaluation. `robustness` still 501 (needs her grid and k) |
+| `8129d43` | Wassim | `GET /vulnerabilities` = newest succeeded scan of the active snapshot; RES-06 gives tenant A a real scan |
+| `22bee22` | Aya 1 | DecisionsPage: STALE details are objects (`[object Object]` fixed); still-stale case points to the Data page |
+| `f9b3e16` | Aya 1 | DataPage: "Build from current network" (PLT-02 `POST /snapshots`), the missing step after network edits |
+| `d3fcff1` | Wassim | "kind without handler" test uses `robustness` |
+
+**Verified in a real browser** (system Chrome via Playwright, headless, real Keycloak login, no
+mocks): home, account, members, network, data, decisions, incident, demo pages render with no API
+or console errors after sign-in; report breakdown (form) → Find fixes (worker analysis, 5 engine
+plans) → approve (201, "Approved. Nothing is sent to drivers automatically."); approver without
+limit refused with a message; network edit → 409 with the changed record → build → switch on →
+check again → a plan overlapping an approved one is refused (claims, D-39).
+
+**Open for owners** (GitHub issues): #40 approval_limit `None` semantics (Aya 1 + team policy),
+#41 TEN-08 remaining D-77/D-78 items (Aya 1). Also for Aya 1: an approver without
+`analysis:run` sees no plans on the Decisions page (plans appear only after their own "Find
+fixes"); the approval-limit message says "exceeds your limit" when there is no limit (#40).
+
+**Developer hazard:** `app/config.py` and `app/identity/config.py` read `REPO_ROOT/.env`. A local
+`.env` with `TRACE_OIDC_*` (the Keycloak profile) makes the four "production without login answers
+503" tests fail locally (401). Move `.env` aside when running the PostgreSQL suites; CI has none.
