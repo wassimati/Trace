@@ -14,14 +14,14 @@ import { StepNav, Stepper } from './Stepper'
 import { STEPS, isStepKey, stepPath, type StepKey } from './steps'
 
 const INTRO: Record<StepKey, string> = {
-  happened: 'Tell TRACE which truck broke down; it works out the knock-on effects and the best fix.',
+  happened: 'Tell TRACE which truck broke down; it works out the knock-on effects and the best fix it checked.',
   impact: 'This is what happens to the deliveries if nobody does anything.',
   fixes: 'TRACE tested each fix on the whole network before showing it here.',
   recommendation: 'The fix TRACE recommends, and why you can rely on it.',
 }
 
 const START =
-  'Tell TRACE which truck broke down. In a few seconds it shows who is affected and the best fix, then walks you through the details.'
+  'Tell TRACE which truck broke down. In a few seconds it shows who is affected and the best fix it checked, then walks you through the details.'
 
 /**
  * Guided view (Aya 1): four steps from an incident to a decision, in plain language.

@@ -57,7 +57,7 @@ describe('Home', () => {
     expect(document.title).toBe('Home · TRACE')
     expect(screen.getByText('Welcome to TRACE')).toBeInTheDocument()
     expect(
-      screen.getByRole('heading', { level: 1, name: 'When a truck breaks down, find the best fix in seconds.' }),
+      screen.getByRole('heading', { level: 1, name: 'When a truck breaks down, find a better fix in seconds.' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Start the 1-minute demo/ })).toHaveAttribute('href', '/demo')
     expect(reportButton()).toHaveTextContent('Report a breakdown')

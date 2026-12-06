@@ -23,10 +23,10 @@ export function OverviewPage() {
         <div>
           <p className="text-sm font-semibold tracking-wider text-recovery uppercase">Welcome to TRACE</p>
           <h1 id="hero-h" className="mt-4 text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
-            When a truck breaks down, find the best fix in seconds.
+            When a truck breaks down, find a better fix in seconds.
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-            TRACE replays the delivery day, tests every possible fix and shows you the one that costs least, with
+            TRACE replays the delivery day, tests many possible fixes and shows you the best one it checked, with
             the proof.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
