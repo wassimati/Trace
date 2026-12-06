@@ -980,7 +980,7 @@
     "tenant B never sees tenant A data through any route"
    ],
    "spec": "docs/architecture/security-tenancy.md",
-   "status": "todo"
+   "status": "in_progress"
   },
   {
    "id": "RES-07",
