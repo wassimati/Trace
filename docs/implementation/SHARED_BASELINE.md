@@ -9,7 +9,7 @@ rebuilt by Wassim; your work keeps flowing through your own branch and PR.
 Last rebuilt: 2026-12-06. Verified locally: `make check` exit 0 (backend 518 passed / 11 skipped,
 vitest 327 passed, contracts and TS types in sync, build); full backend suite on PostgreSQL 16
 with the backup drill **719 passed, 4 skipped** (the 4 are `test_v2_api.py` parametrizations
-skipped by design); GitHub CI on this branch: see the run linked from the branch page.
+skipped by design); GitHub CI: all 7 jobs green on `b7b0cd4` (run 47589904622: backend, Windows, platform PostgreSQL, contracts, frontend, staging image, real-API e2e).
 
 ## 1. What it contains
 
@@ -36,7 +36,7 @@ stay). Engine version here: **1.0.0**.
 | `7e784c6` | backup drill: one real migration back through a merge revision (`downgrade -1` is ambiguous there) | same PR as the merge revision |
 | `89fac56` | 3 platform tests: production without login configured answers **503 `DISABLED`** (was 501 "TEN-02 not implemented"; TEN-02 now exists). Same guarantee, asserted with the error code | same as above (needs Aya 1's `context.py`) |
 | `c52ea7b` | Home/demo reconciliation (§4) | Aya 1's PR, reviewed by Aya 2 |
-| `dfcef47` | `web/e2e` real-API and smoke specs follow the demo numbers to the demo's result slide; guided pages entered through the practice account (§4) | Aya 1's PR, reviewed by Aya 2 (owner of `web/e2e/`) |
+| `dfcef47`, `b7b0cd4` | `web/e2e` real-API and smoke specs follow the demo numbers to the demo's result slide; guided pages entered through the practice account (§4) | Aya 1's PR, reviewed by Aya 2 (owner of `web/e2e/`) |
 | `df61d77` | ENG-07 revert | not needed once Aya 1's branch stops carrying #14 (see §3, Aya 1) |
 
 ## 3. Sync commands (your branch is never modified by these)
