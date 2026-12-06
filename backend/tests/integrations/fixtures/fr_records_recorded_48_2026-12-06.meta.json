@@ -1,0 +1,20 @@
+{
+  "label": "RECORDED upstream response (real open data), replayed in tests; not live, not synthetic",
+  "body_file": "fr_records_recorded_48_2026-12-06.json",
+  "body_modified": false,
+  "retrieved_at": "2026-12-06T01:05:52Z",
+  "method": "GET",
+  "url": "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records",
+  "params": {
+    "select": "id,gazole_prix,gazole_maj,code_departement",
+    "where": "gazole_prix is not null and (code_departement=\"48\")",
+    "order_by": "id",
+    "limit": "100",
+    "offset": "0"
+  },
+  "http_status": 200,
+  "source_id": "fr-prix-carburants",
+  "licence": "Licence Ouverte / Open Licence 2.0",
+  "attribution": "Source: Ministères économiques et financiers, \"Prix des carburants en France - Flux instantané - v2\" (data.economie.gouv.fr), Licence Ouverte 2.0. Last update of each price: its gazole_maj. Retrieved 2026-12-06T01:05:52Z.",
+  "note": "Exactly the request FranceFuelAdapter makes for departement 48 (one page: total_count 37). No key, no user data. Prices are pump prices of that date and are not current."
+}
