@@ -99,5 +99,5 @@ dependency is `done` or its contract is frozen (PLT-01).
 | TEN-05 | Import: CSV/JSON upload -> validation job -> preview | Aya 1 | Aya 2 | P1 | todo | PLT-03, TEN-04 |
 | TEN-06 | Snapshot activation API + UI | Aya 1 | Aya 2 | P1 | todo | TEN-05, PLT-02 |
 | TEN-07 | Approval UI with stale-snapshot (409) handling | Aya 1 | Aya 2 | P1 | todo | ENG-06 |
-| TEN-08 | Driver acknowledgement links and notification records | Aya 1 | Aya 2 | P2 | todo | ENG-06 |
+| TEN-08 | Driver acknowledgement links and notification records | Aya 1 | Aya 2 | P2 | in_review | ENG-06 |
 | INT-01 | Integration slice (all four): import -> activate -> incident -> analysis -> why-not -> approve (stale check) -> audit; tenant B negative tests | Wassim | Aya 2 | P1 | todo | TEN-06, ENG-05, AI-10, RES-06, ENG-06 |

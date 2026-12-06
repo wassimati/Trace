@@ -4,8 +4,8 @@
         --driver D-01 --driver D-02 [--hours 24] [--base-url http://localhost:5173]
 
 Prints one link per driver. The tokens are shown only here: TRACE keeps only their hash.
-Needs TRACE_DATABASE_URL. There is no API endpoint for creating links yet (proposed in
-docs/decisions.md, TEN-08); this command is the way to make them until the team agrees one.
+The token is after `#` (D-78): browsers never send that part to a server. Needs
+TRACE_DATABASE_URL. The API does the same: POST /orgs/{org}/decisions/{id}/acknowledgement-links.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     base = args.base_url.rstrip("/")
     for link in links:
         until = f"{link.expires_at:%Y-%m-%d %H:%M} UTC"
-        print(f"{link.driver_id}\t{base}/ack/{link.token}\t(until {until})")
+        print(f"{link.driver_id}\t{base}/ack#{link.token}\t(until {until})")
     return 0
 
 

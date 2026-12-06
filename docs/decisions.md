@@ -52,6 +52,7 @@ needs team review**. Add a new row for every contract or architecture change.
 | D-76 | 2026-12-06 | Contract (RES-03, FEATURE_SPECS §1.4): `ConnectionEnvelope.status` ∈ THRESHOLD (exact number + binding constraint), LOWER_BOUND (absorbs at least the tested maximum; no binding constraint), NON_MONOTONE (no number; grid of ≥ 3 points required), UNAVAILABLE (no number; reason code). `absorbable_delay_min` and `binding_constraint` become nullable; new `tested_max_delay_min`, `resolution_min`, `grid: EnvelopePoint[]`, `first_changed`, `reason`, `evaluations_used`; `SafetyEnvelope.plan_id`. Validators make a number on a non-monotone or unavailable result impossible. Missing `status` = THRESHOLD, so existing payloads stay valid. Direction approved by Wassim; **needs Aya 2 review before freeze**. | Proposed — needs team review |
 | D-77 | 2026-12-06 | Contract (TEN-08): `POST`/`GET /orgs/{org}/decisions/{decision_id}/acknowledgement-links` (Aya 1's proposal: `decision:approve` / `decision:read`, tokens shown once with `Cache-Control: no-store`, status never echoes tokens) plus `DELETE …/acknowledgement-links/{link_id}` (revoke, audited; 409 once acknowledged). At most one live link per (decision, driver): reissue after expiry or revocation is allowed. Acknowledgement = receipt confirmed, not proof of execution. Direction approved by Wassim; **needs Aya 1 (implementer) review**. | Proposed — needs team review |
 | D-78 | 2026-12-06 | TEN-08 security requirements for Aya 1's implementation (not yet in the catalog, because her handler and `AcknowledgePage` use the current path): move the token out of the URL path, i.e. `POST /acknowledgements` with the token in the JSON body and the driver page reading it from the URL fragment (`/ack#<token>`), which browsers never send; until then `/acknowledgements/{token}` puts tokens in access logs, proxies and `Referer`. The catalog entry changes in the same PR as her handler. Implementation requirements for Aya 1's migration 0005 / store: `revoked_at` column, uniqueness on live links only, `trace_acknowledge` answers `revoked` (410), the acknowledgement itself is audited without the token, a per-client rate limit on the public endpoint (429). | Proposed — needs team review |
+| D-82 | 2026-12-06 | TEN-08 implementation of D-77/D-78 (Aya 1): public `POST /acknowledgements` takes `{token}` in the body (`AcknowledgeRequest`); the old path `/acknowledgements/{token}` is no longer routed (404/405); the driver page is `/ack#<token>`. Migration `0005b_ack_links_security` (after `0005_identity_orgs_acks`): `revoked_at`/`revoked_by`, an internal `superseded_at`, and a partial unique index on links that are unanswered, unrevoked and not superseded, replacing `UNIQUE (tenant_id, decision_id, driver_id)`. An index cannot test expiry, so issuing marks the driver's expired pending links superseded in the same transaction (under a per-decision advisory lock), then inserts. Revoked → 410 `GONE` with `details.reason = revoked` (expired: `expired`). The first acknowledgement is audited (`acknowledgement.acknowledged`, actor `driver:<id>`, no token) in the same transaction as the answer: `trace_acknowledge` returns the link's tenant to the server, never to the client. Rate limit: 20 requests per client IP per minute per process (`SlidingWindow`, like the v1 anonymous endpoints): defence in depth, the 256-bit token is the protection; behind a proxy the client IP is the proxy's until forwarded headers are trusted. No FK `acknowledgements.decision_id → decisions`: decisions are append-only with `PRIMARY KEY (tenant_id, id, sequence)`, so `(tenant_id, id)` is not unique; issuing checks the latest row is APPROVED in the same transaction. Drivers are checked against the decision's snapshot (`snapshots.body`), as the catalog says, no longer against the current network. Not done here: the expired `user_sessions` retention job, and adding the link routes to Aya 2's RES-06 coverage test (not on this branch). | Proposed (review: Wassim, Aya 2) |
 
 
 ## Fixture assumptions FX-01…FX-12 (need team sign-off)
@@ -134,18 +135,18 @@ sign-off table in `docs/golden/demo_worked.md` is for each member to tick.
 
 ## Driver acknowledgement links (TEN-08; 2026-12-05, Aya 1; Aya 2 and Wassim to review)
 
-- A link is made for one driver of one APPROVED decision; one link per (decision, driver),
-  never replaced, so an answer cannot be lost. Default life 24 h, at most 72 h; expired = 410.
+- A link is made for one driver of one APPROVED decision; at most one *live* link per
+  (decision, driver), never replaced while live, so an answer cannot be lost. After expiry or
+  revocation a new link may be issued (D-77, D-82). Default life 24 h, at most 72 h; expired or
+  revoked = 410.
 - "Signed" is met by a server-issued token of 256 random bits whose SHA-256 is the only thing
   stored (`acknowledgements.token_hash`). A token the server did not issue never matches; a
   leaked row cannot be replayed. No HMAC key to manage or rotate.
-- The driver page (`/ack/<token>`) records nothing on opening, because chat-app link previews
+- The driver page (`/ack#<token>`, D-78/D-82) records nothing on opening, because chat-app link previews
   open links too; the driver presses "I got it". Pressing again returns the first time.
-- **Proposed contract addition (not in the frozen catalog; needs team agreement):**
-  `POST /orgs/{org_id}/decisions/{decision_id}/acknowledgement-links` (permission
-  `decision:approve`, body `{driver_ids, hours}`, 201 with the links, shown once) and
-  `GET` on the same path (permission `decision:read`, status per driver). Until it is agreed,
-  links are made with `uv run python -m app.notifications --org … --decision … --driver …`.
+- The link API (`POST`/`GET`/`DELETE …/decisions/{decision_id}/acknowledgement-links`) is the
+  agreed contract D-77, implemented as described in D-82. The command line
+  (`uv run python -m app.notifications --org … --decision … --driver …`) issues links too.
 ## AI promotion gate: pre-registration (AI-08, proposed 2026-12-05)
 
 Fixed before any live-model run of `bench/matrix.py`:

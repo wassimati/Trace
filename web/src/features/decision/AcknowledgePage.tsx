@@ -1,17 +1,28 @@
 import { useMutation } from '@tanstack/react-query'
 import { CircleAlert, CircleCheck } from 'lucide-react'
-import { useParams } from 'react-router'
+import { useLocation } from 'react-router'
 import { ApiRequestError } from '@/api/client'
 import { acknowledge } from '@/api/v2'
 import { Button } from '@/ui/primitives/button'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
+/** The token from the URL fragment (`/ack#<token>`), which browsers never send to a server. */
+function tokenFromHash(hash: string): string {
+  const raw = hash.replace(/^#/, '')
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
 /**
  * The page a driver opens from an acknowledgement link (TEN-08, Aya 1). No login. Nothing is
  * recorded on opening (link previews in chat apps open links too): the driver presses the button.
+ * The token is read from the fragment and sent in the request body (D-78).
  */
 export function AcknowledgePage() {
-  const { token = '' } = useParams()
+  const token = tokenFromHash(useLocation().hash)
   useDocumentTitle('Confirm your instructions')
   const ack = useMutation({ mutationFn: () => acknowledge(token) })
   const status = ack.error instanceof ApiRequestError ? ack.error.status : 0
@@ -25,7 +36,12 @@ export function AcknowledgePage() {
           Your planner approved a new plan for today. Press the button to tell them you got it.
         </p>
       </div>
-      {ack.isSuccess ? (
+      {!token ? (
+        <p role="alert" className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-4 text-destructive">
+          <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+          <span>This link is not complete or is an old link. Ask your planner for a new one.</span>
+        </p>
+      ) : ack.isSuccess ? (
         <p role="status" className="flex items-start gap-2 rounded-md border border-success/40 bg-success/10 p-4 text-success">
           <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
           <span>
@@ -43,10 +59,12 @@ export function AcknowledgePage() {
           <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
           <span>
             {status === 410
-              ? 'This link has expired. Ask your planner for a new one.'
+              ? 'This link has expired or was cancelled. Ask your planner for a new one.'
               : status === 404
                 ? 'This link is not valid. Check that you opened the whole link, or ask your planner.'
-                : 'Could not send. Check your connection and try again.'}
+                : status === 429
+                  ? 'Too many tries. Wait a minute, then press the button again.'
+                  : 'Could not send. Check your connection and try again.'}
           </span>
         </p>
       )}

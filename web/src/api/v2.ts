@@ -261,7 +261,10 @@ export async function listDecisions(orgId: string, opts: { signal?: AbortSignal 
   return (await v2<Page<DecisionRecord>>(orgPath(orgId, 'decisions?limit=50'), { signal: opts.signal })).items
 }
 
-/** A driver confirms new instructions from a link (TEN-08). No login; pressing again is fine. */
+/**
+ * A driver confirms new instructions from a link (TEN-08). No login; pressing again is fine.
+ * The token goes in the body, never in a URL path (D-78): paths end up in logs and `Referer`.
+ */
 export async function acknowledge(token: string): Promise<Acknowledgement> {
-  return v2<Acknowledgement>(`/acknowledgements/${encodeURIComponent(token)}`, { method: 'POST' })
+  return v2<Acknowledgement>('/acknowledgements', { method: 'POST', body: JSON.stringify({ token }) })
 }

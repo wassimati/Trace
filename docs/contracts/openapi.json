@@ -1,6 +1,23 @@
 {
   "components": {
     "schemas": {
+      "AcknowledgeRequest": {
+        "additionalProperties": false,
+        "description": "The link token, sent in the body (D-78): never in a URL path, so it stays out of access\nlogs, proxies and `Referer`. The driver page reads it from the URL fragment (`/ack#...`).",
+        "properties": {
+          "token": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "AcknowledgeRequest",
+        "type": "object"
+      },
       "Acknowledgement": {
         "additionalProperties": false,
         "properties": {
@@ -6389,21 +6406,20 @@
         ]
       }
     },
-    "/api/v2/acknowledgements/{token}": {
+    "/api/v2/acknowledgements": {
       "post": {
-        "description": "Permission: none (public link). Idempotency: repeatable. Pagination: none. Ticket: TEN-08. No login. Pressing again returns the first time.",
-        "operationId": "acknowledge_api_v2_acknowledgements__token__post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "token",
-            "required": true,
-            "schema": {
-              "title": "Token",
-              "type": "string"
+        "description": "Permission: none (public link). Idempotency: repeatable. Pagination: none. Ticket: TEN-08. No login. The token goes in the body (never in the URL path). Pressing again returns the first time. Acknowledgement = receipt confirmed, not proof of execution.",
+        "operationId": "acknowledge_api_v2_acknowledgements_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcknowledgeRequest"
+              }
             }
-          }
-        ],
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -6439,11 +6455,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Validation failed (VALIDATION_ERROR)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Quota or rate limit (RATE_LIMITED)"
           },
           "503": {
             "content": {
@@ -6456,7 +6482,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "Driver acknowledges an instruction (signed link)",
+        "summary": "Driver acknowledges an instruction (signed link; token in the body)",
         "tags": [
           "v2:notifications"
         ]
@@ -7737,24 +7763,24 @@
     },
     "/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links": {
       "get": {
-        "description": "Permission: `decision:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.",
-        "operationId": "get__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_get",
+        "description": "Permission: `decision:read`. Idempotency: n/a. Pagination: none. Ticket: TEN-08. Never returns tokens.",
+        "operationId": "list_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "decision_id",
             "required": true,
             "schema": {
               "title": "Decision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -7767,7 +7793,7 @@
                   "items": {
                     "$ref": "#/components/schemas/AcknowledgementLinkStatus"
                   },
-                  "title": "Response Get  Orgs  Org Id  Decisions  Decision Id  Acknowledgement Links Api V2 Orgs  Org Id  Decisions  Decision Id  Acknowledgement Links Get",
+                  "title": "Response List Links Api V2 Orgs  Org Id  Decisions  Decision Id  Acknowledgement Links Get",
                   "type": "array"
                 }
               }
@@ -7814,16 +7840,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7835,30 +7851,30 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-08, Aya 1] Receipt status per driver (no tokens)",
+        "summary": "Receipt status per driver (no tokens)",
         "tags": [
           "v2:notifications"
         ]
       },
       "post": {
-        "description": "Permission: `decision:approve`. Idempotency: no: a retry answers 409 for drivers with a live link (revoke, then reissue). Pagination: none. Preconditions: decision APPROVED in this tenant (409 otherwise); drivers exist in the decision's snapshot (404); at most one live (pending, unexpired, unrevoked) link per driver (409); issuing is audited without tokens; response Cache-Control: no-store. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.",
-        "operationId": "post__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_post",
+        "description": "Permission: `decision:approve`. Idempotency: no: a retry answers 409 for drivers with a live link (revoke, then reissue). Pagination: none. Ticket: TEN-08. Tokens are in this response only (Cache-Control: no-store); TRACE keeps their SHA-256. Requires the X-TRACE-CSRF: 1 header.",
+        "operationId": "issue_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_post",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "decision_id",
             "required": true,
             "schema": {
               "title": "Decision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -7944,16 +7960,6 @@
             },
             "description": "Quota or rate limit (RATE_LIMITED)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7965,7 +7971,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-08, Aya 1] Issue one receipt link per driver of an approved decision (tokens shown once)",
+        "summary": "Issue one receipt link per driver of an approved decision (tokens shown once)",
         "tags": [
           "v2:notifications"
         ]
@@ -7973,18 +7979,9 @@
     },
     "/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links/{link_id}": {
       "delete": {
-        "description": "Permission: `decision:approve`. Idempotency: repeatable: revoking a revoked link answers 204. Pagination: none. Preconditions: 409 if already acknowledged (the receipt is kept). Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.",
-        "operationId": "delete__orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__delete",
+        "description": "Permission: `decision:approve`. Idempotency: repeatable: revoking a revoked link answers 204. Pagination: none. Ticket: TEN-08. Requires the X-TRACE-CSRF: 1 header.",
+        "operationId": "revoke_link_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__delete",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "decision_id",
@@ -8000,6 +7997,15 @@
             "required": true,
             "schema": {
               "title": "Link Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -8058,16 +8064,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8079,7 +8075,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-08, Aya 1] Revoke a pending link (audited); a new link may then be issued",
+        "summary": "Revoke a pending link (audited); a new link may then be issued",
         "tags": [
           "v2:notifications"
         ]

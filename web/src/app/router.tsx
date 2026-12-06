@@ -18,8 +18,11 @@ import { WorkspacePage } from './WorkspacePage'
 
 /** Route table. Open to everyone: Home, the demo tour, sign-in and driver links. */
 export const routes: RouteObject[] = [
-  // a driver's link: a page of its own, without the app's menus
-  { path: 'ack/:token', element: <AcknowledgePage /> },
+  // a driver's link (/ack#<token>): a page of its own, without the app's menus. The token is
+  // in the fragment, which browsers never send to a server (D-78). Old /ack/<token> links
+  // reach the same page, which says they are no longer valid.
+  { path: 'ack', element: <AcknowledgePage /> },
+  { path: 'ack/*', element: <AcknowledgePage /> },
   {
     element: <AppShell />,
     children: [

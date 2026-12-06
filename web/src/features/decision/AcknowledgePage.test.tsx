@@ -9,8 +9,8 @@ const TOKEN = 'ack.abcDEF123_-xyz'
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-function renderLink() {
-  const router = createMemoryRouter(routes, { initialEntries: [`/ack/${TOKEN}`] })
+function renderLink(entry = `/ack#${TOKEN}`) {
+  const router = createMemoryRouter(routes, { initialEntries: [entry] })
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={qc}>
@@ -34,12 +34,26 @@ describe('Driver acknowledgement page (TEN-08)', () => {
     expect(fetch).not.toHaveBeenCalled()
     await userEvent.click(button)
     expect(await screen.findByRole('status')).toHaveTextContent('Thank you')
-    expect(fetch).toHaveBeenCalledWith(`/api/v2/acknowledgements/${TOKEN}`, expect.objectContaining({ method: 'POST' }))
+    // the token travels in the body, never in the URL path (D-78)
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/v2/acknowledgements',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ token: TOKEN }) }),
+    )
+  })
+
+  it.each([['/ack'], [`/ack/${TOKEN}`]])('%s (no token after #) shows no button and sends nothing', async (entry) => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    renderLink(entry)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ask your planner for a new one')
+    expect(screen.queryByRole('button', { name: 'I got it' })).not.toBeInTheDocument()
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it.each([
-    [410, 'GONE', 'This link has expired'],
+    [410, 'GONE', 'This link has expired or was cancelled'],
     [404, 'NOT_FOUND', 'This link is not valid'],
+    [429, 'RATE_LIMITED', 'Too many tries'],
   ])('a %i answer says so plainly', async (status, code, text) => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ error: { code, message: 'x' } }, status)))
     renderLink()

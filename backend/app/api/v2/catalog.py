@@ -563,17 +563,21 @@ ENDPOINTS: tuple[Endpoint, ...] = (
     ),
     E(
         "POST",
-        "/acknowledgements/{token}",
-        "Driver acknowledges an instruction (signed link)",
+        "/acknowledgements",
+        "Driver acknowledges an instruction (signed link; token in the body)",
         None,
         "TEN-08",
         "Aya 1",
         s.Acknowledgement,
-        None,
+        s.AcknowledgeRequest,
         200,
-        (404, 410),
+        (404, 410, 422, 429),
         idempotent="repeatable",
-        preconditions="token signed, unexpired, single decision",
+        preconditions=(
+            "token issued by TRACE, unexpired, not revoked, single decision (404 unknown, 410 "
+            "expired or revoked); the token is never in the URL path (D-78); per-client rate "
+            "limit (429); the acknowledgement is audited without the token"
+        ),
         status=IMPLEMENTED,
         tags=("notifications",),
     ),
@@ -594,6 +598,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
             "snapshot (404); at most one live (pending, unexpired, unrevoked) link per driver "
             "(409); issuing is audited without tokens; response Cache-Control: no-store"
         ),
+        status=IMPLEMENTED,
         tags=("notifications",),
     ),
     E(
@@ -604,6 +609,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "TEN-08",
         "Aya 1",
         list[s.AcknowledgementLinkStatus],
+        status=IMPLEMENTED,
         tags=("notifications",),
     ),
     E(
@@ -619,6 +625,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 404, 409),
         idempotent="repeatable: revoking a revoked link answers 204",
         preconditions="409 if already acknowledged (the receipt is kept)",
+        status=IMPLEMENTED,
         tags=("notifications",),
     ),
 )

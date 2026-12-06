@@ -898,7 +898,7 @@
     "signed, expiring, single-decision tokens"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "RES-03",

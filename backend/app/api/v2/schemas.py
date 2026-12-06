@@ -167,6 +167,13 @@ class CopilotReply(V2Api):
     """A typed what-if the engine can evaluate; never applied without the operator."""
 
 
+class AcknowledgeRequest(V2Api):
+    """The link token, sent in the body (D-78): never in a URL path, so it stays out of access
+    logs, proxies and `Referer`. The driver page reads it from the URL fragment (`/ack#...`)."""
+
+    token: str = Field(min_length=1, max_length=100)
+
+
 class Acknowledgement(V2Api):
     acknowledged: bool
     at: UtcDatetime
