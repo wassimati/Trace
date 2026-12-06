@@ -28,6 +28,7 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
 import { ChainReaction } from './ChainReaction'
 import { DEMO_INCIDENT, DEMO_STATE, WRITE_STATE, formatSimTime } from './demo'
+import { MapLegend, TheProblem } from './ProblemAndKey'
 
 /**
  * The one-minute demo (Aya 1): five short slides that show what TRACE does, for people who know
@@ -155,12 +156,18 @@ function SLIDES(story: DemoStory | null, world: Index): Slide[] {
         ? `Truck ${truck} carries cold goods. With it stuck for ${incident.repair_min ?? 90} minutes, the delay spreads to the next trips. ${tradeOff(story.baseline.metrics)}`
         : `Truck ${truck} carries cold goods. With it stuck, the delay spreads to the next trips and a delivery to the clinic arrives too late.`,
       body: (
-        <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_220px]">
-          <ChainReaction />
-          {story && !impactOf(story.baseline).none ? (
-            <Money tone="danger" label="Cost if nobody does anything" eur={story.baseline.metrics.objective_eur} origin={story.baseline.origin} />
-          ) : null}
-        </div>
+        <>
+          <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_220px]">
+            <figure className="space-y-3">
+              <ChainReaction />
+              <MapLegend />
+            </figure>
+            {story && !impactOf(story.baseline).none ? (
+              <Money tone="danger" label="Cost if nobody does anything" eur={story.baseline.metrics.objective_eur} origin={story.baseline.origin} />
+            ) : null}
+          </div>
+          <TheProblem />
+        </>
       ),
     },
     {

@@ -188,3 +188,35 @@ describe('DemoTour (api mode: a live engine run in its own session)', () => {
     expect(screen.getByRole('main').textContent).not.toMatch(/€/)
   })
 })
+
+// VIS-01 (Aya 2). These two tests were written for the former Home page; Aya 1's welcome-page
+// redesign moved the explanations into this demo, so the problem section and the map key now sit
+// on the breakdown slide, next to the same illustration. Assertions unchanged, except that "before
+// how it works" is now the slide order (the Home section "From an incident to a decision in three
+// steps" became the slide "How TRACE finds a fix").
+describe('VIS-01 problem section and map key on the demo', () => {
+  const breakdownSlide = async () => {
+    const user = userEvent.setup()
+    renderAt()
+    await user.click(screen.getByRole('button', { name: /Slide 2: .*breaks down/ }))
+  }
+
+  it('states the problem TRACE solves before how it works', async () => {
+    await breakdownSlide()
+    const problem = screen.getByRole('region', { name: /the damage rarely stays local/ })
+    expect(problem).toHaveTextContent('The quick fix can backfire')
+    expect(problem).toHaveTextContent("TRACE's answer")
+    const slides = screen.getAllByRole('button', { name: /^Slide \d+:/ }).map((b) => b.getAttribute('aria-label') ?? '')
+    expect(slides.findIndex((l) => /breaks down/.test(l))).toBeGreaterThanOrEqual(0)
+    expect(slides.findIndex((l) => /breaks down/.test(l))).toBeLessThan(
+      slides.findIndex((l) => /How TRACE finds a fix/.test(l)),
+    )
+  })
+
+  it('explains every code shown in the illustration', async () => {
+    await breakdownSlide()
+    expect(screen.getByRole('img', { name: /truck T-07 fails/ })).toBeInTheDocument()
+    const terms = screen.getAllByRole('term').map((t) => t.textContent)
+    expect(terms).toEqual(['T-07', 'L-12 · L-30 · L-14', 'North · X-dock', 'SH-21'])
+  })
+})
