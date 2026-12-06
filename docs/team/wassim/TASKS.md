@@ -5,7 +5,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## PLT-07 — Deploy the v0.2-stable demo on an approved free host, warm-up and smoke
 
-- Phase / priority / status: submission / P0 / todo
+- Phase / priority / status: submission / P0 / in_review
 - Reviewer: Soultane
 - Depends on: P0-07 (Wassim, done)
 - Paths: Dockerfile, docs/implementation/GATES.md
@@ -39,7 +39,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## ENG-04 — Incident kinds v2 (driver unavailable, leg delay, site disruption) + incidents API
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Soultane
 - Depends on: ENG-01 (Wassim, todo)
 - Paths: backend/app/engine/, backend/app/api/v2/
@@ -94,7 +94,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## ENG-02 — Cache keys and deterministic replay store (LLM outputs stored)
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Soultane
 - Depends on: ENG-01 (Wassim, todo), PLT-02 (Wassim, todo)
 - Paths: backend/app/engine/, backend/app/platform/
@@ -104,7 +104,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## ENG-03 — Measure engine scale at 250 and 2,500 vehicles
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Soultane
 - Depends on: ENG-01 (Wassim, todo)
 - Paths: bench/, backend/app/data/snapshot_generator.py
@@ -114,7 +114,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## ENG-07 — FX-06: end-of-horizon and repositioning cost term
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Soultane
 - Depends on: ENG-01 (Wassim, todo)
 - Paths: backend/app/engine/
@@ -124,7 +124,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## PLT-04 — Outbox relay with idempotent consumers
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Soultane
 - Depends on: PLT-03 (Wassim, todo)
 - Paths: backend/app/jobs/
@@ -134,7 +134,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## PLT-06 — Metrics coverage + OpenTelemetry traces (optional profile)
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Soultane
 - Depends on: PLT-03 (Wassim, todo)
 - Paths: backend/app/platform/, ops/observability/
@@ -145,7 +145,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## PLT-08 — Backup/restore drill and rollback runbook
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Soultane
 - Depends on: PLT-02 (Wassim, todo)
 - Paths: docs/implementation/GATES.md
@@ -155,7 +155,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## PLT-09 — Fuel and geo provider adapters (tier 1-2) with ProviderStatus
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Soultane
 - Depends on: PLT-02 (Wassim, todo)
 - Paths: backend/app/integrations/ (new)

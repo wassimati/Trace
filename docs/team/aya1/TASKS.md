@@ -7,7 +7,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: submission / P0 / todo
 - Reviewer: Aya 2
-- Depends on: PLT-07 (Wassim, todo)
+- Depends on: PLT-07 (Wassim, in_review)
 - Paths: README.md, docs/
 - Spec: docs/enterprise-review/16-assessment-and-recommendations.md
 - Acceptance:

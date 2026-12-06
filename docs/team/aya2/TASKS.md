@@ -81,7 +81,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P2 / todo
 - Reviewer: Wassim
-- Depends on: PLT-06 (Wassim, todo)
+- Depends on: PLT-06 (Wassim, in_review)
 - Paths: ops/observability/
 - Spec: docs/adr/0011-release-and-deployment.md
 - Acceptance:
