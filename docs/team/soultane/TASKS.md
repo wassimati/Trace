@@ -29,7 +29,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-08 — Benchmark matrix at matched evaluation budgets + promotion gate report
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_progress
 - Reviewer: Aya 1
 - Depends on: AI-07 (Soultane, in_review)
 - Paths: bench/
@@ -62,7 +62,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-11 — My Plan backend (needs PlanSource OPERATOR contract change)
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Wassim
 - Depends on: PLT-01 (Wassim, in_review)
 - Paths: backend/app/recovery/, backend/app/domain/actions.py (contract change)
@@ -72,7 +72,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-12 — Intake v2: IncidentDraft / ClarificationRequest for every kind
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Aya 1
 - Depends on: ENG-04 (Wassim, todo)
 - Paths: backend/app/agents/
@@ -83,7 +83,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-13 — Durable LLM reservations and global quota in PostgreSQL
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_progress
 - Reviewer: Wassim
 - Depends on: PLT-02 (Wassim, in_review)
 - Paths: backend/app/agents/budget.py, backend/migrations/
@@ -93,7 +93,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## AI-14 — Operator copilot: questions -> grounded answers or typed what-ifs
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Aya 1
 - Depends on: AI-10 (Soultane, in_review)
 - Paths: backend/app/agents/

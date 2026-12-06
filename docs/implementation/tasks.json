@@ -611,7 +611,7 @@
     "gate decision recorded honestly"
    ],
    "spec": "docs/implementation/AI_PLAN.md",
-   "status": "todo"
+   "status": "in_progress"
   },
   {
    "id": "AI-09",
@@ -672,7 +672,7 @@
     "operator plan evaluated by the engine and compared with the recommendation"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "AI-12",
@@ -692,7 +692,7 @@
     "clarification when ambiguous"
    ],
    "spec": "docs/implementation/AI_PLAN.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "AI-13",
@@ -712,7 +712,7 @@
     "reservation before call; crash counts as used"
    ],
    "spec": "docs/architecture/jobs-and-events.md",
-   "status": "todo"
+   "status": "in_progress"
   },
   {
    "id": "AI-14",
@@ -731,7 +731,7 @@
     "what-ifs are typed and evaluated by the engine, never applied automatically"
    ],
    "spec": "docs/implementation/AI_PLAN.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-01",

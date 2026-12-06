@@ -30,7 +30,7 @@ v2 additions (foundation, 2026-12-05):
 | Aya 1 | `backend/app/identity/`, `backend/app/{network,imports,notifications}/` (new), v2 handlers for identity/org/network/import/snapshot-activation endpoints |
 | Aya 2 | `backend/app/resilience/`, `backend/tests/resilience/` (new), `backend/tests/contracts/golden_v2/` (verification), `ops/observability/grafana/dashboards/` |
 | Soultane | v2 handlers for AI and explanation endpoints |
-| Wassim | `backend/app/{platform,jobs}/`, `backend/migrations/`, `backend/app/api/v2/{catalog,routes,schemas}.py`, `backend/tests/{platform,architecture,contracts}/`, `ops/`, `compose.yaml` |
+| Wassim | `backend/app/{platform,jobs}/`, `backend/migrations/`, `backend/app/api/v2/{catalog,routes,schemas}.py`, `backend/tests/{platform,architecture,contracts,integrations}/`, `backend/app/integrations/` (PLT-09), `ops/`, `compose.yaml` |
 
 `backend/app/domain/v2/` and `backend/app/api/v2/catalog.py` are **shared contracts**. Your
 work package and tasks are in `docs/team/<member>/` (README, TASKS, AI_HANDOFF).

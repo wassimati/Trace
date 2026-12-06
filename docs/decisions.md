@@ -48,6 +48,11 @@ needs team review**. Add a new row for every contract or architecture change.
 | D-41 | 2026-12-05 | The approval limit is compared with the plan's evaluated **objective** (all costs and lateness penalties, minor units), not an action cost; currencies must match; a membership with no limit cannot approve. Commit re-reads the membership `FOR SHARE`. Approval error code is `STALE_SNAPSHOT` (catalog) rather than the spec's `STALE_PLAN`; idempotent replay is bound to the approving user (another user's key = `409 IDEMPOTENCY_CONFLICT`). "No affected leg is frozen" is not implementable: WorldSnapshotV2 has no frozen/dispatched leg state. | Open (team) |
 | D-42 | 2026-12-05 | Audit log writer (`app/platform/audit.py`): per-tenant hash chain `hash = sha256(prev_hash ‖ canonical(entry))`, serialised by a per-tenant advisory lock; decisions carry their own chain (`record_hash`). Both are tamper-evident only: the owner role can rewrite rows; no external anchor. | Proposed (review) |
 | D-43 | 2026-12-05 | Fix (pre-existing, found by the ENG-06 review): two concurrent activations of different snapshots could both pass and break `snapshots_one_active` (500). Activation now takes a per-tenant advisory lock. | Adopted (bug fix) |
+| D-75 | 2026-12-06 | Contract (RES-02, FEATURE_SPECS §1.1): `Vulnerability` gains `action_cost: Money \| None` (same meaning as `ScenarioMetricsV2.action_cost`; null when no plan beat doing nothing or not computed, never an invented zero; must be null without `best_plan_id`), `binding_constraints: tuple[BindingConstraint(leg_id, constraint)] \| None` (null = not computed, `()` = computed and none) and per-row `coverage: SearchCoverage \| None`. All optional: existing reports stay valid. Direction approved by Wassim; **needs Aya 2 (consumer) and Soultane (SearchCoverage) review before freeze**. | Proposed — needs team review |
+| D-76 | 2026-12-06 | Contract (RES-03, FEATURE_SPECS §1.4): `ConnectionEnvelope.status` ∈ THRESHOLD (exact number + binding constraint), LOWER_BOUND (absorbs at least the tested maximum; no binding constraint), NON_MONOTONE (no number; grid of ≥ 3 points required), UNAVAILABLE (no number; reason code). `absorbable_delay_min` and `binding_constraint` become nullable; new `tested_max_delay_min`, `resolution_min`, `grid: EnvelopePoint[]`, `first_changed`, `reason`, `evaluations_used`; `SafetyEnvelope.plan_id`. Validators make a number on a non-monotone or unavailable result impossible. Missing `status` = THRESHOLD, so existing payloads stay valid. Direction approved by Wassim; **needs Aya 2 review before freeze**. | Proposed — needs team review |
+| D-77 | 2026-12-06 | Contract (TEN-08): `POST`/`GET /orgs/{org}/decisions/{decision_id}/acknowledgement-links` (Aya 1's proposal: `decision:approve` / `decision:read`, tokens shown once with `Cache-Control: no-store`, status never echoes tokens) plus `DELETE …/acknowledgement-links/{link_id}` (revoke, audited; 409 once acknowledged). At most one live link per (decision, driver): reissue after expiry or revocation is allowed. Acknowledgement = receipt confirmed, not proof of execution. Direction approved by Wassim; **needs Aya 1 (implementer) review**. | Proposed — needs team review |
+| D-78 | 2026-12-06 | TEN-08 security requirements for Aya 1's implementation (not yet in the catalog, because her handler and `AcknowledgePage` use the current path): move the token out of the URL path, i.e. `POST /acknowledgements` with the token in the JSON body and the driver page reading it from the URL fragment (`/ack#<token>`), which browsers never send; until then `/acknowledgements/{token}` puts tokens in access logs, proxies and `Referer`. The catalog entry changes in the same PR as her handler. Implementation requirements for Aya 1's migration 0005 / store: `revoked_at` column, uniqueness on live links only, `trace_acknowledge` answers `revoked` (410), the acknowledgement itself is audited without the token, a per-client rate limit on the public endpoint (429). | Proposed — needs team review |
+
 
 ## Fixture assumptions FX-01…FX-12 (need team sign-off)
 
@@ -141,3 +146,21 @@ sign-off table in `docs/golden/demo_worked.md` is for each member to tick.
   `decision:approve`, body `{driver_ids, hours}`, 201 with the links, shown once) and
   `GET` on the same path (permission `decision:read`, status per driver). Until it is agreed,
   links are made with `uv run python -m app.notifications --org … --decision … --driver …`.
+## AI promotion gate: pre-registration (AI-08, proposed 2026-12-05)
+
+Fixed before any live-model run of `bench/matrix.py`:
+
+- Held-out cases: the six in `HELD_OUT` (the report stores their hash). A no-model dry run
+  (FakeLLM) was executed on them while building the runner; they were not changed afterwards.
+- Matched evaluation budget 100, 3 repeats per case.
+- Gate: every run valid (not degraded); guided beats or ties the search-only control in at
+  least 90% of runs; never more critical breaches than the control; never worse than the
+  deterministic result; fits the free-tier daily limit.
+- If the gate does not pass, guided recovery stays out of the app and the result is reported as is.
+- Not covered: a larger synthetic world, a separate LLM+revision arm, other budgets.
+
+### Result (2026-12-05, bench/results/matrix/20261205T225001Z.json)
+
+Gate NOT passed: 18/18 runs valid, guided beat or tied search-only in 8/18 (strictly better
+in 2), required 90%. No extra critical breaches; never worse than deterministic. Guided
+recovery stays out of the app.
