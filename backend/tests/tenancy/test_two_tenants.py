@@ -32,11 +32,13 @@ if not os.environ.get("TRACE_TEST_PG_ADMIN_URL"):
 from sqlalchemy import text
 
 from app.api.v2.catalog import ENDPOINTS, IMPLEMENTED, ORG
+from app.domain.v2.tenancy import PERMISSIONS
 from app.platform.snapshot_store import SnapshotStore
-from tests.platform.conftest import ALL
 from tests.platform.test_analyses import activate, analyse, demo_doc, draft, report, work
 
-EVERYTHING = [*ALL, "import:run", "member:admin"]
+# Every permission of the frozen catalogue, so routes added later (e.g. PLT-09's
+# integration:admin) are covered without editing this list.
+EVERYTHING = sorted(PERMISSIONS)
 SECRET = "ALPHA-ONLY network name"  # appears only in tenant A's snapshot
 
 
@@ -201,8 +203,14 @@ LISTS = {"/memberships", "/network/{entity}", "/snapshots", "/incidents", "/deci
 PATH_IDS = {"user_id", "record_id", "import_id", "snapshot_uuid", "job_id", "analysis_id"}
 
 
+# Routes with a required query parameter. MA is the synthetic fixture (PLT-09, D-72): the only
+# country that answers 200 without a provider refresh, so the control below stays meaningful.
+QUERY = {"/fuel-prices": {"country": "MA"}}
+
+
 def call(client, method, path, org, a: TenantA, headers, *, extra=None):
     ids = {**a.ids(), "org_id": str(org)}
+    params = QUERY.get(path.removeprefix(ORG))
     target = "/api/v2" + path.replace("{org_id}", ids["org_id"]).format(**ids)
     json_body, raw = body_for(method, path.removeprefix(ORG), a)
     h = {**headers, **(extra or {})}
@@ -210,8 +218,8 @@ def call(client, method, path, org, a: TenantA, headers, *, extra=None):
         h["If-Match"] = "1"
     if raw is not None:
         h["Content-Type"] = "application/json"
-        return client.request(method, target, content=raw, headers=h)
-    return client.request(method, target, json=json_body, headers=h)
+        return client.request(method, target, content=raw, headers=h, params=params)
+    return client.request(method, target, json=json_body, headers=h, params=params)
 
 
 def leaks(response, a: TenantA, sent: str) -> set[str]:
