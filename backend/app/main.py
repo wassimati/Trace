@@ -19,10 +19,10 @@ from app.api import routes_health, routes_runs, routes_sessions, routes_world
 from app.api.errors import TraceError, install_error_handlers
 from app.api.v2.routes import build_router as build_v2_router
 from app.config import APP_VERSION, Settings, get_settings
-from app.platform import tracing
-from app.platform.errors import TraceDomainError
 from app.integrations.runner import ProviderRunner
 from app.integrations.store import InMemoryProviderStore
+from app.platform import tracing
+from app.platform.errors import TraceDomainError
 from app.platform.ids import correlation_id
 from app.platform.metrics import CONTENT_TYPE, Registry, token_ok
 
