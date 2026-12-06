@@ -8,7 +8,12 @@ ticket's status honest ("built on unmerged #N").
 Status words: **merged** (in `develop`) · **in review** (PR open, CI green, no approval yet) ·
 **in progress** · **not started**.
 
-Last updated: 2026-12-05 (evening).
+Last updated: 2026-12-06.
+
+**Shared baseline:** everything below is combined, with the conflicts resolved, in
+`origin/integration/v2-shared`. Its guide, `docs/implementation/SHARED_BASELINE.md` on that branch,
+is the authoritative source for: what is in it, the safe sync commands per member, the RES-02/05/06/07
+handoffs (with a real metrics sample) and the TEN-08 review. The rows below are kept for history.
 
 ## Aya 2 (RES-*)
 
@@ -17,8 +22,8 @@ Last updated: 2026-12-05 (evening).
 | RES-02 driver part | a driver incident type | **ENG-04 engine in review**: PR #19 (stacked on #6), all three new kinds; v2 API/worker wiring PR #21 (stacked on #11) | engine: `origin/feat/v2-wassim-eng04-driver` @ `135ed03`; API: `origin/feat/v2-wassim-eng04-api` @ `833fc6d` | **Yes**, provisionally |
 | RES-03 safety envelope | ENG-01 (engine on WorldSnapshotV2) | **in review**: PR #6 | `origin/feat/v2-wassim-engine-platform` @ `5afc2ba` | **Yes**, provisionally |
 | RES-04 robust grid | ENG-05 (analysis on the worker; `SnapshotEnginePort`) | **in review**: PR #8 (contains #6, #7) | `origin/feat/v2-wassim-eng05-analyses` @ `1e978a2` | **Yes**, provisionally |
-| RES-05 graph views | RES-02 and RES-04 | follows the two rows above | — | after RES-02/04 |
-| RES-06 two-tenant tests | PLT-03 (job API) **and** TEN-03 (Aya 1) | PLT-03 **in review** (PR #7); TEN-03 **not started** (no commits on `feat/v2-aya1-tenant-operations`) | `origin/feat/v2-wassim-platform-jobs` @ `7902aa4` | **Partly**: job, SSE and analysis routes now; membership/import routes wait for TEN-03 |
+| RES-05 graph views | RES-02 and RES-04; analyses API for report kinds | report-analyses seam **in review**: PR #34 (n1_scan/robustness run your registered computation as tenant jobs; 501 until registered) | `origin/feat/v2-wassim-analysis-reports` | **Yes**, provisionally |
+| RES-06 two-tenant tests | PLT-03 (job API) **and** TEN-03 (Aya 1) | PLT-03 **in review** (PR #7); TEN-03 **built** on `feat/v2-aya1-tenant-operations` (no PR yet) | `origin/feat/v2-wassim-platform-jobs` @ `7902aa4` | **Partly**: job, SSE and analysis routes now; membership/import routes wait for TEN-03 |
 | RES-07 Grafana dashboards | PLT-06 metrics | **in review**: PR #23 (stacked on #20 → #11) | `origin/feat/v2-wassim-plt06-observability`; names in `docs/observability/METRICS.md` | **Yes**, provisionally |
 
 ### How to consume a provisional dependency without touching your branch
