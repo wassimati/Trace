@@ -1,12 +1,15 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { Eye, FlaskConical, ShieldCheck, Stamp, Wrench, type LucideIcon } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Eye, FlaskConical, LogIn, ShieldCheck, Stamp, Wrench, type LucideIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { NEXT_KEY } from '@/app/RequireSignIn'
-import { practiceUserId, PRACTICE_PEOPLE, SAMPLE, startPractice, startPracticeAs } from '@/api/practice'
-import { Button } from '@/ui/primitives/button'
+import { ApiRequestError } from '@/api/client'
+import { isPractice, practiceUserId, PRACTICE_PEOPLE, SAMPLE, startPractice, startPracticeAs } from '@/api/practice'
+import { getMe, LOGIN_URL } from '@/api/v2'
+import { Button, buttonVariants } from '@/ui/primitives/button'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
+import { ME_KEY } from './keys'
 import { ROLE_PRESETS } from './roles'
 
 const INPUT = 'h-9 rounded-md border border-input bg-background px-3 text-sm font-normal'
@@ -19,12 +22,18 @@ function roleText(role: string): string {
 }
 
 /**
- * Practice sign-in and sign-up (TEN-01): sign in as one of four sample people (admin, planner,
- * approver, viewer) to see how the app differs by role, or sign up with filled-in sample data.
- * Switching person keeps the team made so far. Nothing is sent anywhere.
+ * Sign-in page (TEN-01), the way into the app. With a company account when the server has
+ * sign-in switched on; otherwise (and always, for practice) as one of four sample people (admin,
+ * planner, approver, viewer) to see how the app differs by role, or sign up with filled-in
+ * sample data. Switching person keeps the practice team made so far; nothing is sent anywhere.
  */
 export function PracticeSignIn() {
-  useDocumentTitle('Try accounts with sample data')
+  useDocumentTitle('Sign in')
+  const nav = useLocation().state as { signInFirst?: boolean; back?: string } | null
+  const signInFirst = nav?.signInFirst === true
+  // the real account, if any: 401 = sign-in available, 503 = not switched on here
+  const real = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false, enabled: !isPractice() })
+  const realStatus = real.error instanceof ApiRequestError ? real.error.status : null
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [tab, setTab] = useState<'signin' | 'signup'>('signin')
@@ -38,7 +47,7 @@ export function PracticeSignIn() {
     void queryClient.resetQueries({ queryKey: ['v2'] })
     const next = sessionStorage.getItem(NEXT_KEY)
     sessionStorage.removeItem(NEXT_KEY)
-    navigate(next ?? '/account')
+    navigate(next ?? nav?.back ?? '/overview')
   }
   const signUp = (e: FormEvent) => {
     e.preventDefault()
@@ -50,8 +59,31 @@ export function PracticeSignIn() {
     enter()
   }
 
+  if (!isPractice() && real.isSuccess) return <Navigate to="/overview" replace />
+
   return (
-    <div className="mx-auto max-w-xl space-y-6 px-6 py-10">
+    <div className="mx-auto max-w-xl space-y-6 px-6 py-6">
+      {signInFirst && (
+        <p role="status" className="rounded-md border border-border-strong bg-card px-4 py-3 text-sm">
+          Sign in first to use TRACE.
+        </p>
+      )}
+      {realStatus === 401 && (
+        <section aria-labelledby="company-h" className="rounded-md border border-border-strong bg-card p-6">
+          <h2 id="company-h" className="text-lg font-semibold">
+            Your company account
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">Sign in with the account your company gave you.</p>
+          <a href={LOGIN_URL} className={cn(buttonVariants(), 'mt-4')}>
+            <LogIn aria-hidden /> Sign in with your company account
+          </a>
+        </section>
+      )}
+      {realStatus === 503 && (
+        <p className="text-sm text-muted-foreground">
+          Company accounts are not switched on here yet, so sign in as a sample person below.
+        </p>
+      )}
       <p
         role="status"
         className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning"

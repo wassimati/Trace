@@ -85,11 +85,14 @@ afterEach(() => {
 })
 
 describe('Your team page (TEN-01, TEN-03)', () => {
-  it('offers sign-in when the server says there is no session', async () => {
+  it('offers the company sign-in when the server says there is no session', async () => {
     vi.stubGlobal('fetch', fakeServer({ signedIn: false }))
-    renderAt('/account')
-    expect(await screen.findByRole('heading', { name: 'You are not signed in' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/api/v2/auth/login')
+    const router = renderAt('/account')
+    expect(await screen.findByRole('link', { name: /Sign in with your company account/ })).toHaveAttribute(
+      'href',
+      '/api/v2/auth/login',
+    )
+    expect(router.state.location.pathname).toBe('/signin')
   })
 
   it('says plainly when real accounts are not switched on, and offers practice', async () => {
@@ -97,9 +100,10 @@ describe('Your team page (TEN-01, TEN-03)', () => {
       'fetch',
       vi.fn(async () => error(503, 'DISABLED', 'login is not configured in this deployment (TRACE_OIDC_*)')),
     )
-    renderAt('/account')
-    expect(await screen.findByRole('heading', { name: 'Real accounts are not switched on here yet' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Try it with sample data' })).toHaveAttribute('href', '/account/try')
+    renderAt('/signin')
+    expect(await screen.findByText(/Company accounts are not switched on here yet/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Sign in as Dana Dispatcher/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /company account/ })).not.toBeInTheDocument()
   })
 
   it('in mock mode shows no made-up account and calls no server', async () => {
@@ -107,7 +111,7 @@ describe('Your team page (TEN-01, TEN-03)', () => {
     const fetch = vi.fn().mockRejectedValue(new Error('must not be called'))
     vi.stubGlobal('fetch', fetch)
     renderAt('/account')
-    expect(await screen.findByRole('heading', { name: 'Real accounts are not switched on here yet' })).toBeInTheDocument()
+    expect(await screen.findByText(/Company accounts are not switched on here yet/)).toBeInTheDocument()
     expect(screen.queryByText(/Signed in as/)).not.toBeInTheDocument()
     expect(fetch.mock.calls.filter(([u]) => String(u).startsWith('/api/v2'))).toHaveLength(0)
   })
@@ -134,11 +138,11 @@ describe('Your team page (TEN-01, TEN-03)', () => {
     expect(post?.[1]?.headers).toMatchObject({ 'X-TRACE-CSRF': '1' })
   })
 
-  it('signs out and comes back to the sign-in offer', async () => {
+  it('signs out and comes back to the welcome page', async () => {
     vi.stubGlobal('fetch', fakeServer())
     renderAt('/account')
     await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
-    expect(await screen.findByRole('heading', { name: 'You are not signed in' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /When a delivery truck breaks down/ })).toBeInTheDocument()
   })
 })
 
@@ -201,11 +205,10 @@ describe('Practice with sample data (TEN-01)', () => {
         : error(503, 'DISABLED', 'login is not configured in this deployment (TRACE_OIDC_*)'),
     )
     vi.stubGlobal('fetch', fetch)
-    renderAt('/account')
-    await userEvent.click(await screen.findByRole('link', { name: 'Try it with sample data' }))
+    renderAt('/account') // signed out: sent to sign in, and back here afterwards
 
     // Sign in: one button per sample person and role
-    expect(screen.getByRole('button', { name: /Sign in as Dana Dispatcher\s*Admin/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Sign in as Dana Dispatcher\s*Admin/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Sign in as Lea Viewer\s*Viewer/ })).toHaveTextContent('change nothing')
     // Sign up: already filled in
     await userEvent.click(screen.getByRole('tab', { name: 'Sign up' }))
@@ -239,7 +242,7 @@ describe('Practice with sample data (TEN-01)', () => {
 
   it('the admin adds Sam for North Hub only; signed in as Sam, the app says so and hides admin actions', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => error(503, 'DISABLED', 'off')))
-    renderAt('/account/try')
+    renderAt('/account')
     await userEvent.click(await screen.findByRole('button', { name: /Sign in as Dana Dispatcher/ }))
     await userEvent.click(await screen.findByRole('button', { name: 'Create organization' }))
     await userEvent.click(await screen.findByRole('link', { name: 'Manage members' }))
@@ -249,7 +252,8 @@ describe('Practice with sample data (TEN-01)', () => {
     expect(await screen.findByText('Saved. Sam Planner is now: Planner.')).toBeInTheDocument()
 
     // Switch to Sam: the team made by Dana is still there
-    await userEvent.click(screen.getByRole('link', { name: 'Switch person' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Back to your team' }))
+    await userEvent.click((await screen.findAllByRole('link', { name: 'Switch person' }))[0]!)
     await userEvent.click(await screen.findByRole('button', { name: /Sign in as Sam Planner/ }))
     expect(await screen.findByRole('heading', { name: /Signed in as Sam Planner/ })).toBeInTheDocument()
     expect(await screen.findByText(/Dana Dispatcher \(Admin\) added you to Semicolon Logistics/)).toBeInTheDocument()
@@ -265,11 +269,11 @@ describe('Practice with sample data (TEN-01)', () => {
     expect(await screen.findByText(/You are not in any team yet. Ask an admin to add you/)).toBeInTheDocument()
   })
 
-  it('leaving practice goes back to the real answer', async () => {
+  it('leaving practice goes back to the welcome page', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => error(503, 'DISABLED', 'off')))
     sessionStorage.setItem('trace.practice', JSON.stringify({ name: 'Dana Dispatcher', orgs: [], members: [] }))
     renderAt('/account')
     await userEvent.click(await screen.findByRole('button', { name: 'Leave practice' }))
-    expect(await screen.findByRole('heading', { name: 'Real accounts are not switched on here yet' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /When a delivery truck breaks down/ })).toBeInTheDocument()
   })
 })

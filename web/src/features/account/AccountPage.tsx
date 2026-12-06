@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, FlaskConical, LogIn, LogOut, UserPlus, UserRound, Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiRequestError } from '@/api/client'
 import { addedBy, isPractice, practiceUserId, SAMPLE, sampleName } from '@/api/practice'
 import type { Me, Organization } from '@/api/types'
@@ -52,7 +52,7 @@ export function AccountPage() {
 }
 
 const TRY_LINK = (
-  <Link to="/account/try" className={buttonVariants({ variant: 'outline' })}>
+  <Link to="/signin" className={buttonVariants({ variant: 'outline' })}>
     <FlaskConical aria-hidden /> Try it with sample data
   </Link>
 )
@@ -99,9 +99,13 @@ function SignedOut({ error, onRetry }: { error: Error; onRetry: () => void }) {
 
 function SignedIn({ me }: { me: Me }) {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const signOut = useMutation({
     mutationFn: logout,
-    onSuccess: () => void queryClient.resetQueries({ queryKey: ['v2'] }),
+    onSuccess: () => {
+      navigate('/') // leave the signed-in area first, so nothing asks to sign in again
+      queryClient.removeQueries({ queryKey: ['v2'] })
+    },
   })
   const [copied, setCopied] = useState(false)
   const copy = () => {
@@ -128,7 +132,7 @@ function SignedIn({ me }: { me: Me }) {
           </div>
           <div className="flex flex-wrap gap-2">
             {isPractice() && (
-              <Link to="/account/try" className={buttonVariants({ variant: 'outline' })}>
+              <Link to="/signin" state={{ back: '/account' }} className={buttonVariants({ variant: 'outline' })}>
                 <Users aria-hidden /> Switch person
               </Link>
             )}

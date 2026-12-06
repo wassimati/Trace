@@ -4,12 +4,13 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setDemoMode } from '@/api/demoMode'
+import { startPractice } from '@/api/practice'
 import { routes } from '@/app/router'
 import health from '@/mocks/fixtures/health.json'
 import { setSessionId } from '@/state/session'
 import { formatSimTime } from './demo'
 
-function renderAt(path = '/') {
+function renderAt(path = '/overview') {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
@@ -28,6 +29,7 @@ beforeEach(() => {
   setSessionId(null)
   sessionStorage.clear()
   localStorage.clear()
+  startPractice('Dana Dispatcher') // the app needs a signed-in user; practice mode counts
 })
 afterEach(() => {
   vi.unstubAllEnvs()

@@ -36,7 +36,7 @@ type NavEntry = { to: string; label: string; icon: LucideIcon; end?: boolean }
 const SECTIONS: { title?: string; items: NavEntry[] }[] = [
   {
     items: [
-      { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
+      { to: '/overview', label: 'Overview', icon: LayoutDashboard, end: true },
       { to: '/report', label: 'Report incident', icon: TriangleAlert },
       { to: '/impact', label: 'Impact', icon: Waypoints },
       { to: '/plans', label: 'Plans', icon: SquareStack },
@@ -64,7 +64,7 @@ const SECTIONS: { title?: string; items: NavEntry[] }[] = [
 function Brand() {
   return (
     <Link
-      to="/"
+      to="/overview"
       className="flex items-center gap-2 rounded-md text-sm font-semibold tracking-[0.2em] text-graphite focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">

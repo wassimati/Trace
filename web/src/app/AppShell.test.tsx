@@ -13,7 +13,7 @@ function renderAt(path: string) {
       {
         element: <AppShell />,
         children: [
-          { index: true, element: <h1>Overview page</h1> },
+          { path: 'overview', element: <h1>Overview page</h1> },
           { path: 'workspace', element: <WorkspacePage /> },
           { path: 'workspace/:runId', element: <h1>Workspace of a run</h1> },
           { path: 'guided/:runId/:step', element: <h1>Guided step</h1> },
@@ -45,7 +45,7 @@ afterEach(() => {
 
 describe('AppShell', () => {
   it('shows every page in the main navigation, with no hidden screens', () => {
-    renderAt('/')
+    renderAt('/overview')
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const href = (name: string) => within(nav).getByRole('link', { name }).getAttribute('href')
     expect(within(nav).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
@@ -56,7 +56,7 @@ describe('AppShell', () => {
   })
 
   it('the top bar has one primary action, "Report incident", and no stepper outside an incident', () => {
-    renderAt('/')
+    renderAt('/overview')
     const banner = screen.getByRole('banner')
     expect(within(banner).getByRole('link', { name: 'Report incident' })).toHaveAttribute('href', '/report')
     expect(screen.queryByRole('navigation', { name: 'Incident steps' })).not.toBeInTheDocument()
@@ -77,7 +77,7 @@ describe('AppShell', () => {
   })
 
   it('demo mode is a labelled switch; while on, every screen says the data is sample data', async () => {
-    renderAt('/')
+    renderAt('/overview')
     const toggle = screen.getByRole('switch', { name: /Demo mode/ })
     expect(toggle).toHaveAttribute('aria-checked', 'false')
     expect(screen.queryByText(/sample data from the playbook/)).not.toBeInTheDocument()
@@ -90,7 +90,7 @@ describe('AppShell', () => {
   })
 
   it('offers a skip link to the main content as the first focusable element', async () => {
-    renderAt('/')
+    renderAt('/overview')
     await userEvent.tab()
     const skip = screen.getByRole('link', { name: 'Skip to main content' })
     expect(skip).toHaveFocus()
@@ -101,7 +101,7 @@ describe('AppShell', () => {
   it('signed out, the header keeps the fictional demo company (v1 demo unaffected)', async () => {
     vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'x' } }), { status: 401 })))
-    renderAt('/')
+    renderAt('/overview')
     expect(await screen.findByText('Semicolon Logistics (fictional)')).toBeInTheDocument()
   })
 
@@ -119,7 +119,7 @@ describe('AppShell', () => {
   })
 
   it('on a small screen the same menu opens from the top bar and closes after choosing a page', async () => {
-    renderAt('/')
+    renderAt('/overview')
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }))
     const menu = screen.getByRole('dialog', { name: 'Menu' })
     await userEvent.click(within(menu).getByRole('link', { name: 'Fleet' }))

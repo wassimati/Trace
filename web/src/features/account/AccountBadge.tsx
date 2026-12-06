@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { UserRound, Users } from 'lucide-react'
-import { Link, useMatch } from 'react-router'
+import { Link, useLocation, useMatch } from 'react-router'
 import { isPractice } from '@/api/practice'
 import { getMe, listOrgs } from '@/api/v2'
 import { ME_KEY, ORGS_KEY } from './keys'
@@ -15,6 +15,7 @@ const SCOPE_KEY = 'trace.org'
  */
 export function AccountBadge() {
   const routeOrg = useMatch('/account/orgs/:orgId/*')?.params.orgId
+  const here = useLocation().pathname
   const me = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false })
   const orgs = useQuery({
     queryKey: ORGS_KEY,
@@ -48,7 +49,8 @@ export function AccountBadge() {
       </Link>
       {isPractice() && (
         <Link
-          to="/account/try"
+          to="/signin"
+          state={{ back: here }}
           aria-label="Switch person"
           title="Switch person"
           className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
