@@ -111,7 +111,7 @@ describe('AppShell', () => {
     const second = practiceApi.createOrg('South Freight') // newest is listed first
     renderAt(`/account/orgs/${first.org_id}`)
     const badge = await screen.findByRole('link', { name: /North Freight/ })
-    expect(badge).toHaveTextContent('Dana Dispatcher · North Freight (practice)')
+    expect(badge).toHaveTextContent('Dana Dispatcher · North Freight · Admin (practice)')
     expect(badge).toHaveAttribute('href', `/account/orgs/${first.org_id}`)
     expect(second.name).toBe('South Freight')
     await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Overview' }))

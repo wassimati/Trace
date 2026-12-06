@@ -204,11 +204,14 @@ describe('Practice with sample data (TEN-01)', () => {
     renderAt('/account')
     await userEvent.click(await screen.findByRole('link', { name: 'Try it with sample data' }))
 
-    // Sign in: already filled in
-    expect(screen.getByLabelText('Email')).toHaveValue('dana@semicolon.example')
-    expect(screen.getByLabelText('Password')).not.toHaveValue('')
+    // Sign in: one button per sample person and role
+    expect(screen.getByRole('button', { name: /Sign in as Dana Dispatcher\s*Admin/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Sign in as Lea Viewer\s*Viewer/ })).toHaveTextContent('change nothing')
+    // Sign up: already filled in
     await userEvent.click(screen.getByRole('tab', { name: 'Sign up' }))
     expect(screen.getByLabelText('Your name')).toHaveValue('Dana Dispatcher')
+    expect(screen.getByLabelText('Email')).toHaveValue('dana@semicolon.example')
+    expect(screen.getByLabelText('Password')).not.toHaveValue('')
     const calls = fetch.mock.calls.length
     await userEvent.click(screen.getByRole('button', { name: 'Sign up' }))
 
@@ -232,6 +235,34 @@ describe('Practice with sample data (TEN-01)', () => {
     expect(screen.getByLabelText('Person')).toHaveDisplayValue('Sam Planner (sample person)')
 
     expect(fetch.mock.calls.slice(calls).filter(([u]) => String(u).startsWith('/api/v2'))).toHaveLength(0)
+  })
+
+  it('the admin adds Sam for North Hub only; signed in as Sam, the app says so and hides admin actions', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => error(503, 'DISABLED', 'off')))
+    renderAt('/account/try')
+    await userEvent.click(await screen.findByRole('button', { name: /Sign in as Dana Dispatcher/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Create organization' }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Manage members' }))
+    await userEvent.selectOptions(await screen.findByLabelText('Person'), 'Sam Planner (sample person)')
+    expect(screen.getByLabelText('Sites')).toHaveValue('HUB-N')
+    await userEvent.click(screen.getByRole('button', { name: 'Save member' }))
+    expect(await screen.findByText('Saved. Sam Planner is now: Planner.')).toBeInTheDocument()
+
+    // Switch to Sam: the team made by Dana is still there
+    await userEvent.click(screen.getByRole('link', { name: 'Switch person' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Sign in as Sam Planner/ }))
+    expect(await screen.findByRole('heading', { name: /Signed in as Sam Planner/ })).toBeInTheDocument()
+    expect(await screen.findByText(/Dana Dispatcher \(Admin\) added you to Semicolon Logistics/)).toBeInTheDocument()
+    expect(screen.getByText(/as Planner: North Hub only/)).toBeInTheDocument()
+    expect(screen.getByText('Your role: Planner')).toBeInTheDocument()
+    expect(screen.getByText('Only admins manage members')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create organization' })).not.toBeInTheDocument()
+    expect(screen.getByText('Only an admin creates an organization.')).toBeInTheDocument()
+
+    // Lea was not added: she is told to ask an admin
+    await userEvent.click(screen.getAllByRole('link', { name: 'Switch person' })[0]!)
+    await userEvent.click(await screen.findByRole('button', { name: /Sign in as Lea Viewer/ }))
+    expect(await screen.findByText(/You are not in any team yet. Ask an admin to add you/)).toBeInTheDocument()
   })
 
   it('leaving practice goes back to the real answer', async () => {

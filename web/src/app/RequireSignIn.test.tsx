@@ -62,7 +62,7 @@ describe('sign-in is needed to use TRACE; only the demo is open', () => {
   it('after signing in with sample data, the visitor comes back to the page they wanted', async () => {
     const router = renderAt('/workspace')
     await userEvent.click(await screen.findByRole('link', { name: /Try it with sample data/ }))
-    await userEvent.click(await screen.findByRole('button', { name: /^Sign in/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Sign in as Dana/ }))
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/workspace'))
   })
 })

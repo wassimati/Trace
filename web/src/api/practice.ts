@@ -35,8 +35,19 @@ export const SAMPLE = {
   ],
 } as const
 
+/** Who you can sign in as in practice: Dana creates the team, the others see what she gives them. */
+export const PRACTICE_PEOPLE = [
+  { user_id: SAMPLE.me.user_id, name: SAMPLE.me.name, role: 'Admin' },
+  ...SAMPLE.people.map(({ user_id, name, role }) => ({ user_id, name, role })),
+] as const
+
 interface State {
+  /** Dana's display name (she can pick another one when signing up). */
   name: string
+  /** The person signed in now; missing means Dana. */
+  as?: string
+  /** membership id -> user id of the admin who added that person */
+  addedBy?: Record<string, string>
   orgs: Organization[]
   members: MembershipView[]
   /** org id -> its network records (a new practice team starts with the demo network) */
@@ -59,8 +70,27 @@ function demoNetwork(): NetworkRecord[] {
   )
 }
 
+function current(s: State): string {
+  return s.as ?? SAMPLE.me.user_id
+}
+
+/** The signed-in person's membership of an organization; not a member answers 404, like the server. */
+function membership(s: State, orgId: string): MembershipView {
+  const m = s.members.find((x) => x.org_id === orgId && x.user_id === current(s))
+  if (!m || !s.orgs.some((o) => o.org_id === orgId)) throw new ApiRequestError(404, 'NOT_FOUND', 'organization not found')
+  return m
+}
+
+function need(s: State, orgId: string, permission: string): MembershipView {
+  const m = membership(s, orgId)
+  if (!m.permissions.includes(permission)) {
+    throw new ApiRequestError(403, 'FORBIDDEN', `Your role does not allow this (${permission})`, { permissions: [permission] })
+  }
+  return m
+}
+
 function records(s: State, orgId: string): NetworkRecord[] {
-  if (!s.orgs.some((o) => o.org_id === orgId)) throw new ApiRequestError(404, 'NOT_FOUND', 'organization not found')
+  membership(s, orgId)
   s.network ??= {}
   return (s.network[orgId] ??= demoNetwork())
 }
@@ -90,6 +120,24 @@ export function isPractice(): boolean {
 
 export function startPractice(name: string): void {
   write({ name: name.trim() || SAMPLE.me.name, orgs: [], members: [] })
+}
+
+/** Sign in as one of the practice people, keeping the team and members made so far. */
+export function startPracticeAs(userId: string): void {
+  const s = read() ?? { name: SAMPLE.me.name, orgs: [], members: [] }
+  s.as = userId
+  write(s)
+}
+
+/** The practice person signed in now (undefined outside practice). */
+export function practiceUserId(): string | undefined {
+  const s = read()
+  return s ? current(s) : undefined
+}
+
+/** Who added this membership (practice only). */
+export function addedBy(membershipId: string): string | undefined {
+  return read()?.addedBy?.[membershipId]
 }
 
 export function stopPractice(): void {
@@ -123,17 +171,23 @@ const ALL = [
 export const practiceApi = {
   me(): Me {
     const s = state()
+    const uid = current(s)
     return {
-      user_id: SAMPLE.me.user_id,
-      display_name: s.name,
-      memberships: s.members.filter((m) => m.user_id === SAMPLE.me.user_id),
+      user_id: uid,
+      display_name: sampleName(uid) ?? 'Practice user',
+      memberships: s.members.filter((m) => m.user_id === uid),
     }
   },
   orgs(): Organization[] {
-    return state().orgs
+    const s = state()
+    const uid = current(s)
+    return s.orgs.filter((o) => s.members.some((m) => m.org_id === o.org_id && m.user_id === uid))
   },
   createOrg(name: string): Organization {
     const s = state()
+    if (current(s) !== SAMPLE.me.user_id) {
+      throw new ApiRequestError(403, 'FORBIDDEN', 'In practice, only Dana (the admin) creates the organization.')
+    }
     const org: Organization = {
       org_id: `00000000-0000-4000-9000-${String(s.orgs.length + 1).padStart(12, '0')}`,
       name,
@@ -141,7 +195,7 @@ export const practiceApi = {
     }
     s.orgs.unshift(org)
     s.members.push({
-      membership_id: `practice-${org.org_id}-me`,
+      membership_id: `practice-${org.org_id}-${SAMPLE.me.user_id}`,
       org_id: org.org_id,
       user_id: SAMPLE.me.user_id,
       permissions: [...ALL],
@@ -153,14 +207,19 @@ export const practiceApi = {
   },
   members(orgId: string): MembershipView[] {
     const s = state()
-    if (!s.orgs.some((o) => o.org_id === orgId)) throw new ApiRequestError(404, 'NOT_FOUND', 'organization not found')
+    need(s, orgId, 'member:admin')
     return s.members.filter((m) => m.org_id === orgId)
   },
   putMember(orgId: string, body: MembershipUpsert): MembershipView {
     const s = state()
-    if (body.user_id === SAMPLE.me.user_id) throw new ApiRequestError(403, 'FORBIDDEN', 'you cannot change your own membership')
-    if (!sampleName(body.user_id)) {
+    const mine = need(s, orgId, 'member:admin')
+    if (body.user_id === current(s)) throw new ApiRequestError(403, 'FORBIDDEN', 'you cannot change your own membership')
+    if (!PRACTICE_PEOPLE.some((p) => p.user_id === body.user_id)) {
       throw new ApiRequestError(404, 'NOT_FOUND', 'In practice mode you can add Omar, Sam or Lea (sample people)')
+    }
+    const beyond = body.permissions.filter((p) => !mine.permissions.includes(p))
+    if (beyond.length) {
+      throw new ApiRequestError(403, 'FORBIDDEN', 'You cannot give what you cannot do yourself', { permissions: beyond })
     }
     const view: MembershipView = {
       membership_id: `practice-${orgId}-${body.user_id}`,
@@ -171,12 +230,14 @@ export const practiceApi = {
       approval_limit: body.approval_limit ?? null,
     }
     s.members = [...s.members.filter((m) => !(m.org_id === orgId && m.user_id === body.user_id)), view]
+    s.addedBy = { ...s.addedBy, [view.membership_id]: current(s) }
     write(s)
     return view
   },
   /** The real validator's saved report for a sample file; a valid one adds a snapshot. */
   sampleImport(orgId: string, which: 'demo_mini' | 'invalid'): ImportValidationReport {
     const s = state()
+    need(s, orgId, 'import:run')
     records(s, orgId)
     const report = (sampleImports as unknown as Record<string, ImportValidationReport>)[which]!
     if (report.valid) {
@@ -203,6 +264,7 @@ export const practiceApi = {
   },
   activateSnapshot(orgId: string, uuid: string): SnapshotSummary {
     const s = state()
+    need(s, orgId, 'snapshot:activate')
     const list = s.snapshots?.[orgId] ?? []
     const target = list.find((x) => x.snapshot_uuid === uuid)
     if (!target) throw new ApiRequestError(404, 'NOT_FOUND', 'snapshot not found')
@@ -221,6 +283,7 @@ export const practiceApi = {
   },
   createNetwork(orgId: string, entity: NetworkEntity, id: string, data: Record<string, unknown>): NetworkRecord {
     const s = state()
+    need(s, orgId, 'network:write')
     const list = records(s, orgId)
     if (list.some((r) => r.entity === entity && r.id === id)) {
       throw new ApiRequestError(409, 'CONFLICT', `${entity} record ${id} already exists`)
@@ -232,6 +295,7 @@ export const practiceApi = {
   },
   replaceNetwork(orgId: string, entity: NetworkEntity, id: string, data: Record<string, unknown>, version: number): NetworkRecord {
     const s = state()
+    need(s, orgId, 'network:write')
     const list = records(s, orgId)
     const i = list.findIndex((r) => r.entity === entity && r.id === id)
     const current = list[i]
@@ -248,6 +312,7 @@ export const practiceApi = {
   },
   deleteNetwork(orgId: string, entity: NetworkEntity, id: string, version: number): void {
     const s = state()
+    need(s, orgId, 'network:write')
     const list = records(s, orgId)
     const current = list.find((r) => r.entity === entity && r.id === id)
     if (!current) throw new ApiRequestError(404, 'NOT_FOUND', `${entity} record ${id} not found`)
