@@ -250,7 +250,7 @@ def test_create_replay_conflict_and_preconditions(client, demo, engines, tenants
     ]
     assert [r.status_code for r in bad] == [422, 422, 422]
 
-    for kind, ticket in (("n1_scan", "ENG-07"), ("robustness", "RES-04")):
+    for kind, ticket in (("n1_scan", "RES-02"), ("robustness", "RES-04")):
         r = analyse(client, a, cookies, inc, h, f"an-kind-{kind}", kind=kind)
         assert r.status_code == 501 and r.json()["error"]["details"]["ticket"] == ticket
 

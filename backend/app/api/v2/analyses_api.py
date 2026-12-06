@@ -33,11 +33,6 @@ if TYPE_CHECKING:
     from app.platform.analysis_store import AnalysisRecord
     from app.platform.incident_store import IncidentRecord
 
-OTHER_KIND_TICKETS = {
-    AnalysisKind.N1_SCAN: ("ENG-07", "Wassim"),
-    AnalysisKind.ROBUSTNESS: ("RES-04", "Aya 2"),
-}
-
 
 class InvalidAnalysisRequest(TraceDomainError):
     status, code = 422, "VALIDATION_ERROR"
@@ -142,7 +137,10 @@ def build_analyses_router() -> APIRouter:
         create,
         "kind `recover` runs the deterministic recover analysis on the worker (no action, "
         "greedy, bounded beam search, ranked: the best evaluated feasible alternative, never "
-        "a claimed optimum). `n1_scan` and `robustness` answer 501 until ENG-07 / RES-04. "
+        "a claimed optimum); it needs `incident_uuid`. `n1_scan` (no `incident_uuid`, else "
+        "422) and `robustness` (needs `incident_uuid`) run on the worker and store one typed "
+        "report as `job.result.report` (schema analysis.<kind>/1); each answers 501 "
+        "NOT_IMPLEMENTED until its computation is registered (RES-02 / RES-04, Aya 2). "
         "202: new analysis with its queued job; 200: idempotent replay (same key, same "
         "request); 409 IDEMPOTENCY_CONFLICT, SNAPSHOT_NOT_ACTIVE, NO_ACTIVE_SNAPSHOT, "
         "INCIDENT_SNAPSHOT_MISMATCH; 422 UNKNOWN_INCIDENT; 429 too many active jobs. Follow "
@@ -160,19 +158,25 @@ def build_analyses_router() -> APIRouter:
         response: Response,
         ctx: Annotated[RequestContext, Depends(requires("analysis:run"))],
     ) -> AnalysisView:
-        from app.platform.analysis_store import AnalysisStore, NewAnalysis
+        from app.jobs.analysis_reports import REPORT_KINDS, compute_for
+        from app.platform.analysis_store import NEEDS_INCIDENT, AnalysisStore, NewAnalysis
 
-        if body.kind != AnalysisKind.RECOVER:
-            ticket, owner = OTHER_KIND_TICKETS[body.kind]
+        kind = body.kind.value
+        if kind in REPORT_KINDS and compute_for(kind) is None:
             raise CapabilityUnavailable(
-                f"analysis kind {body.kind.value} is not implemented yet",
-                ticket=ticket,
-                owner=owner,
+                f"analysis kind {kind} is not implemented yet",
+                ticket=REPORT_KINDS[kind].ticket,
+                owner=REPORT_KINDS[kind].owner,
             )
-        if body.incident_uuid is None:
+        if kind in NEEDS_INCIDENT and body.incident_uuid is None:
             raise InvalidAnalysisRequest(
-                "a recover analysis needs incident_uuid",
-                errors=[{"loc": ["incident_uuid"], "msg": "required for kind recover"}],
+                f"a {kind} analysis needs incident_uuid",
+                errors=[{"loc": ["incident_uuid"], "msg": f"required for kind {kind}"}],
+            )
+        if kind not in NEEDS_INCIDENT and body.incident_uuid is not None:
+            raise InvalidAnalysisRequest(
+                f"a {kind} analysis takes no incident_uuid",
+                errors=[{"loc": ["incident_uuid"], "msg": f"must be null for kind {kind}"}],
             )
         _validated(SnapshotHash, body.snapshot_hash, "snapshot_hash")
         _validated(IdempotencyKey, body.idempotency_key, "idempotency_key")
@@ -200,8 +204,10 @@ def build_analyses_router() -> APIRouter:
             "While the job runs, `scenarios` is empty; they appear, all at once, when "
             "`job.status` is `succeeded`. Provenance (origin, snapshot hash, engine version), "
             "search budget and usage, unchecked loads and not-modelled inputs are in "
-            "`job.result` (schema analysis.recover/1). `pareto` and `coverage` are not produced "
-            "by ENG-05 (AI-* tickets).",
+            "`job.result` (schema analysis.recover/1). For `n1_scan` and `robustness`, "
+            "`scenarios` stays empty and the typed report is `job.result.report` (schema "
+            "analysis.<kind>/1). `pareto` and `coverage` are not produced by ENG-05 (AI-* "
+            "tickets).",
         ),
     )
     def get_analysis(

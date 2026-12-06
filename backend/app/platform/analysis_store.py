@@ -6,20 +6,24 @@ Creation (`create`) runs in **one** tenant transaction:
    analysis (HTTP 200); a different request is `409 IDEMPOTENCY_CONFLICT`. Keys are per
    tenant and are also the job's key (D-24), so a key already used by another job conflicts;
 2. precondition: `snapshot_hash` is the tenant's active snapshot (else 409
-   `SNAPSHOT_NOT_ACTIVE`), the incident exists (422 `UNKNOWN_INCIDENT`) and was reported on
-   that snapshot (409 `INCIDENT_SNAPSHOT_MISMATCH`);
-3. the `analysis.recover` job and the analysis row are inserted together (quota: 429).
+   `SNAPSHOT_NOT_ACTIVE`); for kinds with an incident (`recover`, `robustness`) the incident
+   exists (422 `UNKNOWN_INCIDENT`) and was reported on that snapshot (409
+   `INCIDENT_SNAPSHOT_MISMATCH`); `n1_scan` has no incident;
+3. the `analysis.<kind>` job and the analysis row are inserted together (quota: 429).
 
-Either both rows exist or neither does. Results are written by the worker with
-`write_result` inside its fenced success transaction (JobStore.succeed), so scenarios appear
+Either both rows exist or neither does. Results are written by the worker inside its fenced
+success transaction (JobStore.succeed): `write_result` for recover scenarios,
+`complete_report` for report kinds (the report itself is the job result), so a result appears
 exactly when the job turns `succeeded`, and a worker that lost its lease writes nothing.
+
+Report kinds (`n1_scan`, `robustness`) are read with `latest_report` and `report`.
 """
 
 from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import Connection, Engine, text
@@ -41,6 +45,21 @@ from app.platform.incident_store import (
 
 RESULT_SCHEMA = "analysis.recover/1"
 
+JOB_KIND_OF = {
+    "recover": JobKind.ANALYSIS_RECOVER,
+    "n1_scan": JobKind.ANALYSIS_N1_SCAN,
+    "robustness": JobKind.ANALYSIS_ROBUSTNESS,
+}
+"""Analysis kind -> the job kind that computes it (one job per analysis)."""
+NEEDS_INCIDENT = frozenset({"recover", "robustness"})
+"""Kinds analysed for one stored incident; `n1_scan` scans the snapshot's own failures."""
+REPORT_KINDS = frozenset({"n1_scan", "robustness"})
+"""Kinds whose result is one typed report stored as the job result (no scenario rows)."""
+
+
+def report_schema(kind: str) -> str:
+    return f"analysis.{kind}/1"
+
 
 class UnknownIncident(TraceDomainError):
     status, code = 422, "UNKNOWN_INCIDENT"
@@ -53,14 +72,14 @@ class IncidentSnapshotMismatch(Conflict):
 @dataclass(frozen=True)
 class NewAnalysis:
     kind: str
-    incident_uuid: UUID
+    incident_uuid: UUID | None
     snapshot_hash: str
     idempotency_key: str
 
     def body(self) -> dict[str, Any]:
         return {
             "kind": self.kind,
-            "incident_uuid": str(self.incident_uuid),
+            "incident_uuid": None if self.incident_uuid is None else str(self.incident_uuid),
             "snapshot_hash": self.snapshot_hash,
         }
 
@@ -83,6 +102,23 @@ class AnalysisRecord:
     recommended_plan_id: str | None = None
 
 
+@dataclass(frozen=True)
+class AnalysisInputs:
+    """What a worker reads about its analysis row (and its incident, if any)."""
+
+    kind: str
+    snapshot_hash: str
+    incident: Any | None
+    """IncidentRecord, or None for kinds without an incident (or a dangling id)."""
+    incident_uuid: UUID | None
+
+
+class StoredReport(NamedTuple):
+    analysis_id: UUID
+    report: dict[str, Any]
+    """`VulnerabilityReport` / `RobustnessReport` as JSON (`model_validate` it to type it)."""
+
+
 class AnalysisStore:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
@@ -99,10 +135,12 @@ class AnalysisStore:
         max_active: int | None = None,
         max_attempts: int = 3,
     ) -> tuple[AnalysisRecord, bool]:
-        """Returns (analysis, created). Only `kind = recover` reaches here (the API answers
-        501 for the others)."""
-        if request.kind != "recover":
+        """Returns (analysis, created). The API answers 501 for a report kind with no
+        registered computation before calling this (app.jobs.analysis_reports)."""
+        if request.kind not in JOB_KIND_OF:
             raise TraceDomainError(f"analysis kind {request.kind} is not handled by this store")
+        if (request.incident_uuid is None) == (request.kind in NEEDS_INCIDENT):
+            raise TraceDomainError(f"incident_uuid does not match analysis kind {request.kind}")
         body = request.body()
         with tenant_tx(self.engine, tenant_id) as conn:
             conn.execute(
@@ -136,32 +174,35 @@ class AnalysisStore:
                     snapshot_hash=request.snapshot_hash,
                     active_snapshot_hash=active_hash,
                 )
-            incident = IncidentStore.get_in(conn, request.incident_uuid)
-            if incident is None:
-                raise UnknownIncident(
-                    "incident not found", incident_uuid=str(request.incident_uuid)
-                )
-            if incident.draft.snapshot_id != snapshot.snapshot_id:
-                raise IncidentSnapshotMismatch(
-                    "the incident was reported on another snapshot",
-                    incident_snapshot_id=incident.draft.snapshot_id,
-                    snapshot_id=snapshot.snapshot_id,
-                )
+            if request.incident_uuid is not None:
+                incident = IncidentStore.get_in(conn, request.incident_uuid)
+                if incident is None:
+                    raise UnknownIncident(
+                        "incident not found", incident_uuid=str(request.incident_uuid)
+                    )
+                if incident.draft.snapshot_id != snapshot.snapshot_id:
+                    raise IncidentSnapshotMismatch(
+                        "the incident was reported on another snapshot",
+                        incident_snapshot_id=incident.draft.snapshot_id,
+                        snapshot_id=snapshot.snapshot_id,
+                    )
 
             analysis_id = new_id()
+            payload: dict[str, Any] = {
+                "analysis_id": str(analysis_id),
+                "snapshot_hash": request.snapshot_hash,
+                "max_simulations": max_simulations,
+            }
+            if request.incident_uuid is not None:
+                payload["incident_uuid"] = str(request.incident_uuid)
             job, _ = JobStore(self.engine).enqueue_in(
                 conn,
                 tenant_id,
                 JobRequest(
-                    kind=JobKind.ANALYSIS_RECOVER,
+                    kind=JOB_KIND_OF[request.kind],
                     idempotency_key=request.idempotency_key,
                     max_attempts=max_attempts,
-                    payload={
-                        "analysis_id": str(analysis_id),
-                        "incident_uuid": str(request.incident_uuid),
-                        "snapshot_hash": request.snapshot_hash,
-                        "max_simulations": max_simulations,
-                    },
+                    payload=payload,
                 ),
                 max_active=max_active,
             )
@@ -243,6 +284,55 @@ class AnalysisStore:
             ).scalar_one_or_none()
         return None if detail is None else ScenarioDetail.model_validate(detail)
 
+    def latest_report(self, tenant_id: UUID, kind: str, snapshot_hash: str) -> StoredReport | None:
+        """The report of the newest **succeeded** analysis of `kind` on that snapshot (by
+        completion time), or None. Queued, running, failed and cancelled analyses never
+        count, and another tenant's analyses are invisible (RLS)."""
+        if kind not in REPORT_KINDS:
+            raise TraceDomainError(f"analysis kind {kind} has no report")
+        with tenant_tx(self.engine, tenant_id) as conn:
+            row = conn.execute(
+                text(
+                    "SELECT a.id, j.result FROM analyses a JOIN jobs j ON j.id = a.job_id"
+                    " WHERE a.kind = :k AND a.snapshot_hash = :h AND j.status = 'succeeded'"
+                    " AND a.completed_at IS NOT NULL AND a.result_schema = :s"
+                    " ORDER BY a.completed_at DESC, a.created_at DESC, a.id DESC LIMIT 1"
+                ),
+                {"k": kind, "h": snapshot_hash, "s": report_schema(kind)},
+            ).first()
+        return None if row is None else StoredReport(row.id, row.result["report"])
+
+    def report(self, tenant_id: UUID, analysis_id: UUID, kind: str) -> dict[str, Any] | None:
+        """The stored report of that analysis, or None when there is no analysis of `kind`
+        with that id for this tenant **or** it has not succeeded (yet): use `get` for the
+        job status."""
+        if kind not in REPORT_KINDS:
+            raise TraceDomainError(f"analysis kind {kind} has no report")
+        with tenant_tx(self.engine, tenant_id) as conn:
+            row = conn.execute(
+                text(
+                    "SELECT j.result FROM analyses a JOIN jobs j ON j.id = a.job_id"
+                    " WHERE a.id = :a AND a.kind = :k AND j.status = 'succeeded'"
+                    " AND a.result_schema = :s"
+                ),
+                {"a": analysis_id, "k": kind, "s": report_schema(kind)},
+            ).first()
+        return None if row is None else row.result["report"]
+
+    def inputs(self, tenant_id: UUID, analysis_id: UUID) -> AnalysisInputs | None:
+        """The analysis row (kind, snapshot hash, incident) for the worker, or None."""
+        with tenant_tx(self.engine, tenant_id) as conn:
+            row = conn.execute(
+                text("SELECT kind, snapshot_hash, incident_id FROM analyses WHERE id = :a"),
+                {"a": analysis_id},
+            ).first()
+            if row is None:
+                return None
+            incident = None
+            if row.incident_id is not None:
+                incident = IncidentStore.get_in(conn, row.incident_id)
+            return AnalysisInputs(row.kind, row.snapshot_hash, incident, row.incident_id)
+
     def incident_and_request(self, tenant_id: UUID, analysis_id: UUID):
         """(IncidentRecord | None, analysis exists) for the worker."""
         with tenant_tx(self.engine, tenant_id) as conn:
@@ -265,16 +355,9 @@ class AnalysisStore:
         engine_version: str,
     ) -> None:
         """Runs inside JobStore.succeed's fenced transaction (tenant context already set)."""
-        updated = conn.execute(
-            text(
-                "UPDATE analyses SET engine_version = :v, result_schema = :s,"
-                " recommended_plan_id = :r, completed_at = now()"
-                " WHERE id = :a AND completed_at IS NULL"
-            ),
-            {"v": engine_version, "s": RESULT_SCHEMA, "r": recommended_plan_id, "a": analysis_id},
-        ).rowcount
-        if updated != 1:
-            raise TraceDomainError("analysis missing or already completed")
+        AnalysisStore._complete(
+            conn, analysis_id, RESULT_SCHEMA, engine_version, recommended_plan_id
+        )
         for row in rows:
             conn.execute(
                 text(
@@ -296,3 +379,28 @@ class AnalysisStore:
                     "d": row.detail.model_dump_json(),
                 },
             )
+
+    @staticmethod
+    def complete_report(conn: Connection, analysis_id: UUID, kind: str, engine_version: str):
+        """Marks a report analysis completed, inside JobStore.succeed's fenced transaction;
+        the report itself is the job result written by the same transaction."""
+        AnalysisStore._complete(conn, analysis_id, report_schema(kind), engine_version, None)
+
+    @staticmethod
+    def _complete(
+        conn: Connection,
+        analysis_id: UUID,
+        schema: str,
+        engine_version: str,
+        recommended_plan_id: str | None,
+    ) -> None:
+        updated = conn.execute(
+            text(
+                "UPDATE analyses SET engine_version = :v, result_schema = :s,"
+                " recommended_plan_id = :r, completed_at = now()"
+                " WHERE id = :a AND completed_at IS NULL"
+            ),
+            {"v": engine_version, "s": schema, "r": recommended_plan_id, "a": analysis_id},
+        ).rowcount
+        if updated != 1:
+            raise TraceDomainError("analysis missing or already completed")

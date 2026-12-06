@@ -232,7 +232,7 @@ export interface paths {
         put?: never;
         /**
          * Start a recover / N-1 / robustness analysis
-         * @description Permission: `analysis:run`. Idempotency: body idempotency_key. Pagination: none. Ticket: ENG-05. kind `recover` runs the deterministic recover analysis on the worker (no action, greedy, bounded beam search, ranked: the best evaluated feasible alternative, never a claimed optimum). `n1_scan` and `robustness` answer 501 until ENG-07 / RES-04. 202: new analysis with its queued job; 200: idempotent replay (same key, same request); 409 IDEMPOTENCY_CONFLICT, SNAPSHOT_NOT_ACTIVE, NO_ACTIVE_SNAPSHOT, INCIDENT_SNAPSHOT_MISMATCH; 422 UNKNOWN_INCIDENT; 429 too many active jobs. Follow progress with GET /jobs/{job.job_id}/events (SSE).
+         * @description Permission: `analysis:run`. Idempotency: body idempotency_key. Pagination: none. Ticket: ENG-05. kind `recover` runs the deterministic recover analysis on the worker (no action, greedy, bounded beam search, ranked: the best evaluated feasible alternative, never a claimed optimum); it needs `incident_uuid`. `n1_scan` (no `incident_uuid`, else 422) and `robustness` (needs `incident_uuid`) run on the worker and store one typed report as `job.result.report` (schema analysis.<kind>/1); each answers 501 NOT_IMPLEMENTED until its computation is registered (RES-02 / RES-04, Aya 2). 202: new analysis with its queued job; 200: idempotent replay (same key, same request); 409 IDEMPOTENCY_CONFLICT, SNAPSHOT_NOT_ACTIVE, NO_ACTIVE_SNAPSHOT, INCIDENT_SNAPSHOT_MISMATCH; 422 UNKNOWN_INCIDENT; 429 too many active jobs. Follow progress with GET /jobs/{job.job_id}/events (SSE).
          */
         post: operations["create_analysis_api_v2_orgs__org_id__analyses_post"];
         delete?: never;
@@ -250,7 +250,7 @@ export interface paths {
         };
         /**
          * Analysis with verified scenarios, Pareto set, coverage
-         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: ENG-05. While the job runs, `scenarios` is empty; they appear, all at once, when `job.status` is `succeeded`. Provenance (origin, snapshot hash, engine version), search budget and usage, unchecked loads and not-modelled inputs are in `job.result` (schema analysis.recover/1). `pareto` and `coverage` are not produced by ENG-05 (AI-* tickets).
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: ENG-05. While the job runs, `scenarios` is empty; they appear, all at once, when `job.status` is `succeeded`. Provenance (origin, snapshot hash, engine version), search budget and usage, unchecked loads and not-modelled inputs are in `job.result` (schema analysis.recover/1). For `n1_scan` and `robustness`, `scenarios` stays empty and the typed report is `job.result.report` (schema analysis.<kind>/1). `pareto` and `coverage` are not produced by ENG-05 (AI-* tickets).
          */
         get: operations["get_analysis_api_v2_orgs__org_id__analyses__analysis_id__get"];
         put?: never;

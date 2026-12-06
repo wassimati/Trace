@@ -18,7 +18,7 @@ Everything on this page is implemented and tested. What is not implemented is li
 |---|---|
 | `POST /api/v2/orgs/{org}/incidents` (IncidentDraft, optional `Idempotency-Key`) | 201 new · 200 replay · 409 `SNAPSHOT_NOT_ACTIVE` / `NO_ACTIVE_SNAPSHOT` / `IDEMPOTENCY_CONFLICT` · 422 `UNKNOWN_SUBJECT`, `DURATION_REQUIRED`, `INCIDENT_AFTER_ARRIVAL`, `INCIDENT_OUTSIDE_HORIZON`, `INCIDENT_TIME_NOT_SUPPORTED` |
 | `GET …/incidents?cursor=&limit=` | `Page[IncidentView]`, newest first |
-| `POST …/analyses` (`CreateAnalysis`) | 202 new (AnalysisView with its queued job) · 200 replay · 409 `IDEMPOTENCY_CONFLICT`, `SNAPSHOT_NOT_ACTIVE`, `INCIDENT_SNAPSHOT_MISMATCH` · 422 `UNKNOWN_INCIDENT` · 429 · 501 for `n1_scan` (ENG-07) and `robustness` (RES-04) |
+| `POST …/analyses` (`CreateAnalysis`) | 202 new (AnalysisView with its queued job) · 200 replay · 409 `IDEMPOTENCY_CONFLICT`, `SNAPSHOT_NOT_ACTIVE`, `INCIDENT_SNAPSHOT_MISMATCH` · 422 `UNKNOWN_INCIDENT` · 422 `VALIDATION_ERROR` (`incident_uuid` missing for `recover`/`robustness`, given for `n1_scan`) · 429 · 501 for `n1_scan` (RES-02) and `robustness` (RES-04) until their computation is registered ([below](#report-analyses-n1_scan-robustness)) |
 | `GET …/analyses/{id}` | `AnalysisView`: `scenarios` empty until the job succeeds, then all at once |
 | `GET …/analyses/{id}/scenarios/{scenario_id}` | v1-shaped `ScenarioDetail` (plan, result, events, causal paths, overlay) |
 | `GET …/jobs/{job_id}/events` (SSE) | progress of the analysis job (PLT-03) |
@@ -243,6 +243,106 @@ without any model call and compare: see
 Money is integer minor units in `metrics` (`Money{amount_minor, currency}`). No percentage
 is reported anywhere (so no division by a zero baseline). The euro values inside
 `ScenarioDetail` are display values derived from the same integers.
+
+## Report analyses (n1_scan, robustness)
+
+`n1_scan` (RES-02) and `robustness` (RES-04) are **Aya 2's** analyses. The platform runs
+them exactly like `recover` (same `POST /analyses`, same transaction: idempotency, active
+snapshot, incident checks, quota, RLS; same worker, SSE progress, cancellation, lease fence),
+but it contains no resilience algorithm. Module: `backend/app/jobs/analysis_reports.py`.
+
+**The seam.** A report computation is a function
+
+```python
+def compute(inputs: ReportInputs) -> VulnerabilityReport | RobustnessReport: ...
+```
+
+`ReportInputs`: `tenant_id`, `analysis_id`, `snapshot` (the exact `WorldSnapshotV2`, loaded
+by content hash and re-hashed), `snapshot_hash`, `incident` (the engine `Incident` built with
+`engine_incident`, same rules as recover; `None` for `n1_scan`), `engine_version`
+(`app.engine.simulator.ENGINE_VERSION`), `evaluation_budget` (`TRACE_ANALYSIS_MAX_SIMULATIONS`),
+`checkpoint()` (call before each engine evaluation: raises on cancel, timeout, lease loss; do
+not catch it) and `progress(fraction, message)` (SSE event + checkpoint; one transaction, so
+not in tight loops).
+
+**Registration.** `register_report(kind, compute)` registers the computation **and** the
+job kind (`analysis.n1_scan` / `analysis.robustness`, queue `cpu`, `direct=False`). It runs at
+import time from a fixed list, `_register_module_reports()` at the bottom of
+`analysis_reports.py`, which is imported by the job registry in the API and in the worker.
+On this branch the list is empty, so both kinds answer **501 `NOT_IMPLEMENTED`** with
+`details: {ticket: RES-02 | RES-04, owner: Aya 2}` (no mock results). Aya 2 adds one line:
+
+```python
+def _register_module_reports() -> None:
+    from app.resilience import jobs  # noqa: F401  (registers n1_scan, robustness)
+```
+
+and in `app/resilience/jobs.py` (her module; it needs only this seam from `app.jobs`, and
+that one import line is the only place `app.jobs` refers to `app.resilience`):
+
+```python
+from app.jobs.analysis_reports import ReportInputs, register_report
+
+def _n1(inputs: ReportInputs) -> VulnerabilityReport:
+    ...  # her choices: failure template, search, budget split; inputs.checkpoint() per evaluation
+
+register_report("n1_scan", _n1)
+register_report("robustness", _robust)
+```
+
+**What the job checks** before storing: the analysis row matches the job (kind, snapshot,
+incident), the returned object is the kind's model (`REPORT_TYPE_MISMATCH`), it re-validates
+(`REPORT_INVALID`), and `report.provenance.snapshot_hash` equals the analysis snapshot
+(`REPORT_SNAPSHOT_MISMATCH`: a report for another snapshot is never stored). Engine input
+errors are `ENGINE_INPUT_ERROR`; unsupported incidents keep their `engine_incident` code. All
+are permanent (no retry); messages are fixed texts, never exception text. Any other exception
+is `HANDLER_ERROR` (worker rule).
+
+**Result** (`job.result`, schema `analysis.<kind>/1`), committed with the analysis row's
+`completed_at` / `result_schema` / `engine_version` in the fenced success transaction:
+
+```json
+{
+  "schema": "analysis.n1_scan/1",
+  "analysis_id": "…",
+  "origin": "ENGINE",
+  "report": { "provenance": {…}, "failures": […], "coverage": {…} },
+  "provenance": {"origin": "ENGINE", "snapshot_hash": "sha256:…", "engine_version": "1.0.0",
+                 "incident_uuid": null, "evaluation_budget": 100}
+}
+```
+
+`origin` is the report's own `provenance.origin`, stored as given (honesty rule: only
+`ENGINE` reports may be shown as results). No scenario rows are written; `AnalysisView.scenarios`
+stays empty for report kinds.
+
+**Read side** (for Aya 2's GET endpoints; the routes are hers, not added here):
+
+- `AnalysisStore.latest_report(tenant_id, kind, snapshot_hash) -> StoredReport(analysis_id,
+  report) | None`: the newest **succeeded** analysis of that kind on that snapshot (by
+  completion time); queued, running, failed and cancelled ones never count.
+- `AnalysisStore.report(tenant_id, analysis_id, kind) -> dict | None`: that analysis's report,
+  or None if it does not exist for this tenant, is another kind, or has not succeeded (use
+  `get` for the job status).
+
+Handler sketch for `GET …/vulnerabilities` and `GET …/analyses/{id}/robustness`:
+
+```python
+found = AnalysisStore(ctx.engine).latest_report(ctx.tenant_id, "n1_scan", active_hash)
+if found is None: raise NotFound("no vulnerability report for the active snapshot")
+return VulnerabilityReport.model_validate(found.report)
+
+report = AnalysisStore(ctx.engine).report(ctx.tenant_id, _uuid(analysis_id, "analysis"), "robustness")
+if report is None: raise NotFound("robustness report not found")
+return RobustnessReport.model_validate(report)
+```
+
+**What stays Aya 2's:** the algorithms (`app/resilience/n1.py`, `robust.py`), which failures,
+plans and repair grid to evaluate, the budget split, the GET routes and their response
+shapes, and the golden oracles. Tests: `tests/platform/test_analysis_reports.py` registers
+**test-fixture** computations only (one real no-action engine evaluation per vehicle; not an
+N-1 scan) to verify 501, 202 + worker + stored report, snapshot / type mismatch never stored,
+replay and conflict, tenant isolation, cancellation and `latest_report` ordering.
 
 ## Verification
 

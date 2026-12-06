@@ -236,6 +236,7 @@ def _register_platform_handlers() -> None:
     from app.imports import job  # noqa: F401  (registers import.validate, TEN-05)
     from app.jobs import (
         analysis_recover,  # noqa: F401  (registers analysis.recover)
+        analysis_reports,  # noqa: F401  (registers analysis.n1_scan, analysis.robustness)
         snapshot_compile,  # noqa: F401  (registers snapshot.compile)
     )
 
