@@ -414,3 +414,31 @@ def test_real_n1_scan_stops_when_cancelled_between_evaluations(org, engines):
     with pytest.raises(Stop):
         n1_scan(inputs)
     assert calls == [1]
+
+
+def test_get_vulnerabilities_serves_the_latest_scan_of_the_active_snapshot_only(
+    client, org, engines
+):
+    from tests.platform.test_analyses import activate_settings_only
+
+    vuln = url(org["tenant"], "vulnerabilities")
+    r = client.get(vuln, headers=org["cookies"])
+    assert r.status_code == 404, r.text  # no scan yet
+
+    created = create(client, org, "rep-vuln-1")
+    assert created.status_code == 202, created.text
+    assert work(engines) == [True]
+    view = fetch(client, org, created.json()["analysis_id"])
+    assert view["job"]["status"] == "succeeded", view
+    stored = AnalysisStore(engines[0]).report(
+        org["tenant"], uuid.UUID(view["analysis_id"]), "n1_scan"
+    )
+    r = client.get(vuln, headers=org["cookies"])
+    assert r.status_code == 200, r.text
+    assert r.json() == stored
+    assert r.json()["provenance"]["snapshot_hash"] == org["hash"]
+
+    # another snapshot becomes active: the old scan is not served for it
+    activate_settings_only(engines, org["tenant"], {**org["doc"], "horizon_min": 4320})
+    r = client.get(vuln, headers=org["cookies"])
+    assert r.status_code == 404, r.text

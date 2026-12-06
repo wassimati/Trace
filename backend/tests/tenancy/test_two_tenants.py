@@ -116,6 +116,15 @@ def world(client, engines, tenants, member):
     )
     assert approved.status_code == 201, approved.text
 
+    # A real N-1 scan (RES-02 on the worker), so GET /vulnerabilities has A's report to protect.
+    scan = client.post(
+        url(a, "analyses"),
+        json={"kind": "n1_scan", "snapshot_hash": digest, "idempotency_key": "iso-n1-0001"},
+        headers=cookies,
+    )
+    assert scan.status_code == 202, scan.text
+    assert work(engines) == [True]
+
     # An import last: it writes network records, which would make the snapshot above stale.
     up = client.post(
         url(a, "imports"),

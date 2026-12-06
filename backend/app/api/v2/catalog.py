@@ -482,6 +482,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 2",
         VulnerabilityReport,
         tags=("prevent",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",

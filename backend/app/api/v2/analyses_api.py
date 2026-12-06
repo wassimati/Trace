@@ -24,7 +24,7 @@ from app.api.v2.schemas import (
     Page,
 )
 from app.domain.results import ScenarioDetail
-from app.domain.v2.analysis import SnapshotHash
+from app.domain.v2.analysis import SnapshotHash, VulnerabilityReport
 from app.domain.v2.incident import IncidentDraft
 from app.domain.v2.jobs import IdempotencyKey
 from app.platform.errors import CapabilityUnavailable, NotFound, TraceDomainError
@@ -244,5 +244,33 @@ def build_analyses_router() -> APIRouter:
         if detail is None:
             raise NotFound("scenario not found")
         return detail
+
+    vulnerabilities = _endpoint("GET", org + "/vulnerabilities")
+
+    @router.get(
+        vulnerabilities.path,
+        **_route_args(
+            vulnerabilities,
+            "The report of the newest succeeded `n1_scan` analysis on the snapshot that is "
+            "active now (RES-02, computed by Aya 2's scan on the worker). 404 when there is no "
+            "active snapshot or no succeeded scan on it yet: start one with "
+            "`POST /analyses {kind: n1_scan}`. A scan of an older snapshot is never returned.",
+        ),
+    )
+    def get_vulnerabilities(
+        ctx: Annotated[RequestContext, Depends(requires("analysis:read"))],
+    ) -> VulnerabilityReport:
+        from app.platform.analysis_store import AnalysisStore
+        from app.platform.snapshot_store import SnapshotStore
+
+        active = SnapshotStore(ctx.engine).active(ctx.tenant_id)
+        if active is None:
+            raise NotFound("no active snapshot")
+        stored = AnalysisStore(ctx.engine).latest_report(
+            ctx.tenant_id, "n1_scan", active.content_hash
+        )
+        if stored is None:
+            raise NotFound("no N-1 scan has succeeded on the active snapshot yet")
+        return VulnerabilityReport.model_validate(stored.report)
 
     return router

@@ -853,10 +853,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED RES-02, Aya 2] Latest N-1 vulnerability report for the active snapshot
-         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until RES-02 lands.
+         * Latest N-1 vulnerability report for the active snapshot
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: RES-02. The report of the newest succeeded `n1_scan` analysis on the snapshot that is active now (RES-02, computed by Aya 2's scan on the worker). 404 when there is no active snapshot or no succeeded scan on it yet: start one with `POST /analyses {kind: n1_scan}`. A scan of an older snapshot is never returned.
          */
-        get: operations["get__orgs__org_id__vulnerabilities_api_v2_orgs__org_id__vulnerabilities_get"];
+        get: operations["get_vulnerabilities_api_v2_orgs__org_id__vulnerabilities_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6812,7 +6812,7 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__vulnerabilities_api_v2_orgs__org_id__vulnerabilities_get: {
+    get_vulnerabilities_api_v2_orgs__org_id__vulnerabilities_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6866,15 +6866,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
