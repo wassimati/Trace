@@ -5,7 +5,9 @@ Two independent checks:
 1. Against `equivalence_reference.json`, produced by the engine before the ENG-03 hot-path
    changes (see `equivalence_corpus.py`): every evaluated plan (feasible or not), the greedy
    choice, the ranked search output, `options_for_leg` and `alternatives`, on 9 cases.
-2. The direct topological order against NetworkX's, on every one- and two-action plan of the
+2. Live A/B in this process: a SnapshotEngine evaluating with its result memo against one with
+   the memo disabled (the construction path without sharing), over the same corpus.
+3. The direct topological order against NetworkX's, on every one- and two-action plan of the
    corpus, and on a cyclic world.
 """
 
@@ -46,6 +48,12 @@ def test_outputs_match_the_pre_optimisation_engine(name: str) -> None:
     for n, (g, w) in enumerate(zip(got["evaluations"], want["evaluations"], strict=False)):
         assert g == w, f"evaluation #{n} differs"
     assert got == want
+
+
+@pytest.mark.parametrize("name", sorted(n for n, c in CASES.items() if c.kind == "v2"))
+def test_result_memo_changes_nothing(name: str) -> None:
+    plain = SnapshotEngine(memo=False)
+    assert run_case(CASES[name], plain) == run_case(CASES[name], SnapshotEngine())
 
 
 def _states():
