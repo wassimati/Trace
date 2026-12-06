@@ -93,4 +93,13 @@ describe('AppShell', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Home' }))
     expect(screen.getByRole('link', { name: /Dana Dispatcher/ })).toHaveTextContent('North Freight')
   })
+
+  it('on a small screen the same menu opens from the top bar and closes after choosing a page', async () => {
+    renderAt('/')
+    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = screen.getByRole('dialog', { name: 'Menu' })
+    await userEvent.click(within(menu).getByRole('link', { name: 'Workspace' }))
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'No run open' })).toBeInTheDocument()
+  })
 })
