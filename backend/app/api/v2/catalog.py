@@ -535,18 +535,27 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "PLT-09",
         "Wassim",
         list[ProviderStatus],
+        preconditions="read-only; shared providers plus the caller's tenant only",
         tags=("integrations",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
         ORG + "/fuel-prices",
-        "Fuel price observations near the tenant's sites",
+        "Fuel price observations for one country (shared reference data, last good refresh)",
         "network:read",
         "PLT-09",
         "Wassim",
         s.Page[FuelPriceObservation],
+        errors=(*AUTH, 404, 422),
         paginated=True,
+        preconditions=(
+            "read-only; `country` required; no station-to-site matching yet; 503 "
+            "SOURCE_DISABLED when the source licence is unverified, 503 PROVIDER_UNAVAILABLE "
+            "when no refresh has stored data"
+        ),
         tags=("integrations",),
+        status=IMPLEMENTED,
     ),
     E(
         "POST",

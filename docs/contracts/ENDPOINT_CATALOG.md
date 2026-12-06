@@ -56,8 +56,8 @@ Rules for every v2 endpoint:
 | POST | `/api/v2/orgs/{org_id}/decisions` | decision:approve | DecisionApprovalRequest | DecisionRecord | 201 | 401, 403, 404, 409, 422 | no | body idempotency_key | 409 STALE_SNAPSHOT if base_snapshot_hash is not active; 409 if the fresh evaluation differs from expected_objective; 403 above approval_limit | ENG-06 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/decisions` | decision:read | — | Page[DecisionRecord] | 200 | 401, 403, 404 | yes | — | — | ENG-06 / Wassim | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/copilot/messages` | analysis:read | CopilotMessage | CopilotReply | 200 | 401, 403, 404, 422, 429, 503, 501 | no | — | — | AI-14 / Soultane | PLANNED |
-| GET | `/api/v2/orgs/{org_id}/integrations/status` | integration:admin | — | list | 200 | 401, 403, 404, 501 | no | — | — | PLT-09 / Wassim | PLANNED |
-| GET | `/api/v2/orgs/{org_id}/fuel-prices` | network:read | — | Page[FuelPriceObservation] | 200 | 401, 403, 404, 501 | yes | — | — | PLT-09 / Wassim | PLANNED |
+| GET | `/api/v2/orgs/{org_id}/integrations/status` | integration:admin | — | list | 200 | 401, 403, 404 | no | — | read-only; shared providers plus the caller's tenant only | PLT-09 / Wassim | IMPLEMENTED |
+| GET | `/api/v2/orgs/{org_id}/fuel-prices` | network:read | — | Page[FuelPriceObservation] | 200 | 401, 403, 404, 422 | yes | — | read-only; `country` required; no station-to-site matching yet; 503 SOURCE_DISABLED when the source licence is unverified, 503 PROVIDER_UNAVAILABLE when no refresh has stored data | PLT-09 / Wassim | IMPLEMENTED |
 | POST | `/api/v2/acknowledgements/{token}` | — | — | Acknowledgement | 200 | 404, 410, 501 | no | repeatable | token signed, unexpired, single decision | TEN-08 / Aya 1 | PLANNED |
 
-39 endpoints: 15 implemented, 24 planned.
+39 endpoints: 17 implemented, 22 planned.

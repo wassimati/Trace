@@ -19,6 +19,8 @@ from app.api import routes_health, routes_runs, routes_sessions, routes_world
 from app.api.errors import TraceError, install_error_handlers
 from app.api.v2.routes import build_router as build_v2_router
 from app.config import APP_VERSION, Settings, get_settings
+from app.integrations.runner import ProviderRunner
+from app.integrations.store import InMemoryProviderStore
 from app.platform.ids import correlation_id
 from app.platform.metrics import Registry
 
@@ -40,6 +42,9 @@ def create_app() -> FastAPI:
     install_error_handlers(app)
     metrics = Registry()
     app.state.metrics = metrics
+    # PLT-09: process-local provider store (D-73). Nothing refreshes it yet (no scheduler):
+    # fuel FR answers 503 PROVIDER_UNAVAILABLE and its status UNCONFIGURED until a refresh.
+    app.state.providers = ProviderRunner(InMemoryProviderStore())
 
     @app.middleware("http")
     async def correlate_and_measure(request: Request, call_next):
