@@ -235,6 +235,7 @@ register(
 def _register_platform_handlers() -> None:
     from app.jobs import (
         analysis_recover,  # noqa: F401  (registers analysis.recover)
+        analysis_reports,  # noqa: F401  (registers analysis.n1_scan, analysis.robustness)
         snapshot_compile,  # noqa: F401  (registers snapshot.compile)
     )
 
