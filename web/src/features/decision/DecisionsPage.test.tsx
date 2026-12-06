@@ -71,7 +71,7 @@ function server({ approve }: { approve: 'ok' | 'stale' }) {
     }
     if (url.startsWith(`/api/v2/orgs/${ORG}/decisions`) && method === 'POST') {
       if (approve === 'stale')
-        return json({ error: { code: 'STALE_SNAPSHOT', message: 'changed', details: { changed: ['vehicles/T-03'] } } }, 409)
+        return json({ error: { code: 'STALE_SNAPSHOT', message: 'changed', details: { changed: [{ entity: 'vehicles', id: 'T-03', change: 'modified' }] } } }, 409)
       return json({ decision_id: 'd', plan_id: 'P-1', sequence: 1, objective: money(6500), status: 'APPROVED', approved_at: '2026-12-05T00:00:00Z' }, 201)
     }
     if (url.startsWith(`/api/v2/orgs/${ORG}/decisions`)) return json({ items: [] })
@@ -124,6 +124,8 @@ describe('Decisions page (TEN-07)', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Approve' })[0]!)
     expect(await screen.findByText(/The network changed since this check \(vehicles\/T-03\)/)).toBeInTheDocument()
     for (const b of screen.getAllByRole('button', { name: 'Approve' })) expect(b).toBeDisabled()
+    // checked on the active snapshot and still stale: the edits need a new snapshot first
+    expect(screen.getByRole('link', { name: 'Data page' })).toHaveAttribute('href', `/account/orgs/${ORG}/data`)
   })
 
   it('practice mode says plainly that approval needs the real engine', async () => {

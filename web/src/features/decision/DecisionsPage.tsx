@@ -265,7 +265,7 @@ function Analysis({
     onError: (e) => {
       if (e instanceof ApiRequestError && e.code === 'STALE_SNAPSHOT') {
         const changed = e.details.changed
-        setStaleFromServer(Array.isArray(changed) ? changed.map(String) : [])
+        setStaleFromServer(Array.isArray(changed) ? changed.map(changeLabel) : [])
         void queryClient.invalidateQueries({ queryKey: ['v2', 'snapshots', orgId] })
       }
     },
@@ -286,8 +286,18 @@ function Analysis({
           <span className="flex items-center gap-2">
             <TriangleAlert className="size-4 shrink-0" aria-hidden />
             The network changed since this check
-            {staleFromServer && staleFromServer.length > 0 ? ` (${staleFromServer.join(', ')})` : ''}. Check it again before
-            approving.
+            {staleFromServer && staleFromServer.length > 0 ? ` (${staleFromServer.join(', ')})` : ''}.{' '}
+            {staleFromServer !== null && a.snapshot_hash === active.content_hash ? (
+              <>
+                The edits are not in the active snapshot yet: build and activate a new one on the{' '}
+                <Link to={`/account/orgs/${orgId}/data`} className="underline">
+                  Data page
+                </Link>
+                , then check again.
+              </>
+            ) : (
+              'Check it again before approving.'
+            )}
           </span>
           <Button size="sm" variant="outline" onClick={onRecheck} disabled={rechecking}>
             <RefreshCw aria-hidden /> Check again
@@ -351,4 +361,14 @@ function DecisionLog({ orgId }: { orgId: string }) {
       </ul>
     </section>
   )
+}
+
+/** One entry of STALE_SNAPSHOT `details.changed`: the API sends `{entity, id, change}`
+ * (ENG-06); `{entity: 'network', id: 'watermark'}` means a record was edited and restored. */
+function changeLabel(c: unknown): string {
+  if (c && typeof c === 'object' && 'entity' in c && 'id' in c) {
+    const { entity, id } = c as { entity: unknown; id: unknown }
+    return id === 'watermark' ? 'a record was edited' : `${String(entity)}/${String(id)}`
+  }
+  return String(c)
 }
