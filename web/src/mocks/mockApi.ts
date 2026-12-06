@@ -29,6 +29,8 @@ import scenarioDetailCompound from './fixtures/scenario_detail_compound.json'
 import sessionCreated from './fixtures/session_created.json'
 import worldGraph from './fixtures/world_graph.json'
 import scenarioDetailAiLosing from './local/scenario_detail_ai_losing.json'
+import scenarioDetailBaseline from './local/scenario_detail_baseline.json'
+import scenarioDetailGreedy from './local/scenario_detail_greedy.json'
 import seedWorld from './local/world_demo_mini.json'
 import type {
   CreateRunRequest,
@@ -61,6 +63,9 @@ function mockRun(view: RunView, events: RunEvent[]): MockRun {
 // JSON imports widen string unions (e.g. event `type`) to `string`, so cast via unknown.
 const compound = scenarioDetailCompound as unknown as ScenarioDetail
 const aiLosing = scenarioDetailAiLosing as unknown as ScenarioDetail
+// "No action" and the greedy "Quick fix", evaluated by the engine (local/generate_baseline_greedy.py)
+const baselineDetail = scenarioDetailBaseline as unknown as ScenarioDetail
+const greedyDetail = scenarioDetailGreedy as unknown as ScenarioDetail
 
 /** The generated run plus the AI plan that loses: it ranks 2nd (€325), before greedy and no action. */
 function withAiLosingPlan(view: RunView): RunView {
@@ -86,6 +91,8 @@ const runs: Record<string, MockRun> = {
 const scenarioDetails: Record<string, ScenarioDetail> = {
   [compound.summary.scenario_id]: compound,
   [aiLosing.summary.scenario_id]: aiLosing,
+  [baselineDetail.summary.scenario_id]: baselineDetail,
+  [greedyDetail.summary.scenario_id]: greedyDetail,
 }
 
 export class MockNotFound extends Error {}

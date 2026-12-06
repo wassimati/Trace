@@ -1,69 +1,121 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Play } from 'lucide-react'
-import { Link } from 'react-router'
-import { getHealth } from '@/api/client'
-import { Button } from '@/ui/primitives/button'
+import { CircleAlert, CircleCheck } from 'lucide-react'
+import { ApiRequestError, getHealth } from '@/api/client'
+import { useDemoMode } from '@/api/demoMode'
+import { CardSkeleton } from '@/ui/skeleton'
+import { ErrorState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
-import { ChainReaction } from './ChainReaction'
-import { WRITE_STATE } from './demo'
+import { CostChart } from './CostChart'
+import { FleetList } from './FleetList'
+import { IncidentCard } from './IncidentCard'
+import { NetworkMap } from './NetworkMap'
+import { OperationsSummary } from './OperationsSummary'
+import { PlanCompare } from './PlanCompare'
+import { useOverview } from './useOverview'
 
 /**
- * Home (Aya 1): a welcome page with one sentence and two ways to start, nothing else to read.
- * How TRACE works, why the AI can be trusted and the demo numbers live in the demo (/demo).
+ * Overview (Aya 1, UI rebuild phase 2), laid out like a calm operations dashboard: the end
+ * result first (KPI strip), then cost over the day and the network map, then the fleet, the
+ * live incident and the plan comparison. Every figure comes from the T-07 demo run (a real
+ * engine run, or the labelled sample run in demo mode); each card has its own loading and
+ * error state, so one failing call never blanks the page.
  */
 export function OverviewPage() {
-  useDocumentTitle('Home')
+  useDocumentTitle('Overview')
+  const { world, index, story, details, detailsPending, detailsError, retryDetails } = useOverview()
+  const incident = story.data?.incident
+
   return (
-    <div className="flex min-h-full flex-col">
-      <section
-        aria-labelledby="hero-h"
-        className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-6 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
-      >
-        <div>
-          <p className="text-sm font-semibold tracking-wider text-recovery uppercase">Welcome to TRACE</p>
-          <h1 id="hero-h" className="mt-4 text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
-            When a truck breaks down, find a better fix in seconds.
-          </h1>
-          <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-            TRACE replays the delivery day, tests many possible fixes and shows you the best one it checked, with
-            the proof.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg">
-              <Link to="/demo">
-                <Play aria-hidden /> Start the 1-minute demo
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link to="/guided" state={WRITE_STATE}>
-                Report a breakdown <ArrowRight aria-hidden />
-              </Link>
-            </Button>
-          </div>
-          <p className="mt-4 text-sm text-muted-foreground">New here? Start with the demo: no setup, no account.</p>
+    <div className="mx-auto max-w-[1400px] space-y-6 px-4 py-6 lg:px-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {world.data?.synthetic ? 'Demo delivery network · synthetic data, no real company' : 'Your delivery network today'}
+        </p>
+      </div>
+
+      {story.isPending ? (
+        <CardSkeleton label="Loading today's disruption…" className="h-56" />
+      ) : story.isError ? (
+        <ErrorState
+          title="Could not load today's disruption"
+          message={errorText(story.error)}
+          code={story.error instanceof ApiRequestError ? story.error.code : undefined}
+          onRetry={() => void story.refetch()}
+        />
+      ) : story.data ? (
+        <OperationsSummary story={story.data} index={index} />
+      ) : (
+        <ErrorState title="No result to show" message="The demo run finished without a recommended plan." onRetry={() => void story.refetch()} />
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-5">
+          {story.data && Object.keys(details).length > 0 && !detailsPending ? (
+            <CostChart details={details} decisionTime={story.data.incident.decision_time} />
+          ) : detailsError ? (
+            <ErrorState title="Could not load the plans' results" message={errorText(detailsError)} onRetry={retryDetails} />
+          ) : story.isError ? null : (
+            <CardSkeleton label="Loading the cost chart…" className="h-96" />
+          )}
         </div>
-        <ChainReaction />
-      </section>
+        <div className="min-w-0 lg:col-span-7">
+          {index && incident ? (
+            <NetworkMap index={index} incidentTruck={incident.target_vehicle_id} decisionTime={incident.decision_time} />
+          ) : world.isError ? (
+            <ErrorState title="Could not load the network" message={errorText(world.error)} onRetry={() => void world.refetch()} />
+          ) : story.isError ? null : (
+            <CardSkeleton label="Loading the network map…" className="h-96" />
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+        {index && incident ? (
+          <FleetList index={index} incidentTruck={incident.target_vehicle_id} />
+        ) : world.isError || story.isError ? null : (
+          <CardSkeleton label="Loading the fleet…" />
+        )}
+        {story.data ? <IncidentCard story={story.data} baseline={details.doNothing} index={index} /> : null}
+        {story.data ? <PlanCompare story={story.data} /> : null}
+      </div>
+
       <SystemStatus />
     </div>
   )
 }
 
-/** One quiet status line from GET /api/health, at the bottom. */
+function errorText(error: unknown): string {
+  if (error instanceof ApiRequestError && error.status === 0) return 'The server cannot be reached. Turn on demo mode to see the sample data.'
+  return error instanceof Error ? error.message : 'Unknown error'
+}
+
+/** One quiet status line from GET /api/health, at the bottom. Icon + words, not colour alone. */
 function SystemStatus() {
-  const health = useQuery({ queryKey: ['health'], queryFn: getHealth, retry: false })
+  const demo = useDemoMode()
+  const health = useQuery({ queryKey: ['health', demo], queryFn: getHealth, retry: false, enabled: !demo })
+  if (demo) {
+    return (
+      <section aria-label="System status" className="border-t border-border pt-4">
+        <p className="flex items-center gap-x-5 text-sm text-muted-foreground">
+          <span className="text-xs font-semibold tracking-wider uppercase">System</span>
+          Demo mode: no server is used.
+        </p>
+      </section>
+    )
+  }
   return (
-    <section aria-label="System status" className="mx-auto w-full max-w-6xl border-t border-border-strong px-6 py-4">
+    <section aria-label="System status" className="border-t border-border pt-4">
       <p className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground" aria-live="polite">
         <span className="text-xs font-semibold tracking-wider uppercase">System</span>
         {health.isPending && <span>Checking…</span>}
-        {health.isError && <StatusDot ok={false} label="Backend unreachable" />}
+        {health.isError && <StatusItem ok={false} label="Backend unreachable" />}
         {health.isSuccess && (
           <>
-            <StatusDot ok={health.data.engine_ready} label={health.data.engine_ready ? 'Engine ready' : 'Engine not ready'} />
-            <StatusDot ok={health.data.agents_ready} label={health.data.agents_ready ? 'Agents ready' : 'Agents not ready'} />
-            <StatusDot ok={health.data.llm_enabled} label={health.data.llm_enabled ? 'AI on' : 'AI off'} />
+            <StatusItem ok={health.data.engine_ready} label={health.data.engine_ready ? 'Engine ready' : 'Engine not ready'} />
+            <StatusItem ok={health.data.agents_ready} label={health.data.agents_ready ? 'Agents ready' : 'Agents not ready'} />
+            <StatusItem ok={health.data.llm_enabled} label={health.data.llm_enabled ? 'AI on' : 'AI off'} />
             <span className="font-mono text-xs">v{health.data.version}</span>
           </>
         )}
@@ -72,10 +124,11 @@ function SystemStatus() {
   )
 }
 
-function StatusDot({ ok, label }: { ok: boolean; label: string }) {
+function StatusItem({ ok, label }: { ok: boolean; label: string }) {
+  const Icon = ok ? CircleCheck : CircleAlert
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden className={cn('size-2 rounded-full', ok ? 'bg-recovery' : 'bg-disruption')} />
+      <Icon aria-hidden className={cn('size-3.5', ok ? 'text-success' : 'text-warning')} />
       {label}
     </span>
   )

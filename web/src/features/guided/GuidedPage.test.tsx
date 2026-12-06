@@ -71,10 +71,9 @@ describe('guided flow (mock mode)', () => {
     'T-07: Overview alert → what happened → what it affects → possible fixes → recommendation',
     async () => {
       const user = userEvent.setup()
-      const router = renderApp('/')
+      const router = renderApp('/demo')
 
-      // Overview → demo → its last slide → "Try this example step by step".
-      await user.click(screen.getByRole('link', { name: /Start the 1-minute demo/ }))
+      // The demo → its last slide → "Try this example step by step".
       await user.click(screen.getByRole('button', { name: /Your turn/ }))
       await user.click(screen.getByRole('link', { name: /Try this example step by step/ }))
       expect(router.state.location.pathname).toBe('/guided')

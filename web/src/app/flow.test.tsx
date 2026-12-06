@@ -113,13 +113,13 @@ describe('demo flow (mock mode)', () => {
     expect(screen.getByRole('complementary', { name: 'Inspector' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Temporal replay' })).not.toHaveTextContent('Select a scenario')
 
-    // Selecting in the Lab moves every panel; mock mode has no details for greedy.
+    // Selecting in the Lab moves every panel (greedy's details: mocks/local, evaluated by the engine).
     const table = await screen.findByRole('table', { name: 'Scenario comparison' })
     await user.click(within(table).getByRole('button', { name: /^Greedy/ }))
     expect(useWorkspace.getState().activeScenarioId).toBe('sc-02')
     expect(screen.getByRole('article', { name: /Proof card: Greedy/ })).toBeInTheDocument()
-    await vi.waitFor(() => expect(showing).toHaveTextContent('details not available'))
-    expect(screen.getByRole('region', { name: 'Temporal replay' })).toHaveTextContent('Select a scenario')
+    await vi.waitFor(() => expect(showing).toHaveTextContent('Greedy: T-02 replaces T-07 on L-12'))
+    expect(screen.getByRole('region', { name: 'Temporal replay' })).not.toHaveTextContent('Select a scenario')
   }, TEST_TIMEOUT)
 
   it('ambiguous incident: clarification → answer → new run completes', async () => {

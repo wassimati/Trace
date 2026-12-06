@@ -22,15 +22,19 @@ interface KpiProps {
   /** Longer explanation behind the "i" button, when one line is not enough. */
   more?: ReactNode
   tone?: Tone
+  /** Small pill after the value, e.g. "98% less". Words, not only a colour. */
+  badge?: ReactNode
+  /** `card`: its own card (default). `plain`: inside a bigger card, e.g. the KPI strip. */
+  frame?: 'card' | 'plain'
   className?: string
 }
 
 /** A number with its label and a one-line explanation (KPI strip, plan cards). */
-export function Kpi({ label, value, explanation, more, tone = 'neutral', className }: KpiProps) {
+export function Kpi({ label, value, explanation, more, tone = 'neutral', badge, frame = 'card', className }: KpiProps) {
   const t = TONE[tone]
   const Icon = t.icon
   return (
-    <div className={cn('min-w-0 rounded-card border border-border bg-card p-4 shadow-card', className)}>
+    <div className={cn('min-w-0', frame === 'card' && 'rounded-card border border-border bg-card p-4 shadow-card', className)}>
       <div className="flex items-center gap-1">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         {more && <InfoTip label={label}>{more}</InfoTip>}
@@ -39,6 +43,9 @@ export function Kpi({ label, value, explanation, more, tone = 'neutral', classNa
         {Icon && <Icon aria-hidden className="size-5 shrink-0" />}
         {Icon && <span className="sr-only">{t.label}: </span>}
         {value}
+        {badge && (
+          <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-medium text-success">{badge}</span>
+        )}
       </p>
       <p className="mt-1 text-sm text-muted-foreground">{explanation}</p>
     </div>
