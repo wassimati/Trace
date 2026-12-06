@@ -98,6 +98,19 @@ async function finishedRun(bodies: Map<string, unknown>, runId: string): Promise
   return latest()!
 }
 
+/**
+ * Integration note (Aya 1's TEN-01): the app shell asks the server who is signed in, and the guided
+ * pages need an account. This image has no OIDC configured, so `/api/v2/me` honestly answers 503
+ * DISABLED until someone signs in. The tests sign in with the practice account first (local sample
+ * identity, no server call; the guard below is unchanged and still sees every engine call), then
+ * start watching the API.
+ */
+async function signInWithPracticeAccount(page: Page) {
+  await page.goto('/account/try')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.waitForURL(/\/account$/)
+}
+
 test.describe('real API, production build', () => {
   test('health reports the real engine', async ({ request }) => {
     const res = await request.get('/api/health')
@@ -108,6 +121,7 @@ test.describe('real API, production build', () => {
 
   test('demo incident: guided flow, quick fix vs TRACE and expert view show engine results', async ({ page }) => {
     test.setTimeout(120_000)
+    await signInWithPracticeAccount(page)
     const api = watchApi(page)
 
     // Home: the engine is reachable.
@@ -121,12 +135,6 @@ test.describe('real API, production build', () => {
     await expect(page.getByText('Computed by the simulation engine for this breakdown.')).toBeVisible({
       timeout: 60_000,
     })
-
-    // The guided pages need an account (TEN-01). This build has no OIDC configured, so the
-    // practice account is used: it is local sample identity only; every run below still goes to
-    // the real engine through /api/runs and is checked for ENGINE origin.
-    await page.goto('/account/try')
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 
     // Guided flow: report the demo incident and let the engine analyse it.
     await page.goto('/demo')
@@ -172,6 +180,7 @@ test.describe('real API, production build', () => {
       const text = (await res.text()).replaceAll('"origin":"ENGINE"', '"origin":"FIXTURE"')
       await route.fulfill({ response: res, body: text })
     })
+    await signInWithPracticeAccount(page)
     const api = watchApi(page)
     // The demo numbers live on the demo's result slide (Aya 1's redesign; formerly on Home).
     await page.goto('/demo')
