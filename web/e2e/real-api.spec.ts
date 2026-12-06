@@ -110,15 +110,28 @@ test.describe('real API, production build', () => {
     test.setTimeout(120_000)
     const api = watchApi(page)
 
-    // Overview: the live demo run on the engine.
+    // Home: the engine is reachable.
     await page.goto('/')
     await expect(page.getByRole('region', { name: 'System status' })).toContainText('Engine ready')
-    await expect(page.getByText('Computed by the deterministic engine for this incident.')).toBeVisible({
+
+    // Demo: the live demo run on the engine. Integration note: Aya 1's redesign moved the demo
+    // numbers from Home to the result slide of the one-minute demo, with its own origin line.
+    await page.goto('/demo')
+    await page.getByRole('button', { name: /Slide 4: The result/ }).click()
+    await expect(page.getByText('Computed by the simulation engine for this breakdown.')).toBeVisible({
       timeout: 60_000,
     })
 
+    // The guided pages need an account (TEN-01). This build has no OIDC configured, so the
+    // practice account is used: it is local sample identity only; every run below still goes to
+    // the real engine through /api/runs and is checked for ENGINE origin.
+    await page.goto('/account/try')
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+
     // Guided flow: report the demo incident and let the engine analyse it.
-    await page.getByRole('link', { name: /See what happens/ }).click()
+    await page.goto('/demo')
+    await page.getByRole('button', { name: /Slide 5: Your turn/ }).click()
+    await page.getByRole('link', { name: /Try this example step by step/ }).click()
     await page.getByRole('button', { name: 'Check this incident' }).click()
     await page.waitForURL(/\/guided\/run-[^/]+\/happened/)
     const runId = /\/guided\/(run-[^/]+)\//.exec(page.url())![1]!
@@ -160,8 +173,10 @@ test.describe('real API, production build', () => {
       await route.fulfill({ response: res, body: text })
     })
     const api = watchApi(page)
-    await page.goto('/')
-    await expect(page.getByText(/Illustrative values|Computed by the deterministic engine/)).toBeVisible({
+    // The demo numbers live on the demo's result slide (Aya 1's redesign; formerly on Home).
+    await page.goto('/demo')
+    await page.getByRole('button', { name: /Slide 4: The result/ }).click()
+    await expect(page.getByText(/illustrative values|Computed by the simulation engine/i)).toBeVisible({
       timeout: 60_000,
     })
     await expect(api.assertNoFallback()).rejects.toThrow(/FIXTURE/)
