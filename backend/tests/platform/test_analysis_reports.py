@@ -96,6 +96,11 @@ def other_snapshot_scan(inputs: ReportInputs) -> VulnerabilityReport:
     return real.model_copy(update={"provenance": wrong})
 
 
+@pytest.fixture(autouse=True)
+def _no_real_reports(without_real_reports):
+    """These tests exercise the seam itself (fixture in conftest.py)."""
+
+
 @pytest.fixture()
 def registered():
     """Registers test computations; always unregisters them (no leak into other tests)."""

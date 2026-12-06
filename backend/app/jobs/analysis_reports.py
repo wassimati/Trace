@@ -236,8 +236,8 @@ def _register_module_reports() -> None:
 
         from app.resilience import jobs  # noqa: F401  (registers n1_scan, robustness)
 
-    Nothing is registered on this branch: both kinds answer 501 until then.
     """
+    from app.resilience import jobs  # noqa: F401  (registers n1_scan, robustness: Aya 2)
 
 
 _register_module_reports()

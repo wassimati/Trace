@@ -222,7 +222,7 @@ def test_cooperative_cancellation(engines, tenants):
     assert store.get(a, running.job_id).status == JobStatus.CANCELLED
 
 
-def test_unknown_job_kind_fails_explicitly(engines, tenants):
+def test_unknown_job_kind_fails_explicitly(engines, tenants, without_real_reports):
     app, _ = engines
     a, _ = tenants
     store = JobStore(app)

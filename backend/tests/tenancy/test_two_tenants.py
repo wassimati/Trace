@@ -57,6 +57,7 @@ class TenantA:
     plan_id: str
     job_id: str
     decision_id: str
+    robustness_id: str = ""
     objective: dict[str, Any] = field(default_factory=dict)
 
     def ids(self) -> dict[str, str]:
@@ -74,7 +75,14 @@ class TenantA:
 
     def markers(self) -> set[str]:
         """Values only tenant A's data contains (B's world is otherwise identical)."""
-        return {SECRET, self.decision_id, self.incident_uuid, self.analysis_id, self.import_id}
+        return {
+            SECRET,
+            self.decision_id,
+            self.incident_uuid,
+            self.analysis_id,
+            self.robustness_id,
+            self.import_id,
+        }
 
 
 def url(org, *rest: str) -> str:
@@ -99,6 +107,17 @@ def world(client, engines, tenants, member):
     assert work(engines) == [True]
     view = client.get(url(a, "analyses", made.json()["analysis_id"]), headers=cookies).json()
     best = next(s for s in view["scenarios"] if s["plan_id"] == view["recommended_plan_id"])
+
+    # The report analyses (RES-02 / RES-04) behind GET /vulnerabilities and /robustness.
+    reports = {}
+    for kind, inc_id in (("n1_scan", None), ("robustness", incident_uuid)):
+        body = {"kind": kind, "snapshot_hash": digest, "idempotency_key": f"iso-{kind}"}
+        if inc_id:
+            body["incident_uuid"] = inc_id
+        r = client.post(url(a, "analyses"), json=body, headers=cookies)
+        assert r.status_code == 202, r.text
+        assert work(engines) == [True]
+        reports[kind] = r.json()["analysis_id"]
 
     approved = client.post(
         url(a, "decisions"),
@@ -138,6 +157,7 @@ def world(client, engines, tenants, member):
         plan_id=best["plan_id"],
         job_id=view["job"]["job_id"],
         decision_id=approved.json()["decision_id"],
+        robustness_id=reports["robustness"],
         objective=best["metrics"]["objective"],
     )
 
@@ -203,6 +223,8 @@ PATH_IDS = {"user_id", "record_id", "import_id", "snapshot_uuid", "job_id", "ana
 
 def call(client, method, path, org, a: TenantA, headers, *, extra=None):
     ids = {**a.ids(), "org_id": str(org)}
+    if path.endswith("/robustness"):
+        ids["analysis_id"] = a.robustness_id
     target = "/api/v2" + path.replace("{org_id}", ids["org_id"]).format(**ids)
     json_body, raw = body_for(method, path.removeprefix(ORG), a)
     h = {**headers, **(extra or {})}

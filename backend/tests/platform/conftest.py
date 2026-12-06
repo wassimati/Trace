@@ -176,3 +176,21 @@ def member(engines):
         return {"Cookie": f"trace_session=dev.{user}", "X-TRACE-CSRF": "1"}
 
     return add
+
+
+@pytest.fixture()
+def without_real_reports():
+    """Sets aside the real report computations registered at import (app.resilience.jobs,
+    Aya 2) for one test, so it can exercise the seam with no handler; restores them after."""
+    from app.jobs import analysis_reports
+    from app.jobs.analysis_reports import register_report, unregister_report
+
+    real = {k: analysis_reports.compute_for(k) for k in analysis_reports.REPORT_KINDS}
+    for kind, compute in real.items():
+        if compute is not None:
+            unregister_report(kind)
+    yield
+    for kind, compute in real.items():
+        unregister_report(kind)
+        if compute is not None:
+            register_report(kind, compute)

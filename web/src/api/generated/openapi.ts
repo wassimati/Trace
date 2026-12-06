@@ -309,10 +309,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED RES-04, Aya 2] Robust grid over uncertain durations
-         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until RES-04 lands.
+         * Robust grid over uncertain durations
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: RES-04. 404 until the `robustness` analysis has succeeded.
          */
-        get: operations["get__orgs__org_id__analyses__analysis_id__robustness_api_v2_orgs__org_id__analyses__analysis_id__robustness_get"];
+        get: operations["robustness_report_api_v2_orgs__org_id__analyses__analysis_id__robustness_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -853,10 +853,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED RES-02, Aya 2] Latest N-1 vulnerability report for the active snapshot
-         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until RES-02 lands.
+         * Latest N-1 vulnerability report for the active snapshot
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: RES-02. The newest succeeded `n1_scan` analysis on the active snapshot (404 when none, or when the snapshot changed since). Costs are the best *evaluated* recovery.
          */
-        get: operations["get__orgs__org_id__vulnerabilities_api_v2_orgs__org_id__vulnerabilities_get"];
+        get: operations["latest_vulnerabilities_api_v2_orgs__org_id__vulnerabilities_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4344,13 +4344,13 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__analyses__analysis_id__robustness_api_v2_orgs__org_id__analyses__analysis_id__robustness_get: {
+    robustness_report_api_v2_orgs__org_id__analyses__analysis_id__robustness_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                org_id: string;
                 analysis_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -4399,15 +4399,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
@@ -6825,7 +6816,7 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__vulnerabilities_api_v2_orgs__org_id__vulnerabilities_get: {
+    latest_vulnerabilities_api_v2_orgs__org_id__vulnerabilities_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6879,15 +6870,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
