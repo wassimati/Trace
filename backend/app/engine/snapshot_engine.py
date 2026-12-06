@@ -23,7 +23,7 @@ figure; detail euros are display values derived from the same integers.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.domain.actions import NoAction, PlanSource, RecoveryPlan
 from app.domain.events import SimulationEventType
@@ -41,6 +41,7 @@ from app.domain.v2.snapshot import WorldSnapshotV2
 from app.domain.v2.validation import validate_snapshot
 from app.domain.world import Priority
 from app.engine.approval_policy import limitations
+from app.engine.memo import ResultMemo
 from app.engine.simulator import ENGINE_VERSION, NO_ACTION_PLAN_ID, DeterministicEngine, _unique
 from app.engine.snapshot_input import SnapshotWorld
 from app.engine.validator import DIMENSIONS
@@ -63,6 +64,8 @@ class SnapshotInvalid(EngineInputError):
 class PreparedSnapshot:
     world: SnapshotWorld
     not_modelled: tuple[str, ...]
+    memo: ResultMemo = field(default_factory=ResultMemo, compare=False, repr=False)
+    """Identical result parts shared between this snapshot's evaluations (ENG-03)."""
 
     @property
     def snapshot_hash(self) -> str:
@@ -92,8 +95,10 @@ def _not_modelled(s: WorldSnapshotV2) -> tuple[str, ...]:
 class SnapshotEngine:
     """Pure, like the v1 engine: no I/O, clock or randomness; inputs are never mutated."""
 
-    def __init__(self, engine: DeterministicEngine | None = None) -> None:
+    def __init__(self, engine: DeterministicEngine | None = None, *, memo: bool = True) -> None:
+        """`memo=False` builds every result part anew (the reference path, for A/B tests)."""
         self.engine = engine or DeterministicEngine()
+        self.memo = memo
 
     def prepare(self, snapshot: WorldSnapshotV2) -> PreparedSnapshot:
         report = validate_snapshot(snapshot)
@@ -161,6 +166,7 @@ class SnapshotEngine:
                 run,
                 identity=[world.snapshot_hash],
                 to_eur=lambda minor: minor / 100,
+                memo=prepared.memo if self.memo else None,
             )
 
         return SnapshotEvaluation(

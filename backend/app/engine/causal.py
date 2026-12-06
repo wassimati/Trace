@@ -11,6 +11,7 @@ an applied action). Overlays for the graph are derived from the same SimulationR
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from operator import attrgetter
 
 from app.domain.events import DetailValue, SimulationEvent, SimulationEventType
 from app.domain.results import (
@@ -28,6 +29,7 @@ from app.domain.results import (
     WorldGraph,
 )
 from app.domain.world import ConstraintType
+from app.engine.memo import ResultMemo, items_key
 
 E = SimulationEventType
 
@@ -52,13 +54,14 @@ _TYPE_ORDER = {
     )
 }
 ROOT_TYPES = {E.INCIDENT_APPLIED, E.ACTION_APPLIED}
+_ORDER = attrgetter("order")
 
 
 def hhmm(minute: int) -> str:
     return f"{minute // 60:02d}:{minute % 60:02d}"
 
 
-@dataclass
+@dataclass(slots=True)
 class _Raw:
     key: str
     t: int
@@ -66,6 +69,8 @@ class _Raw:
     entity_id: str
     cause: str | None
     detail: dict[str, DetailValue]
+    order: tuple = ()
+    """Sort key of `EventLog.finalize`, computed once when the event is recorded."""
 
 
 @dataclass
@@ -83,15 +88,17 @@ class EventLog:
         **detail: DetailValue,
     ) -> str:
         facts = {k: v for k, v in sorted(detail.items()) if v is not None}
-        self.raw[key] = _Raw(key, t, type_, entity_id, cause, facts)
+        order = (t, _TYPE_ORDER[type_], entity_id, key)
+        self.raw[key] = _Raw(key, t, type_, entity_id, cause, facts, order)
         return key
 
-    def finalize(self) -> tuple[SimulationEvent, ...]:
-        ordered = sorted(
-            self.raw.values(), key=lambda r: (r.t, _TYPE_ORDER[r.type], r.entity_id, r.key)
-        )
+    def _order(self) -> list[_Raw]:
+        ordered = sorted(self.raw.values(), key=_ORDER)
         width = max(2, len(str(len(ordered))))
         self.ids = {r.key: f"ev-{n:0{width}d}" for n, r in enumerate(ordered, start=1)}
+        return ordered
+
+    def finalize(self) -> tuple[SimulationEvent, ...]:
         return tuple(
             SimulationEvent(
                 id=self.ids[r.key],
@@ -101,8 +108,46 @@ class EventLog:
                 cause_event_id=self.ids.get(r.cause) if r.cause else None,
                 detail=r.detail,
             )
-            for r in ordered
+            for r in self._order()
         )
+
+    def finalize_shared(self, memo: ResultMemo) -> tuple[tuple[SimulationEvent, ...], list]:
+        """`finalize()` through `memo`: (events, their canonical JSON texts). An event whose
+        every field equals one built earlier is that same immutable instance."""
+        events, texts = [], []
+        table = memo.events
+        found = table.items.get
+        ordered = self._order()
+        ids = self.ids
+        for r in ordered:
+            eid = ids[r.key]
+            cause = ids.get(r.cause) if r.cause else None
+            key = (
+                eid,
+                r.t,
+                r.type,
+                r.entity_id,
+                cause,
+                type(r.t),
+                type(r.type),
+                type(r.entity_id),
+                type(cause),
+                items_key(r.detail),
+            )
+            hit = found(key) or table.put(
+                key,
+                SimulationEvent(
+                    id=eid,
+                    t=r.t,
+                    type=r.type,
+                    entity_id=r.entity_id,
+                    cause_event_id=cause,
+                    detail=r.detail,
+                ),
+            )
+            events.append(hit[0])
+            texts.append(hit[1])
+        return tuple(events), texts
 
     def id_of(self, key: str | None) -> str | None:
         return self.ids.get(key) if key else None

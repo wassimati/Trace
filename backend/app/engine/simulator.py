@@ -61,8 +61,17 @@ from app.domain.results import (
 )
 from app.domain.world import LegKind, Priority, VehicleType, World
 from app.engine.causal import EventLog, causal_paths, hhmm
-from app.engine.graph import build_dependency_graph, find_cycle, schedule_order
+from app.engine.graph import (
+    build_dependency_graph,
+    direct_schedule_order,
+    find_cycle,
+    schedule_order,
+)
 from app.engine.interventions import WorkingLeg, WorkingState, apply_actions, tariff_of
+from app.engine.memo import ResultMemo, atom, items_key
+from app.engine.memo import array as array_text
+from app.engine.memo import canonical as canonical_text
+from app.engine.memo import dumps as json_text
 from app.engine.money import Amount
 from app.engine.snapshot_input import SnapshotWorld
 from app.engine.validator import validate_static
@@ -158,8 +167,12 @@ class DeterministicEngine:
         log = EventLog()
         self._log_roots(world, incident, state, log)
 
-        graph = build_dependency_graph(world, state)
-        cycle = find_cycle(graph)
+        order, cycle = direct_schedule_order(state), None
+        if order is None:  # a cycle: the NetworkX graph names it, exactly as before ENG-03
+            graph = build_dependency_graph(world, state)
+            cycle = find_cycle(graph)
+            if not cycle:
+                order = schedule_order(graph)
         if cycle:
             state.violate(
                 ViolationCode.CYCLE_DETECTED,
@@ -168,7 +181,7 @@ class DeterministicEngine:
             )
             return _Run(state, log)
 
-        schedule = self._schedule(world, incident, state, log, schedule_order(graph))
+        schedule = self._schedule(world, incident, state, log, order)
         outcomes = self._outcomes(world, state, schedule, log)
         return _Run(state, log, schedule, outcomes)
 
@@ -178,6 +191,11 @@ class DeterministicEngine:
         pallets = sum(s.pallets for s in cargo)
         cold = any(s.requires_reefer for s in cargo)
         links = {(t.origin, t.destination): t for t in world.travel}
+        # Each vehicle's legs in planned order, grouped in one pass (ENG-03 profile: sorting
+        # every leg once per candidate vehicle was O(V x L log L), 4 s per call at 2,500).
+        committed_to: dict[str, list] = {}
+        for lg in sorted(world.legs, key=lambda x: (x.planned_dep, x.id)):
+            committed_to.setdefault(lg.vehicle_id, []).append(lg)
         options = []
         for v in sorted(world.vehicles, key=lambda v: v.id):
             if v.id == leg.vehicle_id:
@@ -199,11 +217,7 @@ class DeterministicEngine:
             ):
                 reasons.append("outside availability window")
             eligible = not reasons
-            committed = [
-                lg
-                for lg in sorted(world.legs, key=lambda x: (x.planned_dep, x.id))
-                if lg.vehicle_id == v.id
-            ]
+            committed = committed_to.get(v.id, ())
             reasons += [f"committed to {lg.id} at {hhmm(lg.planned_dep)}" for lg in committed]
             options.append(
                 VehicleOption(
@@ -738,45 +752,63 @@ class DeterministicEngine:
         *,
         identity: list | None = None,
         to_eur: Callable[[Amount], float] | None = None,
+        memo: ResultMemo | None = None,
     ) -> SimulationResult:
         """Shape a run as the v1 SimulationResult. `identity` names the input in the scenario
         id and state hash (v1: world id + version). `to_eur` converts the tariff's amounts to
-        euros for display (v1: the amounts already are euros)."""
+        euros for display (v1: the amounts already are euros). `memo` shares identical events,
+        timings and outcomes with earlier results of the same input (app.engine.memo); the
+        result is the same with or without it."""
         state, log, schedule = run.state, run.log, run.schedule
         identity = identity if identity is not None else [world.world_id, world.version]
         eur = to_eur or (lambda amount: amount)
-        events = log.finalize()
-        timings = tuple(
-            LegTiming(
-                leg_id=s.leg.id,
-                vehicle_id=s.leg.vehicle_id,
-                driver_id=s.leg.driver_id,
-                planned_load_start=s.leg.planned_load_start,
-                planned_dep=s.leg.planned_dep,
-                planned_unload_end=s.leg.planned_unload_end,
-                load_start=s.load_start,
-                dep=s.dep,
-                arrival=s.arrival,
-                unload_end=s.unload_end,
-                delay_min=s.delay,
-                status=LegStatus.CANCELLED
+        by_leg_id = sorted(schedule, key=lambda s: s.leg.id)
+        timing_fields = [
+            {
+                "leg_id": s.leg.id,
+                "vehicle_id": s.leg.vehicle_id,
+                "driver_id": s.leg.driver_id,
+                "planned_load_start": s.leg.planned_load_start,
+                "planned_dep": s.leg.planned_dep,
+                "planned_unload_end": s.leg.planned_unload_end,
+                "load_start": s.load_start,
+                "dep": s.dep,
+                "arrival": s.arrival,
+                "unload_end": s.unload_end,
+                "delay_min": s.delay,
+                "status": LegStatus.CANCELLED
                 if s.cancelled
                 else LegStatus.DELAYED
                 if s.delay > 0
                 else LegStatus.ON_TIME,
-                binding_constraint=s.binding,
-                cause_event_id=log.id_of(s.cause_key),
-                slack_consumed_min=s.slack_consumed,
+                "binding_constraint": s.binding,
+                "cause_event_id": None,  # set below, once evidence ids exist
+                "slack_consumed_min": s.slack_consumed,
+            }
+            for s in by_leg_id
+        ]
+        cause_keys = [s.cause_key for s in by_leg_id]
+        if memo is None:
+            events = log.finalize()
+            for f, k in zip(timing_fields, cause_keys, strict=True):
+                f["cause_event_id"] = log.id_of(k)
+            timings = tuple(LegTiming(**f) for f in timing_fields)
+            outcomes = tuple(
+                ShipmentOutcome(**o.fields, penalty_eur=eur(o.penalty), cause_event_id=o.cause_key)
+                for o in run.outcomes
             )
-            for s in sorted(schedule, key=lambda s: s.leg.id)
-        )
-        outcomes = tuple(
-            ShipmentOutcome(**o.fields, penalty_eur=eur(o.penalty), cause_event_id=o.cause_key)
-            for o in run.outcomes
-        )
-        outcomes = tuple(
-            o.model_copy(update={"cause_event_id": log.id_of(o.cause_event_id)}) for o in outcomes
-        )
+            outcomes = tuple(
+                o.model_copy(update={"cause_event_id": log.id_of(o.cause_event_id)})
+                for o in outcomes
+            )
+            texts = None
+        else:
+            events, event_texts = log.finalize_shared(memo)
+            for f, k in zip(timing_fields, cause_keys, strict=True):
+                f["cause_event_id"] = log.id_of(k)
+            timings, timing_texts = _shared_timings(memo, timing_fields)
+            outcomes, outcome_texts = _shared_outcomes(memo, run, eur, log)
+            texts = (event_texts, timing_texts, outcome_texts)
         violations = tuple(_unique(state.violations))
         penalty = sum(o.penalty_eur for o in outcomes)
         action_cost = eur(tariff_of(world).settle(state.action_cost))
@@ -837,21 +869,32 @@ class DeterministicEngine:
             key=lambda x: int(x.split("-")[1]),
         )
 
-        canonical = json.dumps(
-            {
-                "world": identity,
-                "incident": incident.model_dump(mode="json", exclude={"source_text"}),
-                "plan": plan.model_dump(mode="json"),
-                "engine": {"turnaround_after_deadhead": self.turnaround_after_deadhead},
-                "timings": [t.model_dump(mode="json") for t in timings],
-                "outcomes": [o.model_dump(mode="json") for o in outcomes],
-                "violations": [v.model_dump(mode="json") for v in violations],
-                "events": [e.model_dump(mode="json") for e in events],
-                "metrics": metrics.model_dump(mode="json"),
-            },
-            sort_keys=True,
-            separators=(",", ":"),
-        )
+        head = {
+            "world": identity,
+            "incident": incident.model_dump(mode="json", exclude={"source_text"}),
+            "plan": plan.model_dump(mode="json"),
+            "engine": {"turnaround_after_deadhead": self.turnaround_after_deadhead},
+            "violations": [v.model_dump(mode="json") for v in violations],
+            "metrics": metrics.model_dump(mode="json"),
+        }
+        if texts is None:
+            canonical = json_text(
+                {
+                    **head,
+                    "timings": [t.model_dump(mode="json") for t in timings],
+                    "outcomes": [o.model_dump(mode="json") for o in outcomes],
+                    "events": [e.model_dump(mode="json") for e in events],
+                }
+            )
+        else:  # the same text, assembled from the memo's per-item texts
+            canonical = canonical_text(
+                {
+                    **{k: json_text(v) for k, v in head.items()},
+                    "timings": array_text(texts[1]),
+                    "outcomes": array_text(texts[2]),
+                    "events": array_text(texts[0]),
+                }
+            )
         digest = hashlib.sha256(canonical.encode()).hexdigest()
         scenario_key = json.dumps(
             [
@@ -879,6 +922,34 @@ class DeterministicEngine:
             evidence_ids=tuple(evidence),
             state_hash=digest,
         )
+
+
+def _shared_timings(memo: ResultMemo, rows: list[dict]) -> tuple[tuple, list[str]]:
+    table = memo.timings
+    found = table.items.get
+    built = []
+    for f in rows:
+        key = items_key(f)
+        built.append(found(key) or table.put(key, LegTiming(**f)))
+    return tuple(m for m, _ in built), [t for _, t in built]
+
+
+def _shared_outcomes(memo: ResultMemo, run: _Run, eur, log: EventLog) -> tuple[tuple, list[str]]:
+    """The plain path's two steps (validate with the internal cause key, then copy with the
+    evidence id), done once per distinct outcome."""
+    table = memo.outcomes
+    found = table.items.get
+    built = []
+    for o in run.outcomes:
+        penalty = eur(o.penalty)
+        final = log.id_of(o.cause_key)
+        key = (items_key(o.fields), atom(penalty), atom(o.cause_key), atom(final))
+        hit = found(key)
+        if hit is None:
+            first = ShipmentOutcome(**o.fields, penalty_eur=penalty, cause_event_id=o.cause_key)
+            hit = table.put(key, first.model_copy(update={"cause_event_id": final}))
+        built.append(hit)
+    return tuple(m for m, _ in built), [t for _, t in built]
 
 
 def leg_end(leg) -> int:
