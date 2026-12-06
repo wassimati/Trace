@@ -717,12 +717,19 @@ def functional(checks: Checks, app_url: str, tenants: list[uuid.UUID]) -> None:
 
 def migration_round_trip(checks: Checks, migrator_url: str, head: str) -> None:
     from alembic import command
+    from alembic.script import ScriptDirectory
 
     cfg = alembic_config(migrator_url)
     try:
-        command.downgrade(cfg, "-1")
+        # One real migration back. A merge revision (tuple down_revision) has no schema of its
+        # own and `-1` from it is ambiguous, so step through it along its first parent.
+        rev = ScriptDirectory.from_config(cfg).get_revision(head)
+        while isinstance(rev.down_revision, tuple):
+            rev = ScriptDirectory.from_config(cfg).get_revision(rev.down_revision[0])
+        target = rev.down_revision or "base"
+        command.downgrade(cfg, target)
         command.upgrade(cfg, "head")
-        ok, detail = True, head
+        ok, detail = True, f"{head} -> {target} -> head"
     except Exception as exc:  # report, do not hide: an ownership problem shows up here
         ok, detail = False, f"{type(exc).__name__}: {str(exc).splitlines()[0][:300]}"
     checks.check("migration_role_can_downgrade_and_upgrade", ok, detail)
