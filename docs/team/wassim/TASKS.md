@@ -172,7 +172,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: integration / P1 / todo
 - Reviewer: Aya 2
-- Depends on: TEN-06 (Aya 1, todo), ENG-05 (Wassim, in_review), AI-10 (Soultane, in_review), RES-06 (Aya 2, todo), ENG-06 (Wassim, in_review)
+- Depends on: TEN-06 (Aya 1, todo), ENG-05 (Wassim, in_review), AI-10 (Soultane, in_review), RES-06 (Aya 2, in_progress), ENG-06 (Wassim, in_review)
 - Paths: backend/tests/integration/ (new), web/e2e/
 - Spec: docs/implementation/ROADMAP.md
 - Acceptance:
@@ -190,5 +190,5 @@ dependency is `done` or its contract is frozen (PLT-01).
 | TEN-02 | Identity: OIDC adapter behind IdentityPort, BFF secure session, permission dependency | Aya 1 | Wassim | P1 | todo | PLT-02 |
 | RES-03 | Safety envelope (absorbable delay per connection) | Aya 2 | Wassim | P2 | todo | ENG-01 |
 | RES-05 | Vulnerability and robustness views on the graph | Aya 2 | Wassim | P2 | todo | RES-02, RES-04 |
-| RES-06 | Two-tenant negative tests (API + UI): IDOR, SSE, imports, jobs | Aya 2 | Wassim | P1 | todo | TEN-03, PLT-03 |
+| RES-06 | Two-tenant negative tests (API + UI): IDOR, SSE, imports, jobs | Aya 2 | Wassim | P1 | in_progress | TEN-03, PLT-03 |
 | RES-07 | Grafana dashboards and alerts on TRACE metrics | Aya 2 | Wassim | P2 | todo | PLT-06 |
