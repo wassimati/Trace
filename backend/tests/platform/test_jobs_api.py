@@ -106,8 +106,8 @@ def test_kinds_without_a_handler_answer_501(client, member, tenants):
 def test_production_without_an_identity_adapter_refuses_every_request(make_client, member, tenants):
     a, _ = tenants
     client = make_client(trace_env="production", trace_dev_auth=False)
-    # Production uses OidcIdentity (TEN-02); with login not configured it answers 503 DISABLED
-    # instead of letting anyone in, even with a valid-looking dev cookie
+    # Production without TRACE_OIDC_* configured fails closed (TEN-02): 503 DISABLED instead of
+    # letting anyone in, even with a valid-looking dev cookie
     r = client.post(jobs_url(a), json=smoke("api-prod-01"), headers=member(a))
     assert r.status_code == 503 and r.json()["error"]["code"] == "DISABLED"
 

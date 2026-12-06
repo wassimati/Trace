@@ -136,7 +136,7 @@ function SLIDES(story: DemoStory | null, world: Index): Slide[] {
   return [
     {
       title: 'What TRACE does',
-      lead: 'When a delivery truck breaks down, TRACE works out who will be hurt, tests every possible fix in a simulation, and tells you the best one.',
+      lead: 'When a delivery truck breaks down, TRACE works out who will be hurt, tests many possible fixes in a simulation, and tells you the best one it checked.',
       body: (
         <>
           <Flow
@@ -227,7 +227,7 @@ const NEXT_PAGES = [
   { title: 'What happened', text: 'The breakdown in one sentence, and the short answer.' },
   { title: 'What it affects', text: 'Which deliveries arrive late or not at all.' },
   { title: 'Possible fixes', text: 'Each fix the engine tested, with its cost.' },
-  { title: 'Our recommendation', text: 'The best fix, why it wins, and its proof.' },
+  { title: 'Our recommendation', text: 'The best fix it checked, why it wins, and its proof.' },
 ]
 
 const TONE = {

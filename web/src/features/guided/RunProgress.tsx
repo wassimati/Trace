@@ -21,7 +21,7 @@ const PLAIN_STEP: Record<RunEventType, string> = {
   PLAN_REJECTED: 'Threw out a fix that breaks a rule',
   REVISION_REQUESTED: 'Asked for a better fix',
   LLM_DEGRADED: 'AI not available: using TRACE’s own planners',
-  RECOMMENDATION_READY: 'Picked the best fix',
+  RECOMMENDATION_READY: 'Picked the best fix it checked',
   RUN_COMPLETED: 'Done',
   RUN_FAILED: 'Stopped with an error',
   RUN_CANCELLED: 'Cancelled',
