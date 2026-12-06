@@ -336,14 +336,14 @@ class DecisionStore:
                     return replay, False
                 _authorize(_reload_member(conn, tenant), ev.metrics.objective, ev.sites)
                 active = conn.execute(
-                    text("SELECT content_hash, body FROM snapshots WHERE active")
+                    text("SELECT content_hash, body, created_at FROM snapshots WHERE active")
                 ).first()
                 if active is None or active.content_hash != request.base_snapshot_hash:
                     raise StaleSnapshot(
                         "the active snapshot changed during approval; re-run the analysis",
                         active_snapshot_hash=active.content_hash if active else None,
                     )
-                changes = pending_changes(conn, tid, active.body)
+                changes = pending_changes(conn, tid, active.body, active.created_at)
                 if changes:
                     # a site-scoped approver sees how many records changed, not which
                     details = (
