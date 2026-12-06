@@ -163,6 +163,11 @@ class DeterministicEngine:
         pallets = sum(s.pallets for s in cargo)
         cold = any(s.requires_reefer for s in cargo)
         links = {(t.origin, t.destination): t for t in world.travel}
+        # Each vehicle's legs in planned order, grouped in one pass (ENG-03 profile: sorting
+        # every leg once per candidate vehicle was O(V x L log L), 4 s per call at 2,500).
+        committed_to: dict[str, list] = {}
+        for lg in sorted(world.legs, key=lambda x: (x.planned_dep, x.id)):
+            committed_to.setdefault(lg.vehicle_id, []).append(lg)
         options = []
         for v in sorted(world.vehicles, key=lambda v: v.id):
             if v.id == leg.vehicle_id:
@@ -184,11 +189,7 @@ class DeterministicEngine:
             ):
                 reasons.append("outside availability window")
             eligible = not reasons
-            committed = [
-                lg
-                for lg in sorted(world.legs, key=lambda x: (x.planned_dep, x.id))
-                if lg.vehicle_id == v.id
-            ]
+            committed = committed_to.get(v.id, ())
             reasons += [f"committed to {lg.id} at {hhmm(lg.planned_dep)}" for lg in committed]
             options.append(
                 VehicleOption(
