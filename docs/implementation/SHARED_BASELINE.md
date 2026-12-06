@@ -201,3 +201,34 @@ registration in `routes.py`, `import.validate` registration in `jobs/handlers.py
 (503 unconfigured, 401 unknown/expired/revoked session), session tokens stored as SHA-256, network
 and import stores in `tenant_tx`, Keycloak compose (profile `auth`, bound to 127.0.0.1, public client
 with PKCE S256, brute-force protection, `@example.test` users, no secrets).
+
+## 7. Local V2 platform run (2026-12-06): findings
+
+The whole V2 stack ran locally from this branch (compose profiles `platform`, `auth`,
+`observability`; API and Vite on the host) against real Keycloak users, with no mocks and no
+dev identity. 32 of 32 journey checks passed after the fix below:
+- **Account and organisation:** login, organisation, memberships.
+- **Snapshot:** JSON import validated by the worker, then activate.
+- **Analysis:** incident, recover analysis on the worker (ENGINE results), job SSE.
+- **Approval:** fail-closed approval for the creator, delegated approver, decision record.
+- **Driver acknowledgement:** link from the CLI, acknowledgement, replay-safe repeat, unknown token gives 404.
+- **Planned endpoints:** 501 for the endpoints not built yet.
+- **Security:** tenant isolation, CSRF, logout.
+- **Monitoring:** Prometheus scrapes the API and both workers; the Grafana dashboard is provisioned.
+
+**Fixed (Wassim, #36, merged here): imported snapshots could never be approved.**
+- The ENG-06 freshness check compared the recompiled records with the stored snapshot, including the watermark and the record order.
+- An import (TEN-05) stores the file's own watermark and order, so every approval answered `409 STALE_SNAPSHOT`.
+- The check now compares content without watermarks, with records in canonical order.
+- "Edited since" now means a record updated after the snapshot row was created. Edit-then-revert is still caught.
+- Aya 1: nothing to change in the import job.
+
+**Open, for Aya 1 and the team: what `approval_limit = None` means.**
+- The frozen contract (`domain/v2/tenancy.py`) says `None` means **may not approve any plan**. `can_approve` implements that.
+- `check_grant` (`identity/orgs.py`) treats a caller's `None` as **no cap**: a member who cannot approve anything may grant any approval limit to someone else. Its message also calls a granted `None` "an unlimited approval limit".
+- The organisation creator gets every permission and `approval_limit = None`, so the creator can never approve. A second member with a limit is always needed (the local journey does exactly that).
+- Both readings are defensible. Two-person approval may even be wanted. But the code disagrees with the contract.
+- Options:
+  - **(a)** Keep the contract. Then `check_grant` lets a caller grant limits only up to their own, so a caller without a limit grants none. The org-creation flow (or an explicit setting) must give the creator a limit.
+  - **(b)** Change the contract to distinguish "no approval" from "unlimited", for example with a separate `unlimited` flag. That needs the change process (CLAUDE.md §3).
+- Not changed by Wassim: it is Aya 1's module and a shared contract.
