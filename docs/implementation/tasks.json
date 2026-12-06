@@ -959,7 +959,7 @@
     "numbers only from ENGINE results"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "in_progress"
+   "status": "in_review"
   },
   {
    "id": "RES-06",
@@ -999,7 +999,7 @@
     "dashboards provisioned from files"
    ],
    "spec": "docs/adr/0011-release-and-deployment.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "INT-01",

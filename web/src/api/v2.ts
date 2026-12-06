@@ -8,6 +8,7 @@
  * api mode a failure is always the real server's answer. The only sample data is practice mode
  * (./practice.ts), which the visitor starts on purpose and the screens always label.
  */
+import type { components } from './generated/openapi'
 import { ApiRequestError } from './client'
 import { getDataMode } from './mode'
 import { isPractice, practiceApi } from './practice'
@@ -264,4 +265,43 @@ export async function listDecisions(orgId: string, opts: { signal?: AbortSignal 
 /** A driver confirms new instructions from a link (TEN-08). No login; pressing again is fine. */
 export async function acknowledge(token: string): Promise<Acknowledgement> {
   return v2<Acknowledgement>(`/acknowledgements/${encodeURIComponent(token)}`, { method: 'POST' })
+}
+
+// ---- Resilience reports (RES-02 / RES-04 / RES-05, Aya 2) ---------------------------------
+
+type VulnerabilityReport = components['schemas']['VulnerabilityReport']
+type RobustnessReport = components['schemas']['RobustnessReport']
+
+/**
+ * Starts (or finds) an N-1 scan of the active snapshot, or a robustness grid for one incident.
+ * The idempotency key is derived from the inputs, so asking again returns the same analysis.
+ */
+export function startReport(
+  orgId: string,
+  kind: 'n1_scan' | 'robustness',
+  snapshotHash: string,
+  incidentUuid?: string,
+): Promise<AnalysisView> {
+  const hash = snapshotHash.replace(/^sha256:/, '').slice(0, 24)
+  return v2<AnalysisView>(orgPath(orgId, 'analyses'), {
+    method: 'POST',
+    body: JSON.stringify({
+      kind,
+      snapshot_hash: snapshotHash,
+      ...(incidentUuid ? { incident_uuid: incidentUuid } : {}),
+      idempotency_key: `${kind === 'n1_scan' ? 'n1' : 'rob'}-${incidentUuid ? incidentUuid.slice(0, 18) + '-' : ''}${hash}`,
+    }),
+  })
+}
+
+/** Latest N-1 report on the active snapshot; 404 when none has finished yet. */
+export function getVulnerabilities(orgId: string, opts: { signal?: AbortSignal } = {}): Promise<VulnerabilityReport> {
+  return v2<VulnerabilityReport>(orgPath(orgId, 'vulnerabilities'), { signal: opts.signal })
+}
+
+/** Robustness grid of one analysis; 404 until it has succeeded. */
+export function getRobustness(orgId: string, analysisId: string, opts: { signal?: AbortSignal } = {}): Promise<RobustnessReport> {
+  return v2<RobustnessReport>(orgPath(orgId, `analyses/${encodeURIComponent(analysisId)}/robustness`), {
+    signal: opts.signal,
+  })
 }

@@ -177,6 +177,6 @@ dependency is `done` or its contract is frozen (PLT-01).
 | AI-13 | Durable LLM reservations and global quota in PostgreSQL | Soultane | Wassim | P2 | in_progress | PLT-02 |
 | TEN-02 | Identity: OIDC adapter behind IdentityPort, BFF secure session, permission dependency | Aya 1 | Wassim | P1 | todo | PLT-02 |
 | RES-03 | Safety envelope (absorbable delay per connection) | Aya 2 | Wassim | P2 | in_review | ENG-01 |
-| RES-05 | Vulnerability and robustness views on the graph | Aya 2 | Wassim | P2 | in_progress | RES-02, RES-04 |
+| RES-05 | Vulnerability and robustness views on the graph | Aya 2 | Wassim | P2 | in_review | RES-02, RES-04 |
 | RES-06 | Two-tenant negative tests (API + UI): IDOR, SSE, imports, jobs | Aya 2 | Wassim | P1 | in_progress | TEN-03, PLT-03 |
-| RES-07 | Grafana dashboards and alerts on TRACE metrics | Aya 2 | Wassim | P2 | todo | PLT-06 |
+| RES-07 | Grafana dashboards and alerts on TRACE metrics | Aya 2 | Wassim | P2 | in_review | PLT-06 |

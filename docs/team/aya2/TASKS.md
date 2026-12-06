@@ -69,7 +69,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## RES-05 — Vulnerability and robustness views on the graph
 
-- Phase / priority / status: v2 / P2 / in_progress
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Wassim
 - Depends on: RES-02 (Aya 2, in_review), RES-04 (Aya 2, in_review)
 - Paths: web/src/features/graph/, web/src/features/evidence/
@@ -79,7 +79,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## RES-07 — Grafana dashboards and alerts on TRACE metrics
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Wassim
 - Depends on: PLT-06 (Wassim, todo)
 - Paths: ops/observability/
