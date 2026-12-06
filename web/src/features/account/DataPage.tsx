@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { isPractice, practiceApi } from '@/api/practice'
 import type { ImportValidationReport, NetworkEntity } from '@/api/types'
-import { activateSnapshot, getMe, listOrgs, listSnapshots, uploadImport, waitForImport } from '@/api/v2'
+import { activateSnapshot, compileSnapshot, getMe, listOrgs, listSnapshots, uploadImport, waitForImport } from '@/api/v2'
 import { Button } from '@/ui/primitives/button'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
@@ -196,11 +196,23 @@ function Snapshots({ orgId, canActivate }: { orgId: string; canActivate: boolean
     mutationFn: (uuid: string) => activateSnapshot(orgId, uuid),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
   })
+  // After edits on the Network page: a new snapshot from the current records (PLT-02 compile).
+  const build = useMutation({
+    mutationFn: () => compileSnapshot(orgId),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
+  })
   return (
     <section aria-labelledby="snaps-h" className="rounded-md border border-border-strong bg-card">
-      <h2 id="snaps-h" className="border-b border-border-strong bg-panel-header px-5 py-3 text-lg font-semibold">
-        Snapshots
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-strong bg-panel-header px-5 py-3">
+        <h2 id="snaps-h" className="text-lg font-semibold">
+          Snapshots
+        </h2>
+        {canActivate && !isPractice() && (
+          <Button size="sm" variant="outline" disabled={build.isPending} onClick={() => build.mutate()}>
+            {build.isPending ? 'Building…' : 'Build from current network'}
+          </Button>
+        )}
+      </div>
       <div className="p-5">
         {list.isPending && <LoadingState label="Loading…" />}
         {list.isError && <ErrorState title="Could not load" message={list.error.message} />}
@@ -234,6 +246,16 @@ function Snapshots({ orgId, canActivate }: { orgId: string; canActivate: boolean
               </li>
             ))}
           </ul>
+        )}
+        {build.isError && (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            Not built: {build.error.message}
+          </p>
+        )}
+        {build.isSuccess && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Built. Switch it on to use it for new checks.
+          </p>
         )}
         {activate.isError && (
           <p role="alert" className="mt-3 text-sm text-destructive">

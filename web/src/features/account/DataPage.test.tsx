@@ -85,4 +85,40 @@ describe('Data page (TEN-05, TEN-06)', () => {
     expect(post[0]).toBe(`/api/v2/orgs/${ORG}/imports?entity=vehicles`)
     expect(post[1]?.headers).toMatchObject({ 'Content-Type': 'text/csv', 'X-TRACE-CSRF': '1' })
   })
+
+  it('builds a snapshot from the current network (POST /snapshots), waits for the job, then lists it to switch on', async () => {
+    const SNAP = '55555555-5555-4555-8555-555555555555'
+    let built = false
+    const fetch = vi.fn(async (url: string, init: RequestInit = {}) => {
+      if (url === '/api/health') return json({ status: 'ok' })
+      if (url === '/api/v2/me')
+        return json({
+          user_id: ME,
+          display_name: 'T',
+          memberships: [{ membership_id: 'm', org_id: ORG, user_id: ME, permissions: ['snapshot:read', 'snapshot:activate'] }],
+        })
+      if (url === '/api/v2/orgs') return json({ items: [{ org_id: ORG, name: 'Test Freight', created_at: '2026-12-05T00:00:00Z' }] })
+      if (url === `/api/v2/orgs/${ORG}/snapshots` && init.method === 'POST') {
+        built = true
+        return json({ job_id: JOB, status: 'queued' }, 202)
+      }
+      if (url === `/api/v2/orgs/${ORG}/jobs/${JOB}`) return json({ job_id: JOB, status: 'succeeded' })
+      if (url.startsWith(`/api/v2/orgs/${ORG}/snapshots`))
+        return json({
+          items: built
+            ? [{ snapshot_uuid: SNAP, snapshot_id: 'demo-mini', revision: 2, content_hash: 'sha256:' + 'b'.repeat(64), active: false, created_at: '2026-12-06T10:00:00Z' }]
+            : [],
+          next_cursor: null,
+        })
+      throw new Error(`unexpected ${init.method ?? 'GET'} ${url}`)
+    })
+    vi.stubGlobal('fetch', fetch)
+    renderAt(`/account/orgs/${ORG}/data`)
+    await userEvent.click(await screen.findByRole('button', { name: 'Build from current network' }))
+    expect(await screen.findByText(/Built. Switch it on/, {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Switch on' })).toBeInTheDocument()
+    const post = fetch.mock.calls.find(([u, i]) => u === `/api/v2/orgs/${ORG}/snapshots` && i?.method === 'POST')!
+    expect(JSON.parse(post[1]!.body as string).idempotency_key).toMatch(/^compile-/)
+    expect(post[1]?.headers).toMatchObject({ 'X-TRACE-CSRF': '1' })
+  })
 })

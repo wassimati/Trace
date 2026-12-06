@@ -214,6 +214,23 @@ export async function activateSnapshot(orgId: string, snapshotUuid: string): Pro
 
 const newKey = (prefix: string) => `${prefix}-${crypto.randomUUID()}`
 
+/** Builds a new (inactive) snapshot from the current network records: PLT-02's
+ * `POST /snapshots` queues a snapshot.compile job; this waits for it. Switch it on afterwards. */
+export async function compileSnapshot(orgId: string, pollMs = 1000, maxPolls = 120): Promise<JobView> {
+  let job = await v2<JobView>(orgPath(orgId, 'snapshots'), {
+    method: 'POST',
+    body: JSON.stringify({ idempotency_key: newKey('compile') }),
+  })
+  for (let i = 0; !TERMINAL.has(job.status) && i < maxPolls; i++) {
+    await new Promise((r) => setTimeout(r, pollMs))
+    job = await getJob(orgId, job.job_id)
+  }
+  if (!TERMINAL.has(job.status)) throw new ApiRequestError(0, 'TIMEOUT', 'Building the snapshot takes too long. Try again later.')
+  if (job.status !== 'succeeded')
+    throw new ApiRequestError(0, job.error_code ?? 'FAILED', job.error_message ?? 'The snapshot could not be built.')
+  return job
+}
+
 export async function listIncidents(orgId: string, opts: { signal?: AbortSignal } = {}): Promise<IncidentView[]> {
   return (await v2<Page<IncidentView>>(orgPath(orgId, 'incidents?limit=50'), { signal: opts.signal })).items
 }
