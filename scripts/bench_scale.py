@@ -18,6 +18,8 @@ size alone. Each child measures, with `time.perf_counter`:
   Not included: job queue, database, JSON result storage, HTTP.
 
 One untimed warm-up evaluation precedes the timed ones. GC is left enabled (as in a worker).
+Every timed evaluation and analysis run starts with an empty result memo (`_fresh`), so no
+timed call reuses results built by an earlier one.
 An analysis run is abandoned (recorded as "did not complete") once it passes the time bound.
 Numbers are written exactly as measured; nothing is extrapolated. Synthetic data only.
 """
@@ -25,6 +27,7 @@ Numbers are written exactly as measured; nothing is extrapolated. Synthetic data
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import math
 import os
@@ -97,12 +100,23 @@ def _peak_rss_mib() -> float:
     return raw / 2**20 if sys.platform == "darwin" else raw / 2**10  # macOS bytes, Linux KiB
 
 
-def _timed(fn, reps: int) -> tuple[list[float], list[float], object]:
-    """(wall seconds, process CPU seconds, last value) per call."""
+def _fresh(prepared):
+    """The prepared snapshot with an empty result memo (ENG-03 hot paths): every timed call and
+    analysis run starts cold, as an analysis job that prepares its own snapshot would. Engines
+    without a memo get the same object back."""
+    if not hasattr(prepared, "memo"):
+        return prepared
+    return dataclasses.replace(prepared, memo=type(prepared.memo)())
+
+
+def _timed(fn, reps: int, setup=None) -> tuple[list[float], list[float], object]:
+    """(wall seconds, process CPU seconds, last value) per call. `setup()`, untimed, makes
+    the call's argument."""
     wall, cpu, value = [], [], None
     for _ in range(reps):
+        arg = setup() if setup else None
         t, c = time.perf_counter(), time.process_time()
-        value = fn()
+        value = fn(arg) if setup else fn()
         cpu.append(time.process_time() - c)
         wall.append(time.perf_counter() - t)
     return wall, cpu, value
@@ -170,13 +184,13 @@ def child(size: str, seed: int, reps: tuple[int, int, int]) -> dict:
 
     engine.impact(prepared, inc)  # warm-up, untimed
     rec["evaluate_no_action_s"], rec["evaluate_no_action_cpu_s"], na = _timed(
-        lambda: engine.impact(prepared, inc), eval_reps
+        lambda p: engine.impact(p, inc), eval_reps, lambda: _fresh(prepared)
     )
     rec["no_action_metrics"] = na.metrics.model_dump(mode="json")
     rec["detail_omitted"] = na.detail_omitted
     if greedy is not None:
         rec["evaluate_plan_s"], rec["evaluate_plan_cpu_s"], pl = _timed(
-            lambda: engine.evaluate(prepared, inc, greedy.plan), eval_reps
+            lambda p: engine.evaluate(p, inc, greedy.plan), eval_reps, lambda: _fresh(prepared)
         )
         rec["plan_metrics"] = pl.metrics.model_dump(mode="json")
         rec["plan_feasible"] = pl.feasible
@@ -184,15 +198,16 @@ def child(size: str, seed: int, reps: tuple[int, int, int]) -> dict:
 
     runs = []
     for _ in range(analysis_reps):
+        cold = _fresh(prepared)
         t0, c0 = time.perf_counter(), time.process_time()
-        port = _Port(engine, prepared, t0 + ANALYSIS_BOUND_S)
+        port = _Port(engine, cold, t0 + ANALYSIS_BOUND_S)
         run: dict = {}
         try:
-            base = port.impact(prepared.world, inc)
+            base = port.impact(cold.world, inc)
             t1 = time.perf_counter()
-            g = greedy_plan(port, prepared.world, inc)
+            g = greedy_plan(port, cold.world, inc)
             t2 = time.perf_counter()
-            found, used = search_plans(port, prepared.world, inc, BUDGET)
+            found, used = search_plans(port, cold.world, inc, BUDGET)
             t3 = time.perf_counter()
             run.update(
                 completed=True,
@@ -345,6 +360,7 @@ def main() -> int:
             "timer": "time.perf_counter (wall) and time.process_time (CPU), per call, seconds",
             "percentiles": "nearest rank on measured values, no interpolation",
             "warmup": "one untimed impact() before timed evaluations",
+            "memo": "every timed evaluation and analysis run starts with an empty result memo",
             "process": "one child process per size/seed; ru_maxrss is that child's peak",
             "analysis": "impact -> greedy_plan -> search_plans(budget) via EnginePort copy",
             "analysis_budget": BUDGET,
