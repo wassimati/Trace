@@ -549,4 +549,48 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         preconditions="token signed, unexpired, single decision",
         tags=("notifications",),
     ),
+    E(
+        "POST",
+        ORG + "/decisions/{decision_id}/acknowledgement-links",
+        "Issue one receipt link per driver of an approved decision (tokens shown once)",
+        "decision:approve",
+        "TEN-08",
+        "Aya 1",
+        s.AcknowledgementLinks,
+        s.CreateAcknowledgementLinks,
+        201,
+        (*AUTH, 404, 409, 422, 429),
+        idempotent="no: a retry answers 409 for drivers with a live link (revoke, then reissue)",
+        preconditions=(
+            "decision APPROVED in this tenant (409 otherwise); drivers exist in the decision's "
+            "snapshot (404); at most one live (pending, unexpired, unrevoked) link per driver "
+            "(409); issuing is audited without tokens; response Cache-Control: no-store"
+        ),
+        tags=("notifications",),
+    ),
+    E(
+        "GET",
+        ORG + "/decisions/{decision_id}/acknowledgement-links",
+        "Receipt status per driver (no tokens)",
+        "decision:read",
+        "TEN-08",
+        "Aya 1",
+        list[s.AcknowledgementLinkStatus],
+        tags=("notifications",),
+    ),
+    E(
+        "DELETE",
+        ORG + "/decisions/{decision_id}/acknowledgement-links/{link_id}",
+        "Revoke a pending link (audited); a new link may then be issued",
+        "decision:approve",
+        "TEN-08",
+        "Aya 1",
+        None,
+        None,
+        204,
+        (*AUTH, 404, 409),
+        idempotent="repeatable: revoking a revoked link answers 204",
+        preconditions="409 if already acknowledged (the receipt is kept)",
+        tags=("notifications",),
+    ),
 )

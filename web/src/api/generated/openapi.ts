@@ -405,6 +405,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * [PLANNED TEN-08, Aya 1] Receipt status per driver (no tokens)
+         * @description Permission: `decision:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.
+         */
+        get: operations["get__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_get"];
+        put?: never;
+        /**
+         * [PLANNED TEN-08, Aya 1] Issue one receipt link per driver of an approved decision (tokens shown once)
+         * @description Permission: `decision:approve`. Idempotency: no: a retry answers 409 for drivers with a live link (revoke, then reissue). Pagination: none. Preconditions: decision APPROVED in this tenant (409 otherwise); drivers exist in the decision's snapshot (404); at most one live (pending, unexpired, unrevoked) link per driver (409); issuing is audited without tokens; response Cache-Control: no-store. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.
+         */
+        post: operations["post__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * [PLANNED TEN-08, Aya 1] Revoke a pending link (audited); a new link may then be issued
+         * @description Permission: `decision:approve`. Idempotency: repeatable: revoking a revoked link answers 204. Pagination: none. Preconditions: 409 if already acknowledged (the receipt is kept). Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.
+         */
+        delete: operations["delete__orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/orgs/{org_id}/fuel-prices": {
         parameters: {
             query?: never;
@@ -869,6 +913,49 @@ export interface components {
              */
             at: string;
         };
+        /**
+         * AcknowledgementLinkState
+         * @enum {string}
+         */
+        AcknowledgementLinkState: "PENDING" | "ACKNOWLEDGED" | "EXPIRED" | "REVOKED";
+        /**
+         * AcknowledgementLinkStatus
+         * @description One link of a decision, without its token.
+         */
+        AcknowledgementLinkStatus: {
+            /** Acknowledged At */
+            acknowledged_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Driver Id */
+            driver_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /** Revoked At */
+            revoked_at?: string | null;
+            state: components["schemas"]["AcknowledgementLinkState"];
+        };
+        /** AcknowledgementLinks */
+        AcknowledgementLinks: {
+            /**
+             * Decision Id
+             * Format: uuid
+             */
+            decision_id: string;
+            /** Links */
+            links: components["schemas"]["IssuedAcknowledgementLink"][];
+        };
         /** ActionAttribution */
         ActionAttribution: {
             /** Contributions */
@@ -1013,6 +1100,18 @@ export interface components {
             run_id: string;
         };
         /**
+         * BindingConstraint
+         * @description One constraint that bound a leg's timing in the engine evidence (FEATURE_SPECS §1.1,
+         *     §1.2): the leg and the engine's own `binding_constraint` value for it (as in
+         *     `LegTiming.binding_constraint`, e.g. TRANSFER_CUTOFF, INCIDENT_DRIVER).
+         */
+        BindingConstraint: {
+            /** Constraint */
+            constraint: string;
+            /** Leg Id */
+            leg_id: string;
+        };
+        /**
          * CapabilityState
          * @enum {string}
          */
@@ -1055,14 +1154,41 @@ export interface components {
         };
         /** ConnectionEnvelope */
         ConnectionEnvelope: {
-            /** Absorbable Delay Min */
-            absorbable_delay_min: number;
-            /** Binding Constraint */
-            binding_constraint: string;
+            /**
+             * Absorbable Delay Min
+             * @description THRESHOLD: largest tested delay with an unchanged outcome. LOWER_BOUND: the tested
+             *     maximum (absorbs at least this). Null for NON_MONOTONE and UNAVAILABLE.
+             */
+            absorbable_delay_min?: number | null;
+            /**
+             * Binding Constraint
+             * @description THRESHOLD only: what the first changed outcome broke.
+             */
+            binding_constraint?: string | null;
+            /** Evaluations Used */
+            evaluations_used?: number | null;
+            first_changed?: components["schemas"]["EnvelopePoint"] | null;
+            /**
+             * Grid
+             * @description Coarse grid evaluated, ascending delay. Required for NON_MONOTONE.
+             * @default []
+             */
+            grid: components["schemas"]["EnvelopePoint"][];
+            /**
+             * Reason
+             * @description UNAVAILABLE only: a short code, e.g. LEG_DEPARTED, MAX_ACTIONS, HOLD_CAP.
+             */
+            reason?: string | null;
+            /** Resolution Min */
+            resolution_min?: number | null;
             /** Source Leg Id */
             source_leg_id: string;
+            /** @default THRESHOLD */
+            status: components["schemas"]["EnvelopeStatus"];
             /** Target Leg Id */
             target_leg_id: string;
+            /** Tested Max Delay Min */
+            tested_max_delay_min?: number | null;
         };
         /**
          * ConstraintType
@@ -1248,6 +1374,16 @@ export interface components {
              * @default 2500
              */
             transfer: number;
+        };
+        /** CreateAcknowledgementLinks */
+        CreateAcknowledgementLinks: {
+            /** Driver Ids */
+            driver_ids: string[];
+            /**
+             * Hours
+             * @default 24
+             */
+            hours: number;
         };
         /** CreateAnalysis */
         CreateAnalysis: {
@@ -1474,6 +1610,25 @@ export interface components {
             /** Ticket */
             ticket: string;
         };
+        /**
+         * EnvelopePoint
+         * @description The plan's outcome with `delay_min` extra minutes on the inbound leg.
+         */
+        EnvelopePoint: {
+            /** Critical Breaches */
+            critical_breaches: number;
+            /** Delay Min */
+            delay_min: number;
+            /** Feasible */
+            feasible: boolean;
+            objective: components["schemas"]["Money"];
+        };
+        /**
+         * EnvelopeStatus
+         * @description What a connection's envelope result means (FEATURE_SPECS §1.4).
+         * @enum {string}
+         */
+        EnvelopeStatus: "THRESHOLD" | "LOWER_BOUND" | "NON_MONOTONE" | "UNAVAILABLE";
         /** ErrorBody */
         ErrorBody: {
             /**
@@ -1732,6 +1887,23 @@ export interface components {
          * @enum {string}
          */
         IssueSeverity: "ERROR" | "WARNING";
+        /** IssuedAcknowledgementLink */
+        IssuedAcknowledgementLink: {
+            /** Driver Id */
+            driver_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /** Token */
+            token: string;
+        };
         /** JobEvent */
         JobEvent: {
             /**
@@ -2502,6 +2674,11 @@ export interface components {
         SafetyEnvelope: {
             /** Connections */
             connections: components["schemas"]["ConnectionEnvelope"][];
+            /**
+             * Plan Id
+             * @description The plan the envelope was computed for (no action when null).
+             */
+            plan_id?: string | null;
             provenance: components["schemas"]["Provenance"];
         };
         /** ScenarioDetail */
@@ -3073,10 +3250,24 @@ export interface components {
         ViolationCode: "UNKNOWN_ENTITY" | "ALREADY_DEPARTED" | "VEHICLE_UNAVAILABLE" | "VEHICLE_OVERLAP" | "REEFER_REQUIRED" | "CAPACITY_EXCEEDED" | "DRIVER_UNAVAILABLE" | "DRIVER_OVERLAP" | "DRIVER_SHIFT_EXCEEDED" | "LOCATION_MISMATCH" | "ROUTE_DISCONTINUITY" | "HOLD_OUT_OF_BOUNDS" | "CYCLE_DETECTED";
         /** Vulnerability */
         Vulnerability: {
+            /**
+             * @description Action cost of the best evaluated recovery (`best_plan_id`), same meaning as
+             *     `ScenarioMetricsV2.action_cost`. Null when no plan beat doing nothing or it was not
+             *     computed; never an invented zero.
+             */
+            action_cost?: components["schemas"]["Money"] | null;
             /** Best Plan Id */
             best_plan_id?: string | null;
+            /**
+             * Binding Constraints
+             * @description Constraints binding in the best evaluated outcome (no action when no plan helped).
+             *     Null = not computed; empty = computed and nothing binding.
+             */
+            binding_constraints?: components["schemas"]["BindingConstraint"][] | null;
             cost_after_recovery: components["schemas"]["Money"];
             cost_without_recovery: components["schemas"]["Money"];
+            /** @description Search coverage of this row's bounded recovery search (FEATURE_SPECS §1.1). */
+            coverage?: components["schemas"]["SearchCoverage"] | null;
             /** Critical Breaches After Recovery */
             critical_breaches_after_recovery: number;
             failure: components["schemas"]["FailureKind"];
@@ -4654,6 +4845,267 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                decision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcknowledgementLinkStatus"][];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                decision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAcknowledgementLinks"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcknowledgementLinks"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Quota or rate limit (RATE_LIMITED) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete__orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                decision_id: string;
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
