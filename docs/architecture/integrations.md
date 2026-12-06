@@ -33,10 +33,11 @@ Records are internal typed models (`models.py`), not API contracts:
 ## What is FIXTURE
 
 Only the Moroccan diesel value: 12.000 MAD per litre (`price_per_litre_milli = 12000`),
-`synthetic = true`, `price_kind = REFERENCE`, licence "N/A - synthetic TRACE fixture". TRACE
-chose this round number; it is not taken from any publication and it is never presented as
-observed. Morocco's provider status is always `DISABLED` with the detail "no open price
-source; FIXTURE reference value only (not observed)".
+`synthetic = true`, `price_kind = REFERENCE`, source "trace-synthetic-fixture", licence
+"SYNTHETIC TRACE fixture - not an observed price", `observed_at` fixed at 2026-12-05 (when
+the placeholder was written, never the request time). TRACE chose this round number; it is
+not taken from any publication and it is never presented as observed. Morocco's provider
+status is always `DISABLED` with a detail naming it a SYNTHETIC FIXTURE reference value.
 
 The test samples (`backend/tests/integrations/fixtures/*_synthetic.json`) are synthetic data in
 the exact upstream formats. No real upstream data is committed.
@@ -114,11 +115,24 @@ branches):
 | `lane_observations` | `tenant_id uuid`, `id uuid pk`, `origin_site text`, `destination_site text`, `travel_min int > 0`, `distance_m int ≥ 0`, `source_id text`, `profile text`, `origin text`, `observed_at timestamptz`, `attribution text` | Tenant table: `ENABLE` + `FORCE ROW LEVEL SECURITY`, policy on `tenant_id = current_setting('app.tenant_id')`, two-tenant negative test |
 | `provider_status` | `tenant_id uuid null`, `provider text`, `capability text`, `source_id text`, `last_attempt_at`, `last_success_at`, `last_error_code text`, `consecutive_failures int`; unique (`tenant_id`, `provider`) | RLS `ENABLE` + `FORCE`; rows with `tenant_id` visible to that tenant only, shared rows (`tenant_id is null`) readable by all; two-tenant negative test |
 
+## API (D-79)
+
+| Endpoint | Permission | Behaviour |
+|---|---|---|
+| `GET /orgs/{org_id}/integrations/status` | `integration:admin` | `list[ProviderStatus]`: fuel-fr, fuel-es (always `DISABLED`, `licence=UNVERIFIED`), geo-osrm of the caller's tenant only, fuel-ma (`DISABLED`, SYNTHETIC fixture) |
+| `GET /orgs/{org_id}/fuel-prices?country=` | `network:read` | `Page[FuelPriceObservation]`. FR: last good refresh. ES: `503 SOURCE_DISABLED`. MA: the fixture, `source=trace-synthetic-fixture`, `licence` starting `SYNTHETIC`, fixed `observed_at`. FR with no data: `503 PROVIDER_UNAVAILABLE`. Other: 404 |
+
+Both are read-only and never call an upstream. Tests use a RECORDED France response
+(`backend/tests/integrations/fixtures/fr_records_recorded_48_2026-12-06.*`, D-80), replayed
+only for the exact request it was recorded with. Labels that the frozen contracts cannot
+carry as fields (origin, price kind, attribution text) are the D-81 proposal.
+
 ## Not implemented
 
-- No API: `GET /api/v2/orgs/{org_id}/integrations/status` and `GET /api/v2/orgs/{org_id}/fuel-prices`
-  remain `501 NOT_IMPLEMENTED` (PLANNED in the catalog). Exposing them needs the persistence
-  above and, for status, the contract proposal below.
+- No refresh in a deployment: `GET /api/v2/orgs/{org_id}/integrations/status` and
+  `GET /api/v2/orgs/{org_id}/fuel-prices` are implemented (D-79) on the frozen contracts and
+  read the process-local store, but nothing fills it outside tests, so France answers
+  `503 PROVIDER_UNAVAILABLE` and its status is `UNCONFIGURED` until a refresh job exists.
 - No scheduling: no job type refreshes providers yet (a job kind is a shared contract).
 - No snapshot compilation from observations: fuel stays out of the cost model, lanes stay out of
   the tier-1 matrix until a compile step copies them by value (ADR 0010 sections 1 and 7).
