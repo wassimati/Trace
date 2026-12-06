@@ -236,8 +236,10 @@ def _register_module_reports() -> None:
 
         from app.resilience import jobs  # noqa: F401  (registers n1_scan, robustness)
 
-    Nothing is registered on this branch: both kinds answer 501 until then.
+    Registered: n1_scan (Aya 2's RES-02 scan, wired by `app.jobs.resilience_reports`).
+    robustness (RES-04) answers 501 until its grid and k are chosen.
     """
+    from app.jobs import resilience_reports  # noqa: F401  (registers n1_scan)
 
 
 _register_module_reports()

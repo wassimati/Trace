@@ -34,6 +34,7 @@ from app.jobs.analysis_reports import ReportInputs, register_report, unregister_
 from app.jobs.handlers import REGISTRY
 from app.jobs.store import JobStore
 from app.platform.analysis_store import AnalysisStore, NewAnalysis
+from app.platform.snapshot_store import SnapshotStore
 from tests.platform.test_analyses import activate, demo_doc, draft, report, url, work
 
 FIXTURE_VEHICLES = 4
@@ -98,18 +99,23 @@ def other_snapshot_scan(inputs: ReportInputs) -> VulnerabilityReport:
 
 @pytest.fixture()
 def registered():
-    """Registers test computations; always unregisters them (no leak into other tests)."""
+    """Registers test computations in place of the real ones; always restores what was
+    registered before (n1_scan is wired to Aya 2's scan, robustness to nothing)."""
+    before = {k: analysis_reports.compute_for(k) for k in ("n1_scan", "robustness")}
     kinds: list[str] = []
 
     def add(kind: str, compute) -> None:
+        unregister_report(kind)
         register_report(kind, compute)
         kinds.append(kind)
 
     yield add
     for kind in kinds:
         unregister_report(kind)
-    assert analysis_reports.compute_for("n1_scan") is None
-    assert JobKind.ANALYSIS_N1_SCAN not in REGISTRY
+        if before[kind] is not None:
+            register_report(kind, before[kind])
+    assert {k: analysis_reports.compute_for(k) for k in before} == before
+    assert JobKind.ANALYSIS_ROBUSTNESS not in REGISTRY
 
 
 @pytest.fixture()
@@ -135,7 +141,7 @@ def fetch(client, org, analysis_id: str) -> dict:
 
 def test_unregistered_report_kinds_answer_501_and_create_nothing(client, org, engines):
     a = org["tenant"]
-    for kind, ticket in (("n1_scan", "RES-02"), ("robustness", "RES-04")):
+    for kind, ticket in (("robustness", "RES-04"),):
         r = create(client, org, f"rep-501-{kind}", kind=kind)
         assert r.status_code == 501, r.text
         err = r.json()["error"]
@@ -143,7 +149,7 @@ def test_unregistered_report_kinds_answer_501_and_create_nothing(client, org, en
         assert err["details"] == {"ticket": ticket, "owner": "Aya 2"}
     direct = client.post(
         url(a, "jobs"),
-        json={"kind": "analysis.n1_scan", "idempotency_key": "rep-501-jobs", "payload": {}},
+        json={"kind": "analysis.robustness", "idempotency_key": "rep-501-jobs", "payload": {}},
         headers=org["cookies"],
     )
     assert direct.status_code == 501
@@ -338,3 +344,73 @@ def test_cancel_stops_a_running_report(org, engines, registered):
     job = store.get(org["tenant"], rec.job.job_id)
     assert job.status == JobStatus.CANCELLED and job.result is None
     assert AnalysisStore(engines[0]).latest_report(org["tenant"], "n1_scan", org["hash"]) is None
+
+
+# ------------------------------------------------------------------ the real RES-02 scan
+
+
+def test_real_n1_scan_runs_on_the_worker_and_matches_aya2s_scan(client, org, engines):
+    """n1_scan is wired to Aya 2's scan (app.jobs.resilience_reports). Through the job the
+    stored report must be exactly what her scan returns for the same snapshot and budget
+    (equivalence of the wiring, not a golden value), from the engine, within the budget."""
+    from app.engine.simulator import ENGINE_VERSION, DeterministicEngine
+    from app.jobs.resilience_reports import UNTIL_END_OF_DAY
+    from app.resilience.n1 import scan
+
+    r = create(client, org, "rep-real-n1")
+    assert r.status_code == 202, r.text
+    assert work(engines) == [True]
+    view = fetch(client, org, r.json()["analysis_id"])
+    assert view["job"]["status"] == "succeeded", view
+    result = client.get(
+        url(org["tenant"], "jobs", view["job"]["job_id"]), headers=org["cookies"]
+    ).json()["result"]
+    assert result["schema"] == "analysis.n1_scan/1" and result["origin"] == "ENGINE"
+
+    snapshot = SnapshotStore(engines[0]).load_by_hash(org["tenant"], org["hash"])
+    assert snapshot is not None
+    budget = result["report"]["coverage"]["evaluation_budget"]
+    direct = scan(
+        snapshot,
+        DeterministicEngine(),
+        engine_version=ENGINE_VERSION,
+        template=UNTIL_END_OF_DAY,
+        evaluation_budget=budget,
+    )
+    assert result["report"] == direct.model_dump(mode="json")
+    assert result["report"]["provenance"]["snapshot_hash"] == org["hash"]
+    assert result["report"]["coverage"]["evaluations_used"] <= budget
+    assert result["report"]["failures"], "the demo has vehicles that carry cargo"
+
+
+def test_real_n1_scan_stops_when_cancelled_between_evaluations(org, engines):
+    """The adapter checkpoints before every engine call: a checkpoint that raises stops the
+    scan at its first evaluation (no partial report)."""
+    from app.domain.v2.snapshot import WorldSnapshotV2
+    from app.jobs.analysis_reports import ReportInputs
+    from app.jobs.resilience_reports import n1_scan
+
+    class Stop(Exception):
+        pass
+
+    calls = []
+
+    def checkpoint():
+        calls.append(1)
+        raise Stop
+
+    snapshot = WorldSnapshotV2.model_validate({**org["doc"], "tenant_id": str(org["tenant"])})
+    inputs = ReportInputs(
+        tenant_id=org["tenant"],
+        analysis_id=uuid.uuid4(),
+        snapshot=snapshot,
+        snapshot_hash=org["hash"],
+        incident=None,
+        engine_version="x",
+        evaluation_budget=100,
+        checkpoint=checkpoint,
+        progress=lambda f, m: None,
+    )
+    with pytest.raises(Stop):
+        n1_scan(inputs)
+    assert calls == [1]

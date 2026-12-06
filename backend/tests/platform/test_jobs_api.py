@@ -97,10 +97,10 @@ def test_kinds_without_a_handler_answer_501(client, member, tenants):
     a, _ = tenants
     r = client.post(
         jobs_url(a),
-        json={"kind": "analysis.n1_scan", "idempotency_key": "api-n1-0001"},
+        json={"kind": "analysis.robustness", "idempotency_key": "api-n1-0001"},
         headers=member(a),
     )
-    assert r.status_code == 501 and r.json()["error"]["details"] == {"kind": "analysis.n1_scan"}
+    assert r.status_code == 501 and r.json()["error"]["details"] == {"kind": "analysis.robustness"}
 
 
 def test_production_without_an_identity_adapter_refuses_every_request(make_client, member, tenants):
