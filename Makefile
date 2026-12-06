@@ -92,5 +92,5 @@ platform-test: ## Run PostgreSQL/RLS/job tests in a throwaway container (needs D
 	docker rm -f trace-pg-test >/dev/null 2>&1 || true
 	docker run -d --name trace-pg-test -e POSTGRES_PASSWORD=pg-test-only -p 55432:5432 postgres:16-alpine >/dev/null
 	until docker exec trace-pg-test pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done; sleep 2
-	cd backend && $(UV) sync --group platform && TRACE_TEST_PG_ADMIN_URL=$(PG_TEST_URL) $(UV) run pytest tests/platform; \
+	cd backend && $(UV) sync --group platform && TRACE_TEST_PG_ADMIN_URL=$(PG_TEST_URL) $(UV) run pytest tests/platform tests/identity tests/network tests/imports tests/notifications; \
 	  status=$$?; docker rm -f trace-pg-test >/dev/null; exit $$status
