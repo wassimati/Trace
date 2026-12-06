@@ -4,10 +4,15 @@ Adapters receive a `Fetch` callable. Tests pass a fake that returns recorded or 
 bodies, so no test and no CI job makes a network call. The production implementation
 (`make_httpx_fetch()`): one GET, a hard timeout, a response size cap, redirects not followed,
 no retries (the runner's next scheduled refresh is the retry).
+
+`timeout_s` bounds the whole request: httpx timeouts apply per connect/read/write operation,
+so a server dripping one small chunk at a time would otherwise never time out. The body loop
+also checks a wall-clock deadline.
 """
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
@@ -48,15 +53,22 @@ def check_status(response: FetchResponse) -> bytes:
         return response.body
     if 400 <= response.status < 500:
         raise IntegrationError(ProviderErrorCode.HTTP_4XX)
-    raise IntegrationError(ProviderErrorCode.HTTP_5XX)
+    if response.status >= 500:
+        raise IntegrationError(ProviderErrorCode.HTTP_5XX)
+    # 1xx/3xx: redirects are not followed, so the documented answer never arrived
+    raise IntegrationError(ProviderErrorCode.UPSTREAM_ERROR)
 
 
-def make_httpx_fetch(transport: object | None = None) -> Fetch:
-    """Production fetch built on httpx. Streams the body and stops at `max_bytes`.
-    `transport` is for tests only (an `httpx.MockTransport`; no network)."""
+def make_httpx_fetch(
+    transport: object | None = None, *, clock: Callable[[], float] = time.monotonic
+) -> Fetch:
+    """Production fetch built on httpx. Streams the body and stops at `max_bytes` or at the
+    `timeout_s` deadline. `transport` and `clock` are for tests only (an `httpx.MockTransport`;
+    no network)."""
     import httpx
 
     def fetch(request: FetchRequest) -> FetchResponse:
+        deadline = clock() + request.timeout_s
         try:
             with (
                 httpx.Client(
@@ -77,6 +89,8 @@ def make_httpx_fetch(transport: object | None = None) -> Fetch:
                 chunks: list[bytes] = []
                 size = 0
                 for chunk in response.iter_bytes():
+                    if clock() > deadline:
+                        raise IntegrationError(ProviderErrorCode.TIMEOUT)
                     size += len(chunk)
                     if size > request.max_bytes:
                         raise IntegrationError(ProviderErrorCode.RESPONSE_TOO_LARGE)

@@ -10,21 +10,27 @@ example its fuel-card contract price) through a future import, labelled as such.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from app.domain.v2.integrations import FuelPriceObservation, FuelType
 from app.integrations.models import FuelObservationRecord, ObservationOrigin, PriceKind
 
-FIXTURE_SOURCE = "trace-fixture"
-FIXTURE_LICENCE = "N/A - synthetic TRACE fixture"
+FIXTURE_SOURCE = "trace-synthetic-fixture"
+FIXTURE_LICENCE = "SYNTHETIC TRACE fixture - not an observed price"
+"""Both strings travel in the shared `FuelPriceObservation` (`source`, `licence`), so an API
+consumer sees the label even though the contract has no `origin` field yet (D-74)."""
+FIXTURE_DEFINED_AT = datetime(2026, 12, 5, tzinfo=UTC)
+"""When TRACE wrote the placeholder. Used as `observed_at` (required by the contract) so the
+value never looks fresh: stamping it with the request time would make it look like a live
+observation."""
 REFERENCE_PRICE_MILLI = 12_000
 """12.000 MAD per litre: a round synthetic placeholder, not a market price."""
 NOTE = "FIXTURE: synthetic reference value, not observed; Morocco has no open price source"
 
 
-def morocco_reference_value(as_of: datetime) -> FuelObservationRecord:
-    """The Moroccan diesel reference value, stamped with `as_of` (the time the fixture is
-    used, not an observation time of any real price)."""
+def morocco_reference_value() -> FuelObservationRecord:
+    """The Moroccan diesel reference value, stamped with the fixed `FIXTURE_DEFINED_AT` (when
+    the placeholder was written, not an observation time of any real price)."""
     return FuelObservationRecord(
         observation=FuelPriceObservation(
             source=FIXTURE_SOURCE,
@@ -33,7 +39,7 @@ def morocco_reference_value(as_of: datetime) -> FuelObservationRecord:
             fuel_type=FuelType.DIESEL,
             price_per_litre_milli=REFERENCE_PRICE_MILLI,
             currency="MAD",
-            observed_at=as_of,
+            observed_at=FIXTURE_DEFINED_AT,
         ),
         origin=ObservationOrigin.FIXTURE,
         price_kind=PriceKind.REFERENCE,

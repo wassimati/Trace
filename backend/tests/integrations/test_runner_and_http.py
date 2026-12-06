@@ -152,8 +152,11 @@ def test_lanes_and_their_status_are_per_tenant(runner, store, clock):
     )
     assert len(store.lanes("tenant-a", adapter.source_id)) == 5
     assert store.lanes("tenant-b", adapter.source_id) == ()
-    assert any(s.provider == "geo-osrm" for s in runner.statuses("tenant-a"))
-    assert not any(s.provider == "geo-osrm" for s in runner.statuses("tenant-b"))
+    assert _status(runner, "geo-osrm", "tenant-a").state is ProviderState.OK
+    # tenant B sees its own, never-refreshed entry, not tenant A's state
+    other = _status(runner, "geo-osrm", "tenant-b")
+    assert other.state is ProviderState.UNCONFIGURED and "last_success" not in other.detail
+    assert not any(s.provider == "geo-osrm" for s in runner.statuses(None))
     with pytest.raises(ValueError):
         runner.refresh_lanes(
             "", "geo-osrm", adapter.source_id, lambda: adapter.travel_matrix(SITES)
@@ -218,3 +221,33 @@ def test_fetch_request_bounds():
         FetchRequest(url="https://x.invalid", timeout_s=31)
     with pytest.raises(ValueError):
         FetchRequest(url="https://x.invalid", max_bytes=10_000_001)
+
+
+def test_httpx_fetch_has_a_total_deadline_not_only_per_read():
+    """A server dripping small chunks, each within the per-read timeout, is cut at
+    `timeout_s` of wall-clock time."""
+    ticks = iter([0.0, 0.1, 0.6, 1.2, 9.0])
+
+    def drip(request):
+        return httpx.Response(200, content=iter([b"x", b"x", b"x", b"x"]))
+
+    fetch = make_httpx_fetch(httpx.MockTransport(drip), clock=lambda: next(ticks))
+    with pytest.raises(IntegrationError) as exc:
+        fetch(FetchRequest(url="https://example.invalid/x", max_bytes=1_000, timeout_s=1))
+    assert exc.value.code is ProviderErrorCode.TIMEOUT
+
+
+@pytest.mark.parametrize(
+    ("status", "code"),
+    [
+        (302, ProviderErrorCode.UPSTREAM_ERROR),
+        (404, ProviderErrorCode.HTTP_4XX),
+        (503, ProviderErrorCode.HTTP_5XX),
+    ],
+)
+def test_non_2xx_statuses_map_to_their_codes(status, code):
+    from app.integrations.http import check_status
+
+    with pytest.raises(IntegrationError) as exc:
+        check_status(FetchResponse(status, b"redirect body with https://secret.invalid"))
+    assert exc.value.code is code and str(exc.value) == code.value

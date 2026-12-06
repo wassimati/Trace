@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 
 from app.domain.v2.integrations import ProviderState, ProviderStatus
 from app.integrations.errors import ProviderErrorCode
+from app.integrations.sources import SOURCES
 
 
 @dataclass(frozen=True)
@@ -49,8 +50,13 @@ class ProviderHealth:
     def age(self, now: datetime) -> timedelta | None:
         return None if self.last_success_at is None else now - self.last_success_at
 
+    @property
+    def licence_unverified(self) -> bool:
+        source = SOURCES.get(self.source_id)
+        return source is None or not source.verified
+
     def state(self, now: datetime, max_age: timedelta) -> ProviderState:
-        if self.last_error_code is ProviderErrorCode.LICENCE_UNVERIFIED:
+        if self.licence_unverified or self.last_error_code is ProviderErrorCode.LICENCE_UNVERIFIED:
             return ProviderState.DISABLED
         if self.last_attempt_at is None or (
             self.last_success_at is None
@@ -71,6 +77,8 @@ class ProviderHealth:
 
     def to_contract(self, now: datetime, max_age: timedelta) -> ProviderStatus:
         parts = [f"source={self.source_id}"]
+        if self.licence_unverified:
+            parts.append("licence=UNVERIFIED")
         if self.last_success_at is not None:
             age = self.age(now)
             assert age is not None
