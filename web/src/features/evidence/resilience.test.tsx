@@ -117,7 +117,38 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+function renderPage() {
+  const router = createMemoryRouter(routes, { initialEntries: [`/account/orgs/${ORG}/resilience`] })
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+}
+
 describe('Resilience page', () => {
+  it('hides the run buttons from a member who may read but not run analyses', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/health') return json({ status: 'ok' })
+        if (url === '/api/v2/me')
+          return json({ user_id: ME, display_name: 'T', memberships: [{ membership_id: 'm', org_id: ORG, user_id: ME, permissions: ['analysis:read'] }] })
+        if (url === '/api/v2/orgs') return json({ items: [{ org_id: ORG, name: 'Test Freight', created_at: '2026-12-05T00:00:00Z' }] })
+        if (url.startsWith(`/api/v2/orgs/${ORG}/snapshots`))
+          return json({ items: [{ snapshot_uuid: 's', snapshot_id: 'S', revision: 1, content_hash: HASH, active: true, created_at: '2026-12-05T00:00:00Z' }] })
+        if (url.startsWith(`/api/v2/orgs/${ORG}/incidents`)) return json({ items: [], next_cursor: null })
+        if (url === `/api/v2/orgs/${ORG}/vulnerabilities`) return json(vulnReport())
+        throw new Error(`unexpected ${url}`)
+      }),
+    )
+    renderPage()
+    expect(await screen.findByText('1. Driver D-02')).toBeInTheDocument()
+    expect(screen.getByRole('note')).toHaveTextContent('analysis:run')
+    expect(screen.queryByRole('button', { name: 'Scan for weak spots' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Check durations' })).toBeNull()
+  })
+
   it('starts an N-1 scan of the active snapshot, waits for the job, then shows the stored report', async () => {
     let scanned = false
     const fetch = vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -143,17 +174,39 @@ describe('Resilience page', () => {
       throw new Error(`unexpected ${init.method ?? 'GET'} ${url}`)
     })
     vi.stubGlobal('fetch', fetch)
-    const router = createMemoryRouter(routes, { initialEntries: [`/account/orgs/${ORG}/resilience`] })
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>,
-    )
+    renderPage()
     expect(await screen.findByText('No scan of this snapshot yet.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Scan for weak spots' }))
     expect(await screen.findByText('1. Driver D-02')).toBeInTheDocument()
     const post = fetch.mock.calls.find(([, i]) => i?.method === 'POST')!
     expect(JSON.parse(String(post[1]!.body))).toMatchObject({ kind: 'n1_scan', snapshot_hash: HASH })
     expect(post[1]?.headers).toMatchObject({ 'X-TRACE-CSRF': '1' })
+  })
+  it('a retry after a failed scan uses a new idempotency key', async () => {
+    const keys: string[] = []
+    const fetch = vi.fn(async (url: string, init: RequestInit = {}) => {
+      if (url === '/api/health') return json({ status: 'ok' })
+      if (url === '/api/v2/me')
+        return json({ user_id: ME, display_name: 'T', memberships: [{ membership_id: 'm', org_id: ORG, user_id: ME, permissions: ['analysis:read', 'analysis:run'] }] })
+      if (url === '/api/v2/orgs') return json({ items: [{ org_id: ORG, name: 'Test Freight', created_at: '2026-12-05T00:00:00Z' }] })
+      if (url.startsWith(`/api/v2/orgs/${ORG}/snapshots`))
+        return json({ items: [{ snapshot_uuid: 's', snapshot_id: 'S', revision: 1, content_hash: HASH, active: true, created_at: '2026-12-05T00:00:00Z' }] })
+      if (url.startsWith(`/api/v2/orgs/${ORG}/incidents`)) return json({ items: [], next_cursor: null })
+      if (url === `/api/v2/orgs/${ORG}/vulnerabilities`) return json({ error: { code: 'NOT_FOUND', message: 'none', details: {} } }, 404)
+      if (url === `/api/v2/orgs/${ORG}/analyses` && init.method === 'POST') {
+        keys.push(JSON.parse(String(init.body)).idempotency_key)
+        return json({ analysis_id: AN, kind: 'n1_scan', snapshot_hash: HASH, scenarios: [], job: { job_id: 'j', status: 'queued' } }, 202)
+      }
+      if (url === `/api/v2/orgs/${ORG}/analyses/${AN}`)
+        return json({ analysis_id: AN, kind: 'n1_scan', snapshot_hash: HASH, scenarios: [], job: { job_id: 'j', status: 'failed', error_code: 'X', error_message: 'boom' } })
+      throw new Error(`unexpected ${init.method ?? 'GET'} ${url}`)
+    })
+    vi.stubGlobal('fetch', fetch)
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Scan for weak spots' }))
+    expect(await screen.findByText('Scan failed: boom')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Scan for weak spots' }))
+    await vi.waitFor(() => expect(keys).toHaveLength(2))
+    expect(keys[1]).toBe(`${keys[0]}-r1`)
   })
 })

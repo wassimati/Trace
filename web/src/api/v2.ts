@@ -274,13 +274,15 @@ type RobustnessReport = components['schemas']['RobustnessReport']
 
 /**
  * Starts (or finds) an N-1 scan of the active snapshot, or a robustness grid for one incident.
- * The idempotency key is derived from the inputs, so asking again returns the same analysis.
+ * The idempotency key is derived from the inputs, so asking again returns the same analysis;
+ * `attempt` > 0 (a retry after a failed or cancelled run) makes a new key and a new analysis.
  */
 export function startReport(
   orgId: string,
   kind: 'n1_scan' | 'robustness',
   snapshotHash: string,
   incidentUuid?: string,
+  attempt = 0,
 ): Promise<AnalysisView> {
   const hash = snapshotHash.replace(/^sha256:/, '').slice(0, 24)
   return v2<AnalysisView>(orgPath(orgId, 'analyses'), {
@@ -289,7 +291,7 @@ export function startReport(
       kind,
       snapshot_hash: snapshotHash,
       ...(incidentUuid ? { incident_uuid: incidentUuid } : {}),
-      idempotency_key: `${kind === 'n1_scan' ? 'n1' : 'rob'}-${incidentUuid ? incidentUuid.slice(0, 18) + '-' : ''}${hash}`,
+      idempotency_key: `${kind === 'n1_scan' ? 'n1' : 'rob'}-${incidentUuid ? incidentUuid.slice(0, 18) + '-' : ''}${hash}${attempt > 0 ? `-r${attempt}` : ''}`,
     }),
   })
 }

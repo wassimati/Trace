@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiRequestError } from '@/api/client'
 import { isPractice } from '@/api/practice'
-import { getAnalysis, getRobustness, getVulnerabilities, listIncidents, listSnapshots, startReport } from '@/api/v2'
+import { getAnalysis, getMe, getRobustness, getVulnerabilities, listIncidents, listSnapshots, startReport } from '@/api/v2'
+import { ME_KEY } from '@/features/account/keys'
 import { Button } from '@/ui/primitives/button'
 import { LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
@@ -35,6 +36,15 @@ export function ResiliencePage() {
   useDocumentTitle('Resilience')
   const qc = useQueryClient()
   const practice = isPractice()
+  const me = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false })
+  const canRun = (me.data?.memberships.find((m) => m.org_id === orgId)?.permissions ?? []).includes('analysis:run')
+  // A retry after a failed or cancelled run needs a new idempotency key (else: the same failed run).
+  const [attempts, setAttempts] = useState({ n1_scan: 0, robustness: 0 })
+  const nextAttempt = (kind: 'n1_scan' | 'robustness', status: string | undefined) => {
+    const n = status === 'failed' || status === 'cancelled' ? attempts[kind] + 1 : attempts[kind]
+    setAttempts((a) => ({ ...a, [kind]: n }))
+    return n
+  }
 
   const snapshots = useQuery({
     queryKey: ['v2', 'snapshots', orgId],
@@ -53,7 +63,7 @@ export function ResiliencePage() {
   const [scanId, setScanId] = useState<string | null>(null)
   const scanJob = useJob(orgId, scanId)
   const scan = useMutation({
-    mutationFn: () => startReport(orgId, 'n1_scan', active!.content_hash),
+    mutationFn: () => startReport(orgId, 'n1_scan', active!.content_hash, undefined, nextAttempt('n1_scan', scanJob.data?.job.status)),
     onSuccess: (a) => setScanId(a.analysis_id),
   })
   const scanStatus = scanJob.data?.job.status
@@ -71,7 +81,8 @@ export function ResiliencePage() {
   const [robustId, setRobustId] = useState<string | null>(null)
   const robustJob = useJob(orgId, robustId)
   const robust = useMutation({
-    mutationFn: () => startReport(orgId, 'robustness', active!.content_hash, incident),
+    mutationFn: () =>
+      startReport(orgId, 'robustness', active!.content_hash, incident, nextAttempt('robustness', robustJob.data?.job.status)),
     onSuccess: (a) => setRobustId(a.analysis_id),
   })
   const robustReport = useQuery({
@@ -108,9 +119,16 @@ export function ResiliencePage() {
         <>
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={() => scan.mutate()} disabled={scan.isPending || (scanId !== null && !DONE.includes(scanStatus ?? ''))}>
-                Scan for weak spots
-              </Button>
+              {canRun ? (
+                <Button onClick={() => scan.mutate()} disabled={scan.isPending || (scanId !== null && !DONE.includes(scanStatus ?? ''))}>
+                  Scan for weak spots
+                </Button>
+              ) : (
+                <p role="note" className="text-sm text-muted-foreground">
+                  You can read the reports. Running a scan or a duration check needs the "run analyses" permission
+                  (analysis:run): ask an admin of your team.
+                </p>
+              )}
               {scanId && !DONE.includes(scanStatus ?? '') && (
                 <span role="status" className="text-sm text-muted-foreground">
                   Scanning… {Math.round((scanJob.data?.job.progress ?? 0) * 100)}%
@@ -138,47 +156,49 @@ export function ResiliencePage() {
             )}
           </div>
 
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-end gap-3">
-              <label className="text-sm">
-                <span className="block font-medium">Incident</span>
-                <select
-                  className="mt-1 rounded border border-border bg-background px-2 py-1"
-                  value={incident}
-                  onChange={(e) => setIncident(e.target.value)}
+          {canRun && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="text-sm">
+                  <span className="block font-medium">Incident</span>
+                  <select
+                    className="mt-1 rounded border border-border bg-background px-2 py-1"
+                    value={incident}
+                    onChange={(e) => setIncident(e.target.value)}
+                  >
+                    <option value="">Choose an incident</option>
+                    {(incidents.data ?? []).map((i) => (
+                      <option key={i.incident_uuid} value={i.incident_uuid}>
+                        {String(i.draft.kind ?? 'Incident')} {String(i.draft.subject_id ?? '')} at {String(i.draft.at_min ?? '')} min
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Button
+                  onClick={() => robust.mutate()}
+                  disabled={!incident || robust.isPending || (robustId !== null && !DONE.includes(robustJob.data?.job.status ?? ''))}
                 >
-                  <option value="">Choose an incident</option>
-                  {(incidents.data ?? []).map((i) => (
-                    <option key={i.incident_uuid} value={i.incident_uuid}>
-                      {String(i.draft.kind ?? 'Incident')} {String(i.draft.subject_id ?? '')} at {String(i.draft.at_min ?? '')} min
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Button
-                onClick={() => robust.mutate()}
-                disabled={!incident || robust.isPending || (robustId !== null && !DONE.includes(robustJob.data?.job.status ?? ''))}
-              >
-                Check durations
-              </Button>
-              {robustId && !DONE.includes(robustJob.data?.job.status ?? '') && (
-                <span role="status" className="text-sm text-muted-foreground">
-                  Checking…
-                </span>
-              )}
-              {robustJob.data?.job.status === 'failed' && (
-                <span role="alert" className="text-sm text-danger">
-                  Check failed: {robustJob.data.job.error_message ?? robustJob.data.job.error_code}
-                </span>
-              )}
-              {robust.isError && (
-                <span role="alert" className="text-sm text-danger">
-                  {message(robust.error)}
-                </span>
-              )}
+                  Check durations
+                </Button>
+                {robustId && !DONE.includes(robustJob.data?.job.status ?? '') && (
+                  <span role="status" className="text-sm text-muted-foreground">
+                    Checking…
+                  </span>
+                )}
+                {robustJob.data?.job.status === 'failed' && (
+                  <span role="alert" className="text-sm text-danger">
+                    Check failed: {robustJob.data.job.error_message ?? robustJob.data.job.error_code}
+                  </span>
+                )}
+                {robust.isError && (
+                  <span role="alert" className="text-sm text-danger">
+                    {message(robust.error)}
+                  </span>
+                )}
+              </div>
+              {robustReport.data && <RobustnessView report={robustReport.data} />}
             </div>
-            {robustReport.data && <RobustnessView report={robustReport.data} />}
-          </div>
+          )}
         </>
       )}
     </div>
