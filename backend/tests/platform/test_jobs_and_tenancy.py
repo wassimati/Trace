@@ -227,7 +227,9 @@ def test_unknown_job_kind_fails_explicitly(engines, tenants):
     a, _ = tenants
     store = JobStore(app)
     job, _ = store.enqueue(
-        a, JobRequest(kind=JobKind.ANALYSIS_N1_SCAN, idempotency_key="n1-scan-01")
+        # robustness has no computation registered (RES-04); n1_scan is wired since RES-02
+        a,
+        JobRequest(kind=JobKind.ANALYSIS_ROBUSTNESS, idempotency_key="robustness-01"),
     )
     assert run_one(store, JobQueue.CPU, "w1")
     view = store.get(a, job.job_id)
