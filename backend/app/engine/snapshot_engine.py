@@ -41,13 +41,7 @@ from app.domain.v2.snapshot import WorldSnapshotV2
 from app.domain.v2.validation import validate_snapshot
 from app.domain.world import Priority
 from app.engine.approval_policy import limitations
-from app.engine.simulator import (
-    ENGINE_VERSION,
-    NO_ACTION_PLAN_ID,
-    DeterministicEngine,
-    PositioningOutcome,
-    _unique,
-)
+from app.engine.simulator import ENGINE_VERSION, NO_ACTION_PLAN_ID, DeterministicEngine, _unique
 from app.engine.snapshot_input import SnapshotWorld
 from app.engine.validator import DIMENSIONS
 from app.recovery.ports import EngineInputError
@@ -89,9 +83,6 @@ class SnapshotEvaluation:
     """Snapshot details present in the input that this engine version ignores."""
     detail: SimulationResult | None
     detail_omitted: str | None = None
-    positioning: tuple[PositioningOutcome, ...] = ()
-    """ENG-07: every positioning deadline of the snapshot as evaluated (engine evidence; not a
-    frozen contract field yet, see the contract proposal)."""
 
 
 def _not_modelled(s: WorldSnapshotV2) -> tuple[str, ...]:
@@ -125,7 +116,6 @@ class SnapshotEngine:
         violations = tuple(_unique(run.state.violations))
         action_cost = tariff.settle(run.state.action_cost)
         penalty = sum((o.penalty for o in run.outcomes), 0)
-        penalty += sum((p.penalty for p in run.positioning), 0)  # ENG-07 (modelled penalty)
         status = [o.fields["status"] for o in run.outcomes]
         slacks = [
             r.detail["slack_min"]
@@ -188,7 +178,6 @@ class SnapshotEngine:
             not_modelled=prepared.not_modelled,
             detail=detail,
             detail_omitted=omitted,
-            positioning=tuple(run.positioning),
         )
 
 

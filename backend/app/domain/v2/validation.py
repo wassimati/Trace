@@ -200,8 +200,6 @@ def _check(s: WorldSnapshotV2, issues: _Issues) -> None:
                 lg.id,
             )
 
-    _check_positioning(s, issues)
-
     for i, sh in enumerate(s.shipments):
         p = f"shipments[{i}]"
         for lid in sh.leg_ids:
@@ -215,47 +213,3 @@ def _check(s: WorldSnapshotV2, issues: _Issues) -> None:
                 issues.add("ROUTE_BROKEN", E, p, f"route breaks between {a} and {b}", sh.id)
         if sh.deadline > s.horizon_min:
             issues.add("BEYOND_HORIZON", W, p, "deadline after the snapshot horizon", sh.id)
-
-
-def _check_positioning(s: WorldSnapshotV2, issues: _Issues) -> None:
-    """ENG-07 accounting boundary: a positioning deadline states an obligation the snapshot
-    does not otherwise model. On a leg with cargo, or one followed by another leg of the same
-    vehicle, the consequences of lateness are already priced (shipment lateness, propagated
-    delays), so a deadline there would count them twice: refused."""
-    last_leg: dict[str, tuple[int, str]] = {}
-    for lg in s.legs:
-        key = (lg.planned_dep, lg.id)
-        if lg.vehicle_id not in last_leg or key > last_leg[lg.vehicle_id]:
-            last_leg[lg.vehicle_id] = key
-    for i, lg in enumerate(s.legs):
-        if lg.positioning_deadline is None:
-            continue
-        p = f"legs[{i}].positioning_deadline"
-        if lg.shipment_ids:
-            issues.add(
-                "POSITIONING_ON_LOADED_LEG",
-                E,
-                p,
-                "a leg with shipments is priced by its shipments' deadlines",
-                lg.id,
-            )
-        if last_leg[lg.vehicle_id][1] != lg.id:
-            issues.add(
-                "POSITIONING_NOT_LAST_LEG",
-                E,
-                p,
-                f"{lg.vehicle_id} has a later leg; its consequences are already modelled",
-                lg.id,
-            )
-        planned_end = lg.planned_dep + lg.travel_min + lg.unload_min
-        if lg.positioning_deadline < planned_end:
-            issues.add(
-                "POSITIONING_BEFORE_PLAN",
-                E,
-                p,
-                f"deadline {lg.positioning_deadline} is before the planned unload end "
-                f"{planned_end}: the schedule itself would miss it",
-                lg.id,
-            )
-        if lg.positioning_deadline > s.horizon_min:
-            issues.add("BEYOND_HORIZON", E, p, "deadline after the snapshot horizon", lg.id)

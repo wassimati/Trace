@@ -1350,18 +1350,6 @@ export interface components {
              */
             hold: number;
             /**
-             * Positioning Late Base
-             * @description ENG-07: charged once per missed `LegV2.positioning_deadline` (modelled penalty).
-             * @default 0
-             */
-            positioning_late_base: number;
-            /**
-             * Positioning Late Per Min
-             * @description ENG-07: per minute a `positioning_deadline` is missed (modelled penalty).
-             * @default 0
-             */
-            positioning_late_per_min: number;
-            /**
              * Reassign
              * @default 4000
              */
@@ -2141,17 +2129,6 @@ export interface components {
             origin: string;
             /** Planned Dep */
             planned_dep: number;
-            /**
-             * Positioning Deadline
-             * @description ENG-07 (proposal, docs/contracts/proposals/ENG-07-positioning-deadline.md): the minute by
-             *     which this leg's vehicle must have finished it (unload end) at its destination, because of
-             *     an obligation the snapshot does not model (e.g. a pickup or a next-day start there). Only
-             *     on a leg that carries no shipments and is its vehicle's last leg in the snapshot; then
-             *     the obligation is not represented anywhere else and missing it costs
-             *     `costs.positioning_late_base + costs.positioning_late_per_min x minutes late`. None (the
-             *     default) means the leg's arrival time has no stated value: no cost, whatever its delay.
-             */
-            positioning_deadline?: number | null;
             /**
              * Shipment Ids
              * @default []
@@ -3410,8 +3387,6 @@ export interface components {
              *       "currency": "EUR",
              *       "deadhead_per_km": 120,
              *       "hold": 0,
-             *       "positioning_late_base": 0,
-             *       "positioning_late_per_min": 0,
              *       "reassign": 4000,
              *       "standard_late_base": 5000,
              *       "standard_late_per_min": 200,
