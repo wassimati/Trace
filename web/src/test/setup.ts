@@ -7,6 +7,13 @@ import { useWorkspace } from '@/state/workspace'
 // They still resolve as soon as the UI is ready; this is a ceiling, not a delay.
 configure({ asyncUtilTimeout: 3000 })
 
+// jsdom has no ResizeObserver; Radix popovers (InfoTip) measure themselves with it.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 // Nothing a test starts may reach the next one.
 afterEach(() => {
   cleanup() // unmount first, so effects abort their requests and clear their timers

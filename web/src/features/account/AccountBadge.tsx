@@ -23,7 +23,7 @@ export function AccountBadge() {
   })
 
   if (!me.isSuccess) {
-    return <span className="text-xs text-on-graphite-muted">Semicolon Logistics (fictional)</span>
+    return <span className="text-xs text-muted-foreground">Semicolon Logistics (fictional)</span>
   }
   if (routeOrg) sessionStorage.setItem(SCOPE_KEY, routeOrg)
   const wanted = routeOrg ?? sessionStorage.getItem(SCOPE_KEY)
@@ -32,11 +32,11 @@ export function AccountBadge() {
   return (
     <Link
       to={org ? `/account/orgs/${org.org_id}` : '/account'}
-      className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-on-graphite-muted hover:bg-graphite-raised hover:text-on-graphite focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       <UserRound aria-hidden className="size-4" />
       <span>
-        <span className="font-medium text-on-graphite">{me.data.display_name}</span>
+        <span className="font-medium text-foreground">{me.data.display_name}</span>
         {org && <span> · {org.name}</span>}
         {isPractice() && <span> (practice)</span>}
       </span>
