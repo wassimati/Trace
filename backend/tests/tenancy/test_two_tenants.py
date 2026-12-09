@@ -39,6 +39,7 @@ from tests.platform.test_analyses import activate, analyse, demo_doc, draft, rep
 # Every permission of the frozen catalogue, so routes added later (e.g. PLT-09's
 # integration:admin) are covered without editing this list.
 EVERYTHING = sorted(PERMISSIONS)
+DRIVER = demo_doc()["drivers"][0]["id"]  # a driver of the demo network (both tenants)
 SECRET = "ALPHA-ONLY network name"  # appears only in tenant A's snapshot
 
 
@@ -60,6 +61,8 @@ class TenantA:
     job_id: str
     decision_id: str
     robustness_id: str = ""
+    link_id: str = ""
+    ack_token: str = ""  # shown once to A; must never reach B
     objective: dict[str, Any] = field(default_factory=dict)
 
     def ids(self) -> dict[str, str]:
@@ -73,6 +76,8 @@ class TenantA:
             "job_id": self.job_id,
             "analysis_id": self.analysis_id,
             "scenario_id": self.scenario_id,
+            "decision_id": self.decision_id,
+            "link_id": self.link_id,
         }
 
     def markers(self) -> set[str]:
@@ -84,6 +89,8 @@ class TenantA:
             self.analysis_id,
             self.robustness_id,
             self.import_id,
+            self.link_id,
+            self.ack_token,
         }
 
 
@@ -135,6 +142,16 @@ def world(client, engines, tenants, member):
     )
     assert approved.status_code == 201, approved.text
 
+    # A driver receipt link of the approved decision (TEN-08, Aya 1): its id and its token
+    # (shown once, to A) are markers that must never reach B.
+    issued = client.post(
+        url(a, "decisions", approved.json()["decision_id"], "acknowledgement-links"),
+        json={"driver_ids": [DRIVER], "hours": 24},
+        headers=cookies,
+    )
+    assert issued.status_code == 201, issued.text
+    link = issued.json()["links"][0]
+
     # An import last: it writes network records, which would make the snapshot above stale.
     up = client.post(
         url(a, "imports"),
@@ -160,6 +177,8 @@ def world(client, engines, tenants, member):
         job_id=view["job"]["job_id"],
         decision_id=approved.json()["decision_id"],
         robustness_id=reports["robustness"],
+        link_id=link["link_id"],
+        ack_token=link["token"],
         objective=best["metrics"]["objective"],
     )
 
@@ -212,6 +231,10 @@ def body_for(method: str, path: str, a: TenantA) -> tuple[dict | None, bytes | N
             "comment": "tenant B tries",
             "idempotency_key": "iso-dec-0002",
         },
+        ("POST", "/decisions/{decision_id}/acknowledgement-links"): {
+            "driver_ids": [DRIVER],
+            "hours": 24,
+        },
     }
     if (method, path) == ("POST", "/imports"):
         return None, demo_doc_bytes()
@@ -220,7 +243,16 @@ def body_for(method: str, path: str, a: TenantA) -> tuple[dict | None, bytes | N
 
 ORG_ROUTES = [e for e in ENDPOINTS if e.status == IMPLEMENTED and e.path.startswith(ORG)]
 LISTS = {"/memberships", "/network/{entity}", "/snapshots", "/incidents", "/decisions"}
-PATH_IDS = {"user_id", "record_id", "import_id", "snapshot_uuid", "job_id", "analysis_id"}
+PATH_IDS = {
+    "user_id",
+    "record_id",
+    "import_id",
+    "snapshot_uuid",
+    "job_id",
+    "analysis_id",
+    "decision_id",
+    "link_id",
+}
 
 
 # Routes with a required query parameter. MA is the synthetic fixture (PLT-09, D-72): the only
