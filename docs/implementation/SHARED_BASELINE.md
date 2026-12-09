@@ -288,6 +288,7 @@ audited acknowledgement, rate limit; PR #44).
 | `be2d24e` | Aya 1 / Wassim | Her ENG-07 revert kept for her code; ENG-07 registry row, D-44..D-81, FX-13 and the ENG-07 docs stay (accurate: #14 open) |
 | `05a2966` | Aya 1 / Wassim | Migration heads `0007` + `0005b` joined by empty merge revision **`0008_merge_ack_security`**; her D-82 added (PR #14's D-82 must renumber) |
 | `7adeafa` | Aya 2 | RES-06 covers the TEN-08 link routes (path ids, body, real link, token as leak marker); `make platform-test` = CI |
+| `6a158e4` | Aya 2 | Real-API e2e specs follow Aya 1's rebuild (practice sign-in at `/signin`, status on `/overview`); same checks. CI 7/7 green on this commit |
 
 **Verified on this state:** backend pytest exit 0; vitest 366/366; PostgreSQL suites (platform,
 identity, network, imports, notifications, tenancy, resilience PG, contracts) 354 passed after
