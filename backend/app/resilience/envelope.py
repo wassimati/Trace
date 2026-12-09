@@ -10,38 +10,41 @@ departs exactly d minutes later than in the plan. Then:
 
 1. evaluate a coarse grid d = 0, step, 2·step, … up to the probe limit;
 2. if the outcome is monotone over the grid (unchanged, then changed and never back), bisect
-   between the last unchanged and the first changed point to 1 minute;
-3. otherwise report no number for that connection.
+   between the last unchanged and the first changed point to 1 minute (THRESHOLD);
+3. no change anywhere up to the limit: LOWER_BOUND (absorbs at least the limit);
+4. changes and changes back: NON_MONOTONE, the grid and no number.
 
-Probe limit: holds are capped at `rules.max_hold_min`, plans at 4 actions, and a leg that
-has departed at decision time cannot be held. A connection that
-cannot be probed, never changes within the limit, or is not monotone is listed in `skipped`
-with the reason, because `ConnectionEnvelope` carries only a definite number.
+A connection that cannot be probed is UNAVAILABLE with a reason code: the inbound leg has
+departed at decision time (LEG_DEPARTED), does not run in the plan (NOT_RUN), is already at the
+hold cap `rules.max_hold_min` (HOLD_CAP), or the plan already has 4 actions (MAX_ACTIONS).
+Every connection appears exactly once in the envelope (contract D-75/D-76).
 """
 
 from __future__ import annotations
 
 import itertools
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from app.domain.actions import HoldDeparture, NoAction, PlanSource, RecoveryPlan, TransferShipment
-from app.domain.incident import VehicleBreakdownIncident
+from app.domain.incident import Incident
 from app.domain.results import ShipmentStatus, SimulationResult
 from app.domain.v2.adapter import snapshot_to_world, to_minor
-from app.domain.v2.analysis import ConnectionEnvelope, Provenance, SafetyEnvelope
+from app.domain.v2.analysis import (
+    ConnectionEnvelope,
+    EnvelopePoint,
+    EnvelopeStatus,
+    Provenance,
+    SafetyEnvelope,
+)
+from app.domain.v2.common import Money
 from app.domain.v2.snapshot import WorldSnapshotV2, content_hash
 from app.domain.world import World
 from app.recovery.ports import EnginePort
 from app.recovery.scoring import make_plan
 
 MAX_ACTIONS = 4  # RecoveryPlan limit
-
-
-@dataclass(frozen=True)
-class Skipped:
-    source_leg_id: str
-    target_leg_id: str
-    reason: str
+RESOLUTION_MIN = 1
 
 
 def connections(world: World, plan: RecoveryPlan) -> list[tuple[str, str]]:
@@ -62,6 +65,16 @@ def _outcome(r: SimulationResult) -> tuple[bool, int, int]:
     return (r.feasible, r.metrics.critical_breaches, to_minor(r.metrics.objective_eur, "objective"))
 
 
+def _point(d: int, r: SimulationResult) -> EnvelopePoint:
+    feasible, breaches, objective = _outcome(r)
+    return EnvelopePoint(
+        delay_min=d,
+        feasible=feasible,
+        critical_breaches=breaches,
+        objective=Money(amount_minor=objective, currency="EUR"),
+    )
+
+
 def _with_delay(plan: RecoveryPlan, leg_id: str, hold: int) -> RecoveryPlan:
     kept = tuple(
         a
@@ -80,17 +93,19 @@ class _Probe:
 
     engine: EnginePort
     world: World
-    incident: VehicleBreakdownIncident
+    incident: Incident
     plan: RecoveryPlan
     leg_id: str
     current_delay: int
     base: SimulationResult
+    checkpoint: Callable[[], None]
     cache: dict[int, SimulationResult] = field(default_factory=dict)
 
     def at(self, d: int) -> SimulationResult:
         if d == 0:
             return self.base
         if d not in self.cache:
+            self.checkpoint()
             variant = _with_delay(self.plan, self.leg_id, self.current_delay + d)
             self.cache[d] = self.engine.evaluate(self.world, self.incident, variant)
         return self.cache[d]
@@ -115,19 +130,74 @@ def _binding(base: SimulationResult, changed: SimulationResult, target: str) -> 
     return "COST"
 
 
+def _unavailable(source: str, target: str, reason: str) -> ConnectionEnvelope:
+    return ConnectionEnvelope(
+        source_leg_id=source,
+        target_leg_id=target,
+        status=EnvelopeStatus.UNAVAILABLE,
+        reason=reason,
+        evaluations_used=0,
+    )
+
+
+def _probe_connection(probe: _Probe, source: str, target: str, room: int, step: int):
+    points = [*range(0, room, step), room]
+    grid = tuple(_point(d, probe.at(d)) for d in points)
+    changed = [not probe.unchanged(d) for d in points]
+    common = {
+        "source_leg_id": source,
+        "target_leg_id": target,
+        "tested_max_delay_min": room,
+        "resolution_min": RESOLUTION_MIN,
+        "grid": grid,
+    }
+    if not any(changed):
+        return ConnectionEnvelope(
+            **common,
+            status=EnvelopeStatus.LOWER_BOUND,
+            absorbable_delay_min=room,
+            evaluations_used=len(probe.cache),
+        )
+    first = changed.index(True)
+    if not all(changed[first:]):
+        return ConnectionEnvelope(
+            **common,
+            status=EnvelopeStatus.NON_MONOTONE,
+            first_changed=grid[first],
+            evaluations_used=len(probe.cache),
+        )
+    lo, hi = points[first - 1], points[first]  # first > 0: d = 0 is the base itself
+    while hi - lo > RESOLUTION_MIN:
+        mid = (lo + hi) // 2
+        if probe.unchanged(mid):
+            lo = mid
+        else:
+            hi = mid
+    return ConnectionEnvelope(
+        **common,
+        status=EnvelopeStatus.THRESHOLD,
+        absorbable_delay_min=lo,
+        binding_constraint=_binding(probe.base, probe.at(hi), target),
+        first_changed=_point(hi, probe.at(hi)),
+        evaluations_used=len(probe.cache),
+    )
+
+
 def safety_envelope(
     snapshot: WorldSnapshotV2,
     engine: EnginePort,
-    incident: VehicleBreakdownIncident,
+    incident: Incident,
     plan: RecoveryPlan,
     *,
     engine_version: str,
     step: int = 10,
-) -> tuple[SafetyEnvelope, tuple[Skipped, ...]]:
-    """(envelope with one number per probed connection, connections without a number)."""
+    checkpoint: Callable[[], None] = lambda: None,
+) -> SafetyEnvelope:
+    """One row per connection of `plan`, each with an explicit status."""
     if step <= 0:
         raise ValueError("step must be positive")
     world = snapshot_to_world(snapshot).world
+    checkpoint()
     base = engine.evaluate(world, incident, plan)
     origins = {base.origin.value}
     delay = {
@@ -136,62 +206,31 @@ def safety_envelope(
     limit = world.rules.max_hold_min
     extra_actions = 0 if any(isinstance(a, NoAction) for a in plan.actions) else len(plan.actions)
 
-    out: list[ConnectionEnvelope] = []
-    skipped: list[Skipped] = []
+    rows: list[ConnectionEnvelope] = []
     for source, target in connections(world, plan):
         current = delay.get(source)
         has_hold = any(isinstance(a, HoldDeparture) and a.leg_id == source for a in plan.actions)
         if current is None:
-            skipped.append(Skipped(source, target, "inbound leg does not run in this plan"))
-            continue
-        if world.leg(source).planned_dep <= incident.decision_time:
-            skipped.append(Skipped(source, target, "inbound leg already departed"))
-            continue
-        room = limit - current
-        if room <= 0:
-            skipped.append(
-                Skipped(source, target, f"already {current} min late (hold cap {limit})")
-            )
-            continue
-        if not has_hold and extra_actions >= MAX_ACTIONS:
-            skipped.append(Skipped(source, target, "plan already has 4 actions"))
-            continue
-
-        probe = _Probe(engine, world, incident, plan, source, current, base)
-        points = [*range(0, room, step), room]
-        changed = [not probe.unchanged(d) for d in points]
-        if not any(changed):
-            skipped.append(Skipped(source, target, f"absorbs at least {room} min (probe limit)"))
-            continue
-        first = changed.index(True)
-        if not all(changed[first:]):
-            skipped.append(Skipped(source, target, "outcome is not monotone over the grid"))
-            continue
-        lo, hi = points[first - 1], points[first]  # first > 0: d = 0 is the base itself
-        while hi - lo > 1:
-            mid = (lo + hi) // 2
-            if probe.unchanged(mid):
-                lo = mid
-            else:
-                hi = mid
-        out.append(
-            ConnectionEnvelope(
-                source_leg_id=source,
-                target_leg_id=target,
-                absorbable_delay_min=lo,
-                binding_constraint=_binding(base, probe.at(hi), target),
-            )
-        )
-        origins.update(r.origin.value for r in probe.cache.values())
+            rows.append(_unavailable(source, target, "NOT_RUN"))
+        elif world.leg(source).planned_dep <= incident.decision_time:
+            rows.append(_unavailable(source, target, "LEG_DEPARTED"))
+        elif limit - current <= 0:
+            rows.append(_unavailable(source, target, "HOLD_CAP"))
+        elif not has_hold and extra_actions >= MAX_ACTIONS:
+            rows.append(_unavailable(source, target, "MAX_ACTIONS"))
+        else:
+            probe = _Probe(engine, world, incident, plan, source, current, base, checkpoint)
+            rows.append(_probe_connection(probe, source, target, limit - current, step))
+            origins.update(r.origin.value for r in probe.cache.values())
 
     if len(origins) > 1:
         raise ValueError(f"mixed result origins in one envelope: {sorted(origins)}")
-    envelope = SafetyEnvelope(
+    return SafetyEnvelope(
         provenance=Provenance(
             origin=base.origin.value,
             snapshot_hash=content_hash(snapshot),
             engine_version=engine_version,
         ),
-        connections=tuple(out),
+        connections=tuple(rows),
+        plan_id=plan.id,
     )
-    return envelope, tuple(skipped)

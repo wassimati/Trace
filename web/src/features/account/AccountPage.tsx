@@ -186,6 +186,11 @@ function OrgRow({ org, permissions }: { org: Organization; permissions: string[]
             Decisions
           </Link>
         )}
+        {permissions.includes('analysis:read') && (
+          <Link to={`/account/orgs/${encodeURIComponent(org.org_id)}/resilience`} className="font-medium text-primary hover:underline">
+            Resilience
+          </Link>
+        )}
         {admin ? (
           <Link to={`/account/orgs/${encodeURIComponent(org.org_id)}`} className="font-medium text-primary hover:underline">
             Manage members

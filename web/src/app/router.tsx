@@ -6,6 +6,7 @@ import { AccountPage } from '@/features/account/AccountPage'
 import { DataPage } from '@/features/account/DataPage'
 import { AcknowledgePage } from '@/features/decision/AcknowledgePage'
 import { DecisionsPage } from '@/features/decision/DecisionsPage'
+import { ResiliencePage } from '@/features/evidence/ResiliencePage'
 import { MembersPage } from '@/features/account/MembersPage'
 import { NetworkPage } from '@/features/account/NetworkPage'
 import { PracticeSignIn } from '@/features/account/PracticeSignIn'
@@ -43,6 +44,7 @@ export const routes: RouteObject[] = [
           { path: 'account/orgs/:orgId/network', element: <NetworkPage /> },
           { path: 'account/orgs/:orgId/data', element: <DataPage /> },
           { path: 'account/orgs/:orgId/decisions', element: <DecisionsPage /> },
+          { path: 'account/orgs/:orgId/resilience', element: <ResiliencePage /> },
         ],
       },
       { path: '*', element: <NotFound /> },

@@ -1,4 +1,4 @@
-"""Robust grid over uncertain repair durations (minimax regret). Ticket RES-04.
+"""Robust grid over an uncertain incident duration (minimax regret). Ticket RES-04.
 
 The reported repair time is a guess. Take the top-k plans found for it, re-evaluate every plan
 under every repair duration of a named grid, and report each plan's cost per duration and its
@@ -15,17 +15,29 @@ plan per duration, not to the true optimum. No probabilities, no Monte Carlo.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from app.domain.actions import RecoveryPlan
-from app.domain.incident import VehicleBreakdownIncident
+from app.domain.incident import (
+    DriverUnavailableIncident,
+    Incident,
+    LegDelayIncident,
+    SiteDisruptionIncident,
+    VehicleBreakdownIncident,
+)
 from app.domain.v2.adapter import snapshot_to_world, to_minor
 from app.domain.v2.analysis import Provenance, RobustnessReport, RobustnessRow
 from app.domain.v2.common import Money
 from app.domain.v2.snapshot import WorldSnapshotV2, content_hash
 from app.recovery.ports import EnginePort
 
-PARAMETER = "repair_min"
+DURATION_FIELD: dict[type, str] = {
+    VehicleBreakdownIncident: "repair_min",
+    DriverUnavailableIncident: "unavailable_min",
+    LegDelayIncident: "delay_min",
+    SiteDisruptionIncident: "closed_min",
+}
+"""The uncertain duration of each incident kind: the grid's parameter."""
 
 
 class InfeasibleUnderGrid(ValueError):
@@ -39,11 +51,12 @@ def _eur(minor: int) -> Money:
 def robust_grid(
     snapshot: WorldSnapshotV2,
     engine: EnginePort,
-    incident: VehicleBreakdownIncident,
+    incident: Incident,
     plans: Sequence[RecoveryPlan],
     repair_grid: Sequence[int],
     *,
     engine_version: str,
+    checkpoint: Callable[[], None] = lambda: None,
 ) -> tuple[RobustnessReport, tuple[str, ...]]:
     """(report, ids of plans dropped because they are infeasible for some repair duration).
 
@@ -56,6 +69,7 @@ def robust_grid(
     if len({p.id for p in plans}) != len(plans) or not plans:
         raise ValueError("plans must be non-empty with distinct ids")
 
+    parameter = DURATION_FIELD[type(incident)]
     world = snapshot_to_world(snapshot).world
     cost: dict[str, list[int]] = {}
     dropped: list[str] = []
@@ -64,7 +78,8 @@ def robust_grid(
         row: list[int] = []
         feasible = True
         for repair in grid:
-            variant = incident.model_copy(update={"repair_min": repair})
+            variant = incident.model_copy(update={parameter: repair})
+            checkpoint()
             result = engine.evaluate(world, variant, plan)
             origins.add(result.origin.value)
             feasible &= result.feasible
@@ -93,7 +108,7 @@ def robust_grid(
             snapshot_hash=content_hash(snapshot),
             engine_version=engine_version,
         ),
-        parameter=PARAMETER,
+        parameter=parameter,
         grid_values=grid,
         rows=rows,
         minimax_regret_plan_id=choice.plan_id if choice else None,

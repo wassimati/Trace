@@ -211,7 +211,9 @@ def test_results_are_deterministic_across_analyses(client, demo, engines):
 # ------------------------------------------------------------------ creation rules
 
 
-def test_create_replay_conflict_and_preconditions(client, demo, engines, tenants):
+def test_create_replay_conflict_and_preconditions(
+    client, demo, engines, tenants, without_real_reports
+):
     a, cookies, inc, h = (
         demo["tenant"],
         demo["cookies"],

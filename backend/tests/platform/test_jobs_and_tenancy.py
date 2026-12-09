@@ -222,12 +222,12 @@ def test_cooperative_cancellation(engines, tenants):
     assert store.get(a, running.job_id).status == JobStatus.CANCELLED
 
 
-def test_unknown_job_kind_fails_explicitly(engines, tenants):
+def test_unknown_job_kind_fails_explicitly(engines, tenants, without_real_reports):
     app, _ = engines
     a, _ = tenants
     store = JobStore(app)
     job, _ = store.enqueue(
-        # robustness has no computation registered (RES-04); n1_scan is wired since RES-02
+        # no computation registered (fixture without_real_reports)
         a,
         JobRequest(kind=JobKind.ANALYSIS_ROBUSTNESS, idempotency_key="robustness-01"),
     )

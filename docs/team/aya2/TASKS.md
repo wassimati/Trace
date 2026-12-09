@@ -16,7 +16,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## RES-02 — N-1 vulnerability scan on the demo world (engine v1 via adapter) -> VulnerabilityReport
 
-- Phase / priority / status: submission / P1 / in_progress
+- Phase / priority / status: submission / P1 / in_review
 - Reviewer: Wassim
 - Depends on: PLT-01 (Wassim, in_review)
 - Paths: backend/app/resilience/ (new), backend/tests/resilience/ (new)
@@ -49,7 +49,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## RES-06 — Two-tenant negative tests (API + UI): IDOR, SSE, imports, jobs
 
-- Phase / priority / status: v2 / P1 / in_progress
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Wassim
 - Depends on: TEN-03 (Aya 1, todo), PLT-03 (Wassim, in_review)
 - Paths: backend/tests/, web/e2e/
@@ -69,9 +69,9 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## RES-05 — Vulnerability and robustness views on the graph
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Wassim
-- Depends on: RES-02 (Aya 2, in_progress), RES-04 (Aya 2, in_review)
+- Depends on: RES-02 (Aya 2, in_review), RES-04 (Aya 2, in_review)
 - Paths: web/src/features/graph/, web/src/features/evidence/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
@@ -79,7 +79,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## RES-07 — Grafana dashboards and alerts on TRACE metrics
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Wassim
 - Depends on: PLT-06 (Wassim, in_review)
 - Paths: ops/observability/

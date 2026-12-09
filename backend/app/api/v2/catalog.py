@@ -472,6 +472,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 2",
         RobustnessReport,
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",

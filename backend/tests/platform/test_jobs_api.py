@@ -93,7 +93,7 @@ def test_request_validation(client, member, tenants):
         assert r.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
-def test_kinds_without_a_handler_answer_501(client, member, tenants):
+def test_kinds_without_a_handler_answer_501(client, member, tenants, without_real_reports):
     a, _ = tenants
     r = client.post(
         jobs_url(a),

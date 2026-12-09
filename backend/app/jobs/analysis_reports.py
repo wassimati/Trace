@@ -236,10 +236,9 @@ def _register_module_reports() -> None:
 
         from app.resilience import jobs  # noqa: F401  (registers n1_scan, robustness)
 
-    Registered: n1_scan (Aya 2's RES-02 scan, wired by `app.jobs.resilience_reports`).
-    robustness (RES-04) answers 501 until its grid and k are chosen.
+    Registered by Aya 2's `app.resilience.jobs`: n1_scan (RES-02) and robustness (RES-04).
     """
-    from app.jobs import resilience_reports  # noqa: F401  (registers n1_scan)
+    from app.resilience import jobs  # noqa: F401  (registers n1_scan, robustness: Aya 2)
 
 
 _register_module_reports()
