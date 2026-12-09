@@ -106,9 +106,10 @@ async function finishedRun(bodies: Map<string, unknown>, runId: string): Promise
  * start watching the API.
  */
 async function signInWithPracticeAccount(page: Page) {
-  await page.goto('/account/try')
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await page.waitForURL(/\/account$/)
+  // Aya 1's UI rebuild: practice sign-in is /signin, one button per sample person; it opens /overview.
+  await page.goto('/signin')
+  await page.getByRole('button', { name: /^Sign in as Dana/ }).click()
+  await page.waitForURL(/\/overview$/)
 }
 
 test.describe('real API, production build', () => {
@@ -124,8 +125,8 @@ test.describe('real API, production build', () => {
     await signInWithPracticeAccount(page)
     const api = watchApi(page)
 
-    // Home: the engine is reachable.
-    await page.goto('/')
+    // Overview (formerly Home, Aya 1's rebuild): the engine is reachable.
+    await page.goto('/overview')
     await expect(page.getByRole('region', { name: 'System status' })).toContainText('Engine ready')
 
     // Demo: the live demo run on the engine. Integration note: Aya 1's redesign moved the demo
