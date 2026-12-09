@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, FlaskConical, LogIn, LogOut, UserRound } from 'lucide-react'
+import { Building2, FlaskConical, LogIn, LogOut, UserPlus, UserRound, Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiRequestError } from '@/api/client'
-import { isPractice, SAMPLE } from '@/api/practice'
+import { addedBy, isPractice, practiceUserId, SAMPLE, sampleName } from '@/api/practice'
 import type { Me, Organization } from '@/api/types'
 import { createOrg, getMe, listOrgs, LOGIN_URL, logout } from '@/api/v2'
 import { Button, buttonVariants } from '@/ui/primitives/button'
@@ -11,6 +11,7 @@ import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { ME_KEY, ORGS_KEY } from './keys'
 import { PracticeBanner } from './PracticeBanner'
+import { reachText } from './access'
 import { roleName } from './roles'
 
 /**
@@ -37,7 +38,11 @@ export function AccountPage() {
         </p>
       )}
       {me.data && isPractice() && (
-        <PracticeBanner>Try it: create the team, then click "Manage members" and add a person.</PracticeBanner>
+        <PracticeBanner>
+          {practiceUserId() === SAMPLE.me.user_id
+            ? 'Try it: create the team, then click "Manage members" and add a person. Then switch person to see what they see.'
+            : 'You see what this role sees. Switch person to sign in as someone else.'}
+        </PracticeBanner>
       )}
       {me.isPending && <LoadingState label="Checking whether you are signed in…" />}
       {me.isError && <SignedOut error={me.error} onRetry={() => void me.refetch()} />}
@@ -47,7 +52,7 @@ export function AccountPage() {
 }
 
 const TRY_LINK = (
-  <Link to="/account/try" className={buttonVariants({ variant: 'outline' })}>
+  <Link to="/signin" className={buttonVariants({ variant: 'outline' })}>
     <FlaskConical aria-hidden /> Try it with sample data
   </Link>
 )
@@ -94,9 +99,13 @@ function SignedOut({ error, onRetry }: { error: Error; onRetry: () => void }) {
 
 function SignedIn({ me }: { me: Me }) {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const signOut = useMutation({
     mutationFn: logout,
-    onSuccess: () => void queryClient.resetQueries({ queryKey: ['v2'] }),
+    onSuccess: () => {
+      navigate('/') // leave the signed-in area first, so nothing asks to sign in again
+      queryClient.removeQueries({ queryKey: ['v2'] })
+    },
   })
   const [copied, setCopied] = useState(false)
   const copy = () => {
@@ -121,9 +130,16 @@ function SignedIn({ me }: { me: Me }) {
               </Button>
             </p>
           </div>
-          <Button variant="outline" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
-            <LogOut aria-hidden /> {isPractice() ? 'Leave practice' : 'Sign out'}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {isPractice() && (
+              <Link to="/signin" state={{ back: '/account' }} className={buttonVariants({ variant: 'outline' })}>
+                <Users aria-hidden /> Switch person
+              </Link>
+            )}
+            <Button variant="outline" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
+              <LogOut aria-hidden /> {isPractice() ? 'Leave practice' : 'Sign out'}
+            </Button>
+          </div>
         </div>
         {signOut.isError && <p className="mt-3 text-sm text-destructive">Signing out failed: {signOut.error.message}</p>}
       </section>
@@ -135,6 +151,15 @@ function SignedIn({ me }: { me: Me }) {
 function Organizations({ me }: { me: Me }) {
   const orgs = useQuery({ queryKey: ORGS_KEY, queryFn: ({ signal }) => listOrgs({ signal }), retry: false })
   const byOrg = new Map(me.memberships.map((m) => [m.org_id, m]))
+  // Practice: who added this person, and where (the real API does not share names).
+  const welcomes = isPractice()
+    ? me.memberships.flatMap((m) => {
+        const by = addedBy(m.membership_id)
+        const org = orgs.data?.find((o) => o.org_id === m.org_id)
+        return by && org ? [{ m, org, by: sampleName(by) ?? 'An admin' }] : []
+      })
+    : []
+  const canCreate = !isPractice() || practiceUserId() === SAMPLE.me.user_id
   return (
     <section aria-labelledby="orgs-h" className="rounded-md border border-border-strong bg-card">
       <h2 id="orgs-h" className="border-b border-border-strong bg-panel-header px-6 py-3 text-lg font-semibold">
@@ -143,25 +168,48 @@ function Organizations({ me }: { me: Me }) {
       <div className="space-y-5 p-6">
         {orgs.isPending && <LoadingState label="Loading your organizations…" />}
         {orgs.isError && <p className="text-destructive">Your organizations could not be loaded: {orgs.error.message}</p>}
+        {welcomes.map(({ m, org, by }) => (
+          <p
+            key={m.membership_id}
+            role="status"
+            className="flex items-start gap-2 rounded-lg border border-primary/30 bg-sage-light/40 px-4 py-3 text-sm"
+          >
+            <UserPlus aria-hidden className="mt-0.5 size-4 shrink-0" />
+            <span>
+              <strong>
+                {by} (Admin) added you to {org.name}
+              </strong>{' '}
+              as {roleName(m.permissions)}: {reachText(m)}. You work on the same network and plans as the rest of the
+              team.
+            </span>
+          </p>
+        ))}
         {orgs.data && orgs.data.length === 0 && (
           <p className="text-muted-foreground">
-            You are not in any organization yet. Create one below, or give your user ID to an admin of an existing one.
+            {canCreate
+              ? 'You are not in any organization yet. Create one below, or give your user ID to an admin of an existing one.'
+              : 'You are not in any team yet. Ask an admin to add you: give them your user ID above. (Practice: switch to Dana, the admin, and add this person.)'}
           </p>
         )}
         {orgs.data && orgs.data.length > 0 && (
           <ul className="divide-y divide-border rounded-md border border-border">
             {orgs.data.map((org) => (
-              <OrgRow key={org.org_id} org={org} permissions={byOrg.get(org.org_id)?.permissions ?? []} />
+              <OrgRow key={org.org_id} org={org} membership={byOrg.get(org.org_id)} />
             ))}
           </ul>
         )}
-        <CreateOrg />
+        {canCreate ? (
+          <CreateOrg />
+        ) : (
+          <p className="border-t border-border pt-5 text-sm text-muted-foreground">Only an admin creates an organization.</p>
+        )}
       </div>
     </section>
   )
 }
 
-function OrgRow({ org, permissions }: { org: Organization; permissions: string[] }) {
+function OrgRow({ org, membership }: { org: Organization; membership?: Me['memberships'][number] }) {
+  const permissions = membership?.permissions ?? []
   const admin = permissions.includes('member:admin')
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -169,6 +217,7 @@ function OrgRow({ org, permissions }: { org: Organization; permissions: string[]
         <Building2 className="size-4 text-muted-foreground" aria-hidden />
         <span className="font-medium">{org.name}</span>
         <span className="rounded bg-muted px-2 py-0.5 text-xs">Your role: {roleName(permissions)}</span>
+        {membership && <span className="text-xs text-muted-foreground">{reachText(membership)}</span>}
       </span>
       <span className="flex flex-wrap gap-4 text-sm">
         {permissions.includes('network:read') && (

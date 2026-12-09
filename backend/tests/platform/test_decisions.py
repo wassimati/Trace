@@ -451,7 +451,8 @@ def test_production_has_no_test_identity(make_client, ready):
     client = make_client(trace_env="production", trace_dev_auth=False)
     payload = body(ready["view"], best(ready["view"]), "dec-prod-0001")
     r = client.post(url(ready["tenant"], "decisions"), json=payload, headers=ready["cookies"])
-    assert r.status_code == 503  # login not configured (TEN-02): fails closed, no approval
+    # TEN-02 exists (OidcIdentity) but is not configured here: no identity, no approval
+    assert r.status_code == 503 and r.json()["error"]["code"] == "DISABLED"
 
 
 # ------------------------------------------------------------------ integrity of the plan

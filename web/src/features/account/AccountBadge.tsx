@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { UserRound } from 'lucide-react'
-import { Link, useMatch } from 'react-router'
+import { UserRound, Users } from 'lucide-react'
+import { Link, useLocation, useMatch } from 'react-router'
 import { isPractice } from '@/api/practice'
 import { getMe, listOrgs } from '@/api/v2'
 import { ME_KEY, ORGS_KEY } from './keys'
+import { roleName } from './roles'
 
 const SCOPE_KEY = 'trace.org'
 
@@ -14,6 +15,7 @@ const SCOPE_KEY = 'trace.org'
  */
 export function AccountBadge() {
   const routeOrg = useMatch('/account/orgs/:orgId/*')?.params.orgId
+  const here = useLocation().pathname
   const me = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false })
   const orgs = useQuery({
     queryKey: ORGS_KEY,
@@ -29,17 +31,33 @@ export function AccountBadge() {
   const wanted = routeOrg ?? sessionStorage.getItem(SCOPE_KEY)
   const org = orgs.data?.find((o) => o.org_id === wanted) ?? orgs.data?.[0]
 
+  const role = org ? roleName(me.data.memberships.find((m) => m.org_id === org.org_id)?.permissions ?? []) : null
+
   return (
-    <Link
-      to={org ? `/account/orgs/${org.org_id}` : '/account'}
-      className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      <UserRound aria-hidden className="size-4" />
-      <span>
-        <span className="font-medium text-foreground">{me.data.display_name}</span>
-        {org && <span> · {org.name}</span>}
-        {isPractice() && <span> (practice)</span>}
-      </span>
-    </Link>
+    <span className="flex items-center gap-1">
+      <Link
+        to={org ? `/account/orgs/${org.org_id}` : '/account'}
+        className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <UserRound aria-hidden className="size-4" />
+        <span>
+          <span className="font-medium text-foreground">{me.data.display_name}</span>
+          {org && <span> · {org.name}</span>}
+          {role && <span> · {role}</span>}
+          {isPractice() && <span> (practice)</span>}
+        </span>
+      </Link>
+      {isPractice() && (
+        <Link
+          to="/signin"
+          state={{ back: here }}
+          aria-label="Switch person"
+          title="Switch person"
+          className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <Users aria-hidden className="size-4" />
+        </Link>
+      )}
+    </span>
   )
 }
