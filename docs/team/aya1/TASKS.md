@@ -103,7 +103,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## TEN-08 — Driver acknowledgement links and notification records
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Aya 2
 - Depends on: ENG-06 (Wassim, in_review)
 - Paths: backend/app/notifications/ (new), web/src/features/

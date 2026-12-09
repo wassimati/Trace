@@ -58,7 +58,7 @@ describe('like most SaaS: a welcome page, then sign in, then the app', () => {
   })
 
   it('a driver link stays open (drivers have no account)', async () => {
-    renderAt('/ack/ack.token')
+    renderAt('/ack#ack.token')
     expect(await screen.findByRole('button', { name: 'I got it' })).toBeInTheDocument()
   })
 

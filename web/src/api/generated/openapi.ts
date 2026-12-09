@@ -140,7 +140,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/acknowledgements/{token}": {
+    "/api/v2/acknowledgements": {
         parameters: {
             query?: never;
             header?: never;
@@ -150,10 +150,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Driver acknowledges an instruction (signed link)
-         * @description Permission: none (public link). Idempotency: repeatable. Pagination: none. Ticket: TEN-08. No login. Pressing again returns the first time.
+         * Driver acknowledges an instruction (signed link; token in the body)
+         * @description Permission: none (public link). Idempotency: repeatable. Pagination: none. Ticket: TEN-08. No login. The token goes in the body (never in the URL path). Pressing again returns the first time. Acknowledgement = receipt confirmed, not proof of execution.
          */
-        post: operations["acknowledge_api_v2_acknowledgements__token__post"];
+        post: operations["acknowledge_api_v2_acknowledgements_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -413,16 +413,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED TEN-08, Aya 1] Receipt status per driver (no tokens)
-         * @description Permission: `decision:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.
+         * Receipt status per driver (no tokens)
+         * @description Permission: `decision:read`. Idempotency: n/a. Pagination: none. Ticket: TEN-08. Never returns tokens.
          */
-        get: operations["get__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_get"];
+        get: operations["list_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_get"];
         put?: never;
         /**
-         * [PLANNED TEN-08, Aya 1] Issue one receipt link per driver of an approved decision (tokens shown once)
-         * @description Permission: `decision:approve`. Idempotency: no: a retry answers 409 for drivers with a live link (revoke, then reissue). Pagination: none. Preconditions: decision APPROVED in this tenant (409 otherwise); drivers exist in the decision's snapshot (404); at most one live (pending, unexpired, unrevoked) link per driver (409); issuing is audited without tokens; response Cache-Control: no-store. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.
+         * Issue one receipt link per driver of an approved decision (tokens shown once)
+         * @description Permission: `decision:approve`. Idempotency: no: a retry answers 409 for drivers with a live link (revoke, then reissue). Pagination: none. Ticket: TEN-08. Tokens are in this response only (Cache-Control: no-store); TRACE keeps their SHA-256. Requires the X-TRACE-CSRF: 1 header.
          */
-        post: operations["post__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_post"];
+        post: operations["issue_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -440,10 +440,10 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * [PLANNED TEN-08, Aya 1] Revoke a pending link (audited); a new link may then be issued
-         * @description Permission: `decision:approve`. Idempotency: repeatable: revoking a revoked link answers 204. Pagination: none. Preconditions: 409 if already acknowledged (the receipt is kept). Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.
+         * Revoke a pending link (audited); a new link may then be issued
+         * @description Permission: `decision:approve`. Idempotency: repeatable: revoking a revoked link answers 204. Pagination: none. Ticket: TEN-08. Requires the X-TRACE-CSRF: 1 header.
          */
-        delete: operations["delete__orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__delete"];
+        delete: operations["revoke_link_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -903,6 +903,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcknowledgeRequest
+         * @description The link token, sent in the body (D-78): never in a URL path, so it stays out of access
+         *     logs, proxies and `Referer`. The driver page reads it from the URL fragment (`/ack#...`).
+         */
+        AcknowledgeRequest: {
+            /** Token */
+            token: string;
+        };
         /** Acknowledgement */
         Acknowledgement: {
             /** Acknowledged */
@@ -3796,16 +3805,18 @@ export interface operations {
             };
         };
     };
-    acknowledge_api_v2_acknowledgements__token__post: {
+    acknowledge_api_v2_acknowledgements_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                token: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcknowledgeRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -3834,13 +3845,22 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Validation failed (VALIDATION_ERROR) */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Quota or rate limit (RATE_LIMITED) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
@@ -4807,13 +4827,13 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_get: {
+    list_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                org_id: string;
                 decision_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -4864,15 +4884,6 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -4884,13 +4895,13 @@ export interface operations {
             };
         };
     };
-    post__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_post: {
+    issue_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                org_id: string;
                 decision_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -4963,15 +4974,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -4983,14 +4985,14 @@ export interface operations {
             };
         };
     };
-    delete__orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__delete: {
+    revoke_link_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                org_id: string;
                 decision_id: string;
                 link_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -5046,15 +5048,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */

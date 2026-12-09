@@ -81,6 +81,7 @@ needs team review**. Add a new row for every contract or architecture change.
 | D-79 | 2026-12-06 | PLT-09: `GET /orgs/{org_id}/integrations/status` (`integration:admin`) and `GET /orgs/{org_id}/fuel-prices` (`network:read`) are IMPLEMENTED on the frozen `ProviderStatus` / `Page[FuelPriceObservation]` with no model change; this supersedes D-74's "keep answering 501" clause only (the D-74 field proposal stands). Read-only, from the in-process store (D-73), never a request upstream. `fuel-prices` takes a required `country` (+ optional `fuel_type`, `cursor`, `limit`): FR = last good refresh; ES = 503 `SOURCE_DISABLED` (details `reason=LICENCE_UNVERIFIED`), never an empty success; MA = the synthetic fixture with `source=trace-synthetic-fixture`, `licence` starting `SYNTHETIC`, fixed `observed_at` 2026-12-05 (no longer the request time); FR before any refresh = 503 `PROVIDER_UNAVAILABLE`; other countries 404. Catalog summary changed from "near the tenant's sites" (no station-to-site matching exists) to "for one country"; operationIds follow the handler names. Status lists every registered provider even before a refresh (ES `DISABLED`, `licence=UNVERIFIED`). Nothing refreshes the store in a deployment yet (no job kind), so FR answers 503 there. TS consumers: none in `web/src` today. | Proposed — needs team review (Aya 1: TS consumers; Soultane: if AI reads fuel prices) |
 | D-80 | 2026-12-06 | PLT-09 test data: one REAL upstream response (France, departement 48, 37 stations, retrieved 2026-12-06T01:05:52Z with the adapter's exact query, no key) is committed byte for byte as `backend/tests/integrations/fixtures/fr_records_recorded_48_2026-12-06.json` with a provenance `.meta.json` (URL, params, licence, attribution, "RECORDED ... not live, not synthetic"). Replayed only for that exact request (`tests/integrations/recorded.py`). Public, non-personal, Licence Ouverte 2.0 permits redistribution with attribution. This is an exception to CLAUDE.md "use synthetic data only" for public licensed reference data; the team may instead keep only the synthetic sample (delete the two files, tests switch to `fr_records_synthetic.json`). | **Direction approved by Wassim (2026-12-06)** on these conditions, all verified on the fixture: licence permits redistribution (Licence Ouverte 2.0); attribution kept in the `.meta.json`; no sensitive data (4 fields: station id, diesel price, update time, département; no names, addresses or personal data); labelled RECORDED, not live, not synthetic; tests never reach the live provider (the replay refuses any other request); the exception never makes synthetic operational demo data look like real company data. Other members' review still pending. |
 | D-81 | 2026-12-06 | PLT-09 contract proposal (not made, CHANGE_PROCESS needed, nothing frozen or approved): extend the `fuel-prices` response so labels are fields, not strings: per item `origin` (`OPEN_DATA`/`FIXTURE`), `price_kind` (`PUMP`/`CARD`/`REFERENCE`), `synthetic` (bool), `attribution` (the licence text, which `FuelPriceObservation` cannot carry today), `retrieved_at`; and the D-74 `ProviderStatus` fields (`last_success_at`, `age_s`, `last_error_code`, `degraded`). Either as new optional fields on the frozen models (needs FREEZE re-sign-off) or a new `FuelPriceList` envelope. Station-to-site matching ("near the tenant's sites") would use the feed's station coordinates and needs no new geo endpoint; none is proposed. | Proposed — needs team review |
+| D-82 | 2026-12-06 | TEN-08 implementation of D-77/D-78 (Aya 1): public `POST /acknowledgements` takes `{token}` in the body (`AcknowledgeRequest`); the old path `/acknowledgements/{token}` is no longer routed (404/405); the driver page is `/ack#<token>`. Migration `0005b_ack_links_security` (after `0005_identity_orgs_acks`): `revoked_at`/`revoked_by`, an internal `superseded_at`, and a partial unique index on links that are unanswered, unrevoked and not superseded, replacing `UNIQUE (tenant_id, decision_id, driver_id)`. An index cannot test expiry, so issuing marks the driver's expired pending links superseded in the same transaction (under a per-decision advisory lock), then inserts. Revoked → 410 `GONE` with `details.reason = revoked` (expired: `expired`). The first acknowledgement is audited (`acknowledgement.acknowledged`, actor `driver:<id>`, no token) in the same transaction as the answer: `trace_acknowledge` returns the link's tenant to the server, never to the client. Rate limit: 20 requests per client IP per minute per process (`SlidingWindow`, like the v1 anonymous endpoints): defence in depth, the 256-bit token is the protection; behind a proxy the client IP is the proxy's until forwarded headers are trusted. No FK `acknowledgements.decision_id → decisions`: decisions are append-only with `PRIMARY KEY (tenant_id, id, sequence)`, so `(tenant_id, id)` is not unique; issuing checks the latest row is APPROVED in the same transaction. Drivers are checked against the decision's snapshot (`snapshots.body`), as the catalog says, no longer against the current network. Not done here: the expired `user_sessions` retention job, and adding the link routes to Aya 2's RES-06 coverage test (not on this branch). | Proposed (review: Wassim, Aya 2) |
 
 | D-44 | 2026-12-05 | ENG-07 (FX-06): an empty leg's delay is priced only where the snapshot states an obligation: `LegV2.positioning_deadline` (unload end), allowed only on an empty leg that is its vehicle's last leg (otherwise it is already priced through shipments: no double counting). Cost `base + per_min × late` only when late > 0; cancelled = arrives at the horizon. Modelled penalty, not an expense. Without a deadline the behaviour is unchanged (option F). Proposal: `docs/contracts/proposals/ENG-07-positioning-deadline.md`. | Proposed — contract change, needs team review |
 | D-45 | 2026-12-05 | ENG-07: no positioning rate is presented as real. Defaults are 0. The FX-06 scenario reuses the snapshot's standard lateness tariff (5,000 + 200/min minor) as synthetic values; sensitivity across rates is in `docs/architecture/positioning-cost.md`. | Proposed — needs team review |
@@ -143,24 +144,6 @@ sign-off table in `docs/golden/demo_worked.md` is for each member to tick.
   a terminal `RUN_FAILED` event; they no longer count toward the per-session (1) and global (8)
   run limits.
 
-## AI promotion gate: pre-registration (AI-08, proposed 2026-12-05)
-
-Fixed before any live-model run of `bench/matrix.py`:
-
-- Held-out cases: the six in `HELD_OUT` (the report stores their hash). A no-model dry run
-  (FakeLLM) was executed on them while building the runner; they were not changed afterwards.
-- Matched evaluation budget 100, 3 repeats per case.
-- Gate: every run valid (not degraded); guided beats or ties the search-only control in at
-  least 90% of runs; never more critical breaches than the control; never worse than the
-  deterministic result; fits the free-tier daily limit.
-- If the gate does not pass, guided recovery stays out of the app and the result is reported as is.
-- Not covered: a larger synthetic world, a separate LLM+revision arm, other budgets.
-
-### Result (2026-12-05, bench/results/matrix/20261205T225001Z.json)
-
-Gate NOT passed: 18/18 runs valid, guided beat or tied search-only in 8/18 (strictly better
-in 2), required 90%. No extra critical breaches; never worse than deterministic. Guided
-recovery stays out of the app.
 ## Identity and organizations (TEN-02, TEN-03; 2026-12-05, Aya 1; Wassim to review)
 - **Login is provider-neutral OIDC** (authorization code + PKCE S256, `state` and `nonce` in a
   10-minute HMAC-signed `trace_login` cookie). The ID token is verified against the provider's
@@ -187,15 +170,34 @@ recovery stays out of the app.
 - **Roles are UI presets** (Admin, Planner, Approver, Viewer in `web/src/features/account/roles.ts`)
   that fill in permissions; the API still stores and checks permissions only.
 ## Driver acknowledgement links (TEN-08; 2026-12-05, Aya 1; Aya 2 and Wassim to review)
-- A link is made for one driver of one APPROVED decision; one link per (decision, driver),
-  never replaced, so an answer cannot be lost. Default life 24 h, at most 72 h; expired = 410.
+
+- A link is made for one driver of one APPROVED decision; at most one *live* link per
+  (decision, driver), never replaced while live, so an answer cannot be lost. After expiry or
+  revocation a new link may be issued (D-77, D-82). Default life 24 h, at most 72 h; expired or
+  revoked = 410.
 - "Signed" is met by a server-issued token of 256 random bits whose SHA-256 is the only thing
   stored (`acknowledgements.token_hash`). A token the server did not issue never matches; a
   leaked row cannot be replayed. No HMAC key to manage or rotate.
-- The driver page (`/ack/<token>`) records nothing on opening, because chat-app link previews
+- The driver page (`/ack#<token>`, D-78/D-82) records nothing on opening, because chat-app link previews
   open links too; the driver presses "I got it". Pressing again returns the first time.
-- **Proposed contract addition (not in the frozen catalog; needs team agreement):**
-  `POST /orgs/{org_id}/decisions/{decision_id}/acknowledgement-links` (permission
-  `decision:approve`, body `{driver_ids, hours}`, 201 with the links, shown once) and
-  `GET` on the same path (permission `decision:read`, status per driver). Until it is agreed,
-  links are made with `uv run python -m app.notifications --org … --decision … --driver …`.
+- The link API (`POST`/`GET`/`DELETE …/decisions/{decision_id}/acknowledgement-links`) is the
+  agreed contract D-77, implemented as described in D-82. The command line
+  (`uv run python -m app.notifications --org … --decision … --driver …`) issues links too.
+## AI promotion gate: pre-registration (AI-08, proposed 2026-12-05)
+
+Fixed before any live-model run of `bench/matrix.py`:
+
+- Held-out cases: the six in `HELD_OUT` (the report stores their hash). A no-model dry run
+  (FakeLLM) was executed on them while building the runner; they were not changed afterwards.
+- Matched evaluation budget 100, 3 repeats per case.
+- Gate: every run valid (not degraded); guided beats or ties the search-only control in at
+  least 90% of runs; never more critical breaches than the control; never worse than the
+  deterministic result; fits the free-tier daily limit.
+- If the gate does not pass, guided recovery stays out of the app and the result is reported as is.
+- Not covered: a larger synthetic world, a separate LLM+revision arm, other budgets.
+
+### Result (2026-12-05, bench/results/matrix/20261205T225001Z.json)
+
+Gate NOT passed: 18/18 runs valid, guided beat or tied search-only in 8/18 (strictly better
+in 2), required 90%. No extra critical breaches; never worse than deterministic. Guided
+recovery stays out of the app.
