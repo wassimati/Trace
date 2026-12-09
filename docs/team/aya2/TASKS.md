@@ -51,7 +51,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Wassim
-- Depends on: TEN-03 (Aya 1, todo), PLT-03 (Wassim, in_review)
+- Depends on: TEN-03 (Aya 1, in_review), PLT-03 (Wassim, in_review)
 - Paths: backend/tests/, web/e2e/
 - Spec: docs/architecture/security-tenancy.md
 - Acceptance:
@@ -91,13 +91,13 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 | ID | Task | Owner | Reviewer | Priority | Status | Depends on |
 |---|---|---|---|---|---|---|
-| TEN-09 | Honest AI page: benchmark results from /api/benchmarks/latest and what AI did in this run | Aya 1 | Aya 2 | P1 | todo | P0-06 |
+| TEN-09 | Honest AI page: benchmark results from /api/benchmarks/latest and what AI did in this run | Aya 1 | Aya 2 | P1 | in_review | P0-06 |
 | INT-02 | Demo video, README pitch and judging walkthrough (all four contribute) | Aya 1 | Aya 2 | P0 | todo | PLT-07 |
-| TEN-01 | App shell v2: org scope, auth routes, feature flags; real API mode never falls back to mocks | Aya 1 | Aya 2 | P1 | todo | PLT-01 |
-| TEN-03 | Organizations and memberships API + UI | Aya 1 | Aya 2 | P1 | todo | TEN-02 |
-| TEN-04 | Network CRUD API + UI (If-Match versions) | Aya 1 | Aya 2 | P1 | todo | TEN-02, PLT-02 |
-| TEN-05 | Import: CSV/JSON upload -> validation job -> preview | Aya 1 | Aya 2 | P1 | todo | PLT-03, TEN-04 |
-| TEN-06 | Snapshot activation API + UI | Aya 1 | Aya 2 | P1 | todo | TEN-05, PLT-02 |
-| TEN-07 | Approval UI with stale-snapshot (409) handling | Aya 1 | Aya 2 | P1 | todo | ENG-06 |
+| TEN-01 | App shell v2: org scope, auth routes, feature flags; real API mode never falls back to mocks | Aya 1 | Aya 2 | P1 | in_review | PLT-01 |
+| TEN-03 | Organizations and memberships API + UI | Aya 1 | Aya 2 | P1 | in_review | TEN-02 |
+| TEN-04 | Network CRUD API + UI (If-Match versions) | Aya 1 | Aya 2 | P1 | in_review | TEN-02, PLT-02 |
+| TEN-05 | Import: CSV/JSON upload -> validation job -> preview | Aya 1 | Aya 2 | P1 | in_review | PLT-03, TEN-04 |
+| TEN-06 | Snapshot activation API + UI | Aya 1 | Aya 2 | P1 | in_review | TEN-05, PLT-02 |
+| TEN-07 | Approval UI with stale-snapshot (409) handling | Aya 1 | Aya 2 | P1 | in_review | ENG-06 |
 | TEN-08 | Driver acknowledgement links and notification records | Aya 1 | Aya 2 | P2 | in_review | ENG-06 |
 | INT-01 | Integration slice (all four): import -> activate -> incident -> analysis -> why-not -> approve (stale check) -> audit; tenant B negative tests | Wassim | Aya 2 | P1 | in_progress | TEN-06, ENG-05, AI-10, RES-06, ENG-06 |

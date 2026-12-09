@@ -8,7 +8,7 @@ approvals. The per-ticket PRs stay open as review records and are closed once th
 merges. **Members: do not push to this branch or open other PRs from it**; your new work keeps
 flowing through your own branch, and Wassim merges it here.
 
-Last rebuilt: 2026-12-06 (afternoon). Verified locally on the exact branch state: `make check`
+Last rebuilt: 2026-12-09 (see §9). Previous: 2026-12-06 (afternoon). Verified locally on the exact branch state: `make check`
 exit 0 (pytest 550 passed / 12 skipped, vitest 327 passed in 44 files, contracts and TS types in
 sync, build); PostgreSQL 16 suites (`tests/platform tests/identity tests/network tests/imports
 tests/notifications tests/tenancy`) 258 passed, 0 skipped; local V2 journey 39/39 and a real
@@ -269,3 +269,31 @@ fixes"); the approval-limit message says "exceeds your limit" when there is no l
 **Developer hazard:** `app/config.py` and `app/identity/config.py` read `REPO_ROOT/.env`. A local
 `.env` with `TRACE_OIDC_*` (the Keycloak profile) makes the four "production without login answers
 503" tests fail locally (401). Move `.env` aside when running the PostgreSQL suites; CI has none.
+
+
+## 9. 2026-12-09: teammates' new work merged
+
+**Merged in:** Aya 2 `feat/v2-aya2-res-shared` (`a22c5da`: RES-02 drivers in the scan, RES-03
+envelope statuses, RES-04 robust grid job and `GET .../robustness`, RES-05 resilience page,
+RES-06 UI isolation e2e, RES-07 Grafana dashboards); Aya 1 `feat/v2-aya1-tenant-operations`
+(`16506a8`: UI rebuild phases 1-2, welcome flow, practice roles; PR #43) and
+`feat/v2-aya1-ten08-security` (`160e56f`: link API, token out of the URL, revoke, reissue,
+audited acknowledgement, rate limit; PR #44).
+
+**Resolutions and corrections:**
+
+| Commit | Owner | What |
+|---|---|---|
+| `6138c03` | Aya 2 / Wassim | Her `app.resilience.jobs` replaces Wassim's interim `n1_scan` wiring; her `/vulnerabilities` handler replaces the duplicate; her PG test runs in CI's platform job |
+| `be2d24e` | Aya 1 / Wassim | Her ENG-07 revert kept for her code; ENG-07 registry row, D-44..D-81, FX-13 and the ENG-07 docs stay (accurate: #14 open) |
+| `05a2966` | Aya 1 / Wassim | Migration heads `0007` + `0005b` joined by empty merge revision **`0008_merge_ack_security`**; her D-82 added (PR #14's D-82 must renumber) |
+| `7adeafa` | Aya 2 | RES-06 covers the TEN-08 link routes (path ids, body, real link, token as leak marker); `make platform-test` = CI |
+
+**Verified on this state:** backend pytest exit 0; vitest 366/366; PostgreSQL suites (platform,
+identity, network, imports, notifications, tenancy, resilience PG, contracts) 354 passed after
+the RES-06 correction; real local stack migrated 0007 → 0008; journey **45/45** (adds TEN-08 link
+lifecycle and the RES-04 robustness report); Chrome tour of 13 pages, 0 API or console errors.
+
+**Still 501 (honest):** `safety-envelope` (RES-03 has the algorithm, no endpoint) and Soultane's
+five AI endpoints (intake, why-not, attribution, my-plan, copilot): the AI libraries are in
+`develop` but not exposed through V2.

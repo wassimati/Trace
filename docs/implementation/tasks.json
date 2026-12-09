@@ -217,7 +217,7 @@
     "no claim that AI beats search"
    ],
    "spec": "docs/implementation/AI_PLAN.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "RES-02",
@@ -754,7 +754,7 @@
     "v1 demo unaffected"
    ],
    "spec": "docs/architecture/capability-map.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-02",
@@ -775,7 +775,7 @@
     "provider chosen after EU residency check"
    ],
    "spec": "docs/adr/0006-identity-tenancy-rls.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-03",
@@ -795,7 +795,7 @@
     "cannot grant permissions the caller lacks"
    ],
    "spec": "docs/architecture/security-tenancy.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-04",
@@ -817,7 +817,7 @@
     "site scope enforced"
    ],
    "spec": "docs/architecture/data-model.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-05",
@@ -839,7 +839,7 @@
     "invalid fixture shows all 7 issues"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-06",
@@ -861,7 +861,7 @@
     "emits snapshot.created"
    ],
    "spec": "docs/architecture/snapshot-v2.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-07",
@@ -880,7 +880,7 @@
     "stale plan forces re-evaluation"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-08",

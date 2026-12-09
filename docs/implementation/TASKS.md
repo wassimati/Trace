@@ -23,7 +23,7 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | PLT-07 | Deploy the v0.2-stable demo on an approved free host, warm-up and smoke | Wassim | Soultane | P0 | done | P0-07 |
 | RES-08 | Real-API end-to-end test (Playwright against the built image) in CI | Aya 2 | Wassim | P0 | in_review | P0-07 |
 | AI-06 | Benchmark forensics: store proposed plans and prompts; explain the EUR 3,075 plateau | Soultane | Aya 1 | P0 | in_review | — |
-| TEN-09 | Honest AI page: benchmark results from /api/benchmarks/latest and what AI did in this run | Aya 1 | Aya 2 | P1 | todo | P0-06 |
+| TEN-09 | Honest AI page: benchmark results from /api/benchmarks/latest and what AI did in this run | Aya 1 | Aya 2 | P1 | in_review | P0-06 |
 | RES-02 | N-1 vulnerability scan on the demo world (engine v1 via adapter) -> VulnerabilityReport | Aya 2 | Wassim | P1 | in_review | PLT-01 |
 | INT-02 | Demo video, README pitch and judging walkthrough (all four contribute) | Aya 1 | Aya 2 | P0 | todo | PLT-07 |
 
@@ -59,13 +59,13 @@ responsibility, not authority over anyone. The graph below is checked to be acyc
 | AI-12 | Intake v2: IncidentDraft / ClarificationRequest for every kind | Soultane | Aya 1 | P2 | in_review | ENG-04 |
 | AI-13 | Durable LLM reservations and global quota in PostgreSQL | Soultane | Wassim | P2 | in_progress | PLT-02 |
 | AI-14 | Operator copilot: questions -> grounded answers or typed what-ifs | Soultane | Aya 1 | P2 | in_review | AI-10 |
-| TEN-01 | App shell v2: org scope, auth routes, feature flags; real API mode never falls back to mocks | Aya 1 | Aya 2 | P1 | todo | PLT-01 |
-| TEN-02 | Identity: OIDC adapter behind IdentityPort, BFF secure session, permission dependency | Aya 1 | Wassim | P1 | todo | PLT-02 |
-| TEN-03 | Organizations and memberships API + UI | Aya 1 | Aya 2 | P1 | todo | TEN-02 |
-| TEN-04 | Network CRUD API + UI (If-Match versions) | Aya 1 | Aya 2 | P1 | todo | TEN-02, PLT-02 |
-| TEN-05 | Import: CSV/JSON upload -> validation job -> preview | Aya 1 | Aya 2 | P1 | todo | PLT-03, TEN-04 |
-| TEN-06 | Snapshot activation API + UI | Aya 1 | Aya 2 | P1 | todo | TEN-05, PLT-02 |
-| TEN-07 | Approval UI with stale-snapshot (409) handling | Aya 1 | Aya 2 | P1 | todo | ENG-06 |
+| TEN-01 | App shell v2: org scope, auth routes, feature flags; real API mode never falls back to mocks | Aya 1 | Aya 2 | P1 | in_review | PLT-01 |
+| TEN-02 | Identity: OIDC adapter behind IdentityPort, BFF secure session, permission dependency | Aya 1 | Wassim | P1 | in_review | PLT-02 |
+| TEN-03 | Organizations and memberships API + UI | Aya 1 | Aya 2 | P1 | in_review | TEN-02 |
+| TEN-04 | Network CRUD API + UI (If-Match versions) | Aya 1 | Aya 2 | P1 | in_review | TEN-02, PLT-02 |
+| TEN-05 | Import: CSV/JSON upload -> validation job -> preview | Aya 1 | Aya 2 | P1 | in_review | PLT-03, TEN-04 |
+| TEN-06 | Snapshot activation API + UI | Aya 1 | Aya 2 | P1 | in_review | TEN-05, PLT-02 |
+| TEN-07 | Approval UI with stale-snapshot (409) handling | Aya 1 | Aya 2 | P1 | in_review | ENG-06 |
 | TEN-08 | Driver acknowledgement links and notification records | Aya 1 | Aya 2 | P2 | in_review | ENG-06 |
 | RES-03 | Safety envelope (absorbable delay per connection) | Aya 2 | Wassim | P2 | in_review | ENG-01 |
 | RES-04 | Robust grid over uncertain repair durations (minimax regret) | Aya 2 | Soultane | P1 | in_review | ENG-05 |
