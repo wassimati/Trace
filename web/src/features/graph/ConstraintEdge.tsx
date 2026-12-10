@@ -10,7 +10,8 @@ import { cn } from '@/ui/utils'
 import { constraintLabels } from './constraints'
 import type { ViewEdge } from './overlay'
 
-export type TraceFlowEdge = Edge<{ edge: ViewEdge }, 'trace'>
+/** `faded`: the edge is background (not part of the chain reaction) and is dimmed. */
+export type TraceFlowEdge = Edge<{ edge: ViewEdge; faded?: boolean }, 'trace'>
 
 const STROKE: Record<ViewEdge['kind'], { color: string; dash?: string; width: number }> = {
   DEPENDENCY: { color: 'var(--trace-text-muted)', width: 1.75 },
@@ -60,6 +61,7 @@ export function ConstraintEdge(props: EdgeProps<TraceFlowEdge>) {
   if (!edge) return <BaseEdge id={id} path={path} />
   const s = STROKE[edge.kind]
   const color = edge.added ? 'var(--trace-info)' : edge.binding ? 'var(--trace-warning)' : s.color
+  const opacity = data.faded ? 0.35 : 1
   return (
     <>
       <BaseEdge
@@ -70,13 +72,14 @@ export function ConstraintEdge(props: EdgeProps<TraceFlowEdge>) {
           stroke: color,
           strokeWidth: edge.binding ? s.width + 1 : s.width,
           strokeDasharray: edge.added ? '6 4' : s.dash,
+          opacity,
         }}
       />
       {edge.kind === 'DEPENDENCY' && (
         <EdgeLabelRenderer>
           <div
             className="nodrag nopan pointer-events-auto absolute"
-            style={{ zIndex: 10, transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
+            style={{ zIndex: 10, opacity, transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
           >
             <ConstraintList edge={edge} />
           </div>

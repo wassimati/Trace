@@ -39,6 +39,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "app.persistence",
         "app.jobs",
         "app.platform",
+        "app.integrations",
         "networkx",
     ),
     "engine": (
@@ -48,8 +49,16 @@ RULES: dict[str, tuple[str, ...]] = {
         "app.persistence",
         "app.jobs",
         "app.platform",
+        "app.integrations",  # the engine never reads live provider data (ADR 0010 s.1, s.7)
     ),
-    "recovery": (*IO_AND_FRAMEWORKS, "app.api", "app.persistence", "app.jobs", "app.platform"),
+    "recovery": (
+        *IO_AND_FRAMEWORKS,
+        "app.api",
+        "app.persistence",
+        "app.jobs",
+        "app.platform",
+        "app.integrations",
+    ),
     # agents propose; they never write operational state or touch storage
     "agents": (
         "fastapi",
@@ -64,9 +73,20 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "jobs": ("fastapi", "starlette", "app.api", "app.agents"),
     "identity": ("sqlalchemy", "psycopg", "sqlite3", "app.engine", "app.agents", "app.jobs"),
-    # future integration adapters (fuel, telematics, geo): read external data, never write
-    # snapshots, jobs or decisions directly
-    "integrations": ("app.jobs.store", "app.persistence", "app.platform.db", "app.engine"),
+    # integration adapters (fuel, geo; PLT-09): read external data, never write snapshots, jobs
+    # or decisions, never call the engine, recovery, agents or the API layer
+    "integrations": (
+        "app.jobs",
+        "app.persistence",
+        "app.platform",
+        "app.engine",
+        "app.recovery",
+        "app.agents",
+        "app.api",
+        "sqlalchemy",
+        "psycopg",
+        "sqlite3",
+    ),
 }
 
 ALLOWED_EXCEPTIONS = {
@@ -96,7 +116,7 @@ def violations(package: str, app: Path = APP) -> list[str]:
                 if name == prefix or name.startswith(prefix + "."):
                     if (package, path.name, prefix) in ALLOWED_EXCEPTIONS:
                         continue
-                    bad.append(f"{path.relative_to(app)} imports {name}")
+                    bad.append(f"{path.relative_to(app).as_posix()} imports {name}")
     return bad
 
 
@@ -113,16 +133,31 @@ def test_rules_detect_a_violation(tmp_path):
     assert violations("engine", tmp_path) == ["engine/bad.py imports sqlalchemy"]
 
 
-def test_job_store_uses_tenant_context_except_for_claim_and_recovery():
-    """Repositories are tenant-aware: only the two SECURITY DEFINER calls run without context."""
-    tree = ast.parse((APP / "jobs/store.py").read_text(encoding="utf-8"))
-    without_context = {
+def _system_tx_functions(path: str) -> set[str]:
+    tree = ast.parse((APP / path).read_text(encoding="utf-8"))
+    return {
         fn.name
         for fn in ast.walk(tree)
         if isinstance(fn, ast.FunctionDef)
         and any(isinstance(n, ast.Name) and n.id == "system_tx" for n in ast.walk(fn))
     }
-    assert without_context == {"claim", "requeue_expired"}
+
+
+def test_job_store_uses_tenant_context_except_for_claim_and_recovery():
+    """Repositories are tenant-aware: only the SECURITY DEFINER calls run without context:
+    claim and lease recovery (cross-tenant by design) and stats / queue_metrics (aggregate
+    counts per queue, kind and status, no tenant identifiers; for /metrics, PLT-06)."""
+    assert _system_tx_functions("jobs/store.py") == {
+        "claim",
+        "requeue_expired",
+        "stats",
+        "queue_metrics",
+    }
+
+
+@pytest.mark.parametrize("path", ["platform/network_store.py", "platform/snapshot_store.py"])
+def test_network_and_snapshot_repositories_never_run_without_tenant_context(path):
+    assert _system_tx_functions(path) == set()
 
 
 def test_snapshots_cannot_be_mutated_in_memory():
@@ -140,3 +175,31 @@ def test_snapshots_cannot_be_mutated_in_memory():
     with pytest.raises(ValidationError):
         snapshot.vehicles[0].site_id = "elsewhere"  # type: ignore[misc]
     assert isinstance(snapshot.vehicles, tuple)
+
+
+def test_app_starts_without_the_platform_dependency_group():
+    """The demo image and the main CI job install without SQLAlchemy/psycopg/Alembic: the
+    app and its OpenAPI export must not import them at startup (they are lazy in api/v2)."""
+    import subprocess
+    import sys
+
+    code = (
+        "import sys\n"
+        "class Block:\n"
+        "    def find_spec(self, name, path=None, target=None):\n"
+        "        if name.split('.')[0] in ('sqlalchemy', 'psycopg', 'alembic'):\n"
+        "            raise ImportError('blocked: ' + name)\n"
+        "sys.meta_path.insert(0, Block())\n"
+        "from app.main import create_app\n"
+        "paths = create_app().openapi()['paths']\n"
+        "assert '/api/v2/orgs/{org_id}/jobs' in paths\n"
+        "print('ok')\n"
+    )
+    out = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=APP.parent,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert out.returncode == 0 and out.stdout.strip() == "ok", out.stderr[-2000:]

@@ -1,6 +1,23 @@
 {
   "components": {
     "schemas": {
+      "AcknowledgeRequest": {
+        "additionalProperties": false,
+        "description": "The link token, sent in the body (D-78): never in a URL path, so it stays out of access\nlogs, proxies and `Referer`. The driver page reads it from the URL fragment (`/ack#...`).",
+        "properties": {
+          "token": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "AcknowledgeRequest",
+        "type": "object"
+      },
       "Acknowledgement": {
         "additionalProperties": false,
         "properties": {
@@ -6389,21 +6406,20 @@
         ]
       }
     },
-    "/api/v2/acknowledgements/{token}": {
+    "/api/v2/acknowledgements": {
       "post": {
-        "description": "Permission: `none (see preconditions)`. Idempotency: repeatable. Pagination: none. Preconditions: token signed, unexpired, single decision. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.",
-        "operationId": "post__acknowledgements__token__api_v2_acknowledgements__token__post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "token",
-            "required": true,
-            "schema": {
-              "title": "Token",
-              "type": "string"
+        "description": "Permission: none (public link). Idempotency: repeatable. Pagination: none. Ticket: TEN-08. No login. The token goes in the body (never in the URL path). Pressing again returns the first time. Acknowledgement = receipt confirmed, not proof of execution.",
+        "operationId": "acknowledge_api_v2_acknowledgements_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcknowledgeRequest"
+              }
             }
-          }
-        ],
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -6439,13 +6455,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -6453,7 +6469,7 @@
                 }
               }
             },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
+            "description": "Quota or rate limit (RATE_LIMITED)"
           },
           "503": {
             "content": {
@@ -6466,7 +6482,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-08, Aya 1] Driver acknowledges an instruction (signed link)",
+        "summary": "Driver acknowledges an instruction (signed link; token in the body)",
         "tags": [
           "v2:notifications"
         ]
@@ -6495,8 +6511,8 @@
     },
     "/api/v2/me": {
       "get": {
-        "description": "Permission: `none (see preconditions)`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-02 lands.",
-        "operationId": "get__me_api_v2_me_get",
+        "description": "Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-02. The signed-in user and their memberships (401 without a session).",
+        "operationId": "get_me_api_v2_me_get",
         "responses": {
           "200": {
             "content": {
@@ -6518,16 +6534,6 @@
             },
             "description": "Not authenticated (UNAUTHORIZED)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -6539,7 +6545,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-02, Aya 1] Current user and memberships",
+        "summary": "Current user and memberships",
         "tags": [
           "v2:identity"
         ]
@@ -6547,8 +6553,8 @@
     },
     "/api/v2/orgs": {
       "get": {
-        "description": "Permission: `none (see preconditions)`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.",
-        "operationId": "get__orgs_api_v2_orgs_get",
+        "description": "Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-03. Organizations the caller is a member of, newest first.",
+        "operationId": "list_orgs_api_v2_orgs_get",
         "responses": {
           "200": {
             "content": {
@@ -6570,16 +6576,6 @@
             },
             "description": "Not authenticated (UNAUTHORIZED)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -6591,14 +6587,14 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-03, Aya 1] Organizations the user belongs to",
+        "summary": "Organizations the user belongs to",
         "tags": [
           "v2:identity"
         ]
       },
       "post": {
-        "description": "Permission: `none (see preconditions)`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.",
-        "operationId": "post__orgs_api_v2_orgs_post",
+        "description": "Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-03. Creates an organization; the caller becomes its member with every permission. Requires the X-TRACE-CSRF: 1 header.",
+        "operationId": "create_org_api_v2_orgs_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -6650,16 +6646,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -6671,7 +6657,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-03, Aya 1] Create an organization (creator becomes org:admin)",
+        "summary": "Create an organization (creator becomes org:admin)",
         "tags": [
           "v2:identity"
         ]
@@ -6679,8 +6665,8 @@
     },
     "/api/v2/orgs/{org_id}/analyses": {
       "post": {
-        "description": "Permission: `analysis:run`. Idempotency: body idempotency_key. Pagination: none. Preconditions: snapshot_hash is the active snapshot. Status: answers 501 NOT_IMPLEMENTED until ENG-05 lands.",
-        "operationId": "post__orgs__org_id__analyses_api_v2_orgs__org_id__analyses_post",
+        "description": "Permission: `analysis:run`. Idempotency: body idempotency_key. Pagination: none. Ticket: ENG-05. kind `recover` runs the deterministic recover analysis on the worker (no action, greedy, bounded beam search, ranked: the best evaluated feasible alternative, never a claimed optimum); it needs `incident_uuid`. `n1_scan` (no `incident_uuid`, else 422) and `robustness` (needs `incident_uuid`) run on the worker and store one typed report as `job.result.report` (schema analysis.<kind>/1); each answers 501 NOT_IMPLEMENTED until its computation is registered (RES-02 / RES-04, Aya 2). 202: new analysis with its queued job; 200: idempotent replay (same key, same request); 409 IDEMPOTENCY_CONFLICT, SNAPSHOT_NOT_ACTIVE, NO_ACTIVE_SNAPSHOT, INCIDENT_SNAPSHOT_MISMATCH; 422 UNKNOWN_INCIDENT; 429 too many active jobs. Follow progress with GET /jobs/{job.job_id}/events (SSE).",
+        "operationId": "create_analysis_api_v2_orgs__org_id__analyses_post",
         "parameters": [
           {
             "in": "path",
@@ -6703,6 +6689,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisView"
+                }
+              }
+            },
+            "description": "Idempotent replay: existing job"
+          },
           "202": {
             "content": {
               "application/json": {
@@ -6784,7 +6780,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-05, Wassim] Start a recover / N-1 / robustness analysis",
+        "summary": "Start a recover / N-1 / robustness analysis",
         "tags": [
           "v2:analyses"
         ]
@@ -6792,24 +6788,24 @@
     },
     "/api/v2/orgs/{org_id}/analyses/{analysis_id}": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until ENG-05 lands.",
-        "operationId": "get__orgs__org_id__analyses__analysis_id__api_v2_orgs__org_id__analyses__analysis_id__get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: ENG-05. While the job runs, `scenarios` is empty; they appear, all at once, when `job.status` is `succeeded`. Provenance (origin, snapshot hash, engine version), search budget and usage, unchecked loads and not-modelled inputs are in `job.result` (schema analysis.recover/1). For `n1_scan` and `robustness`, `scenarios` stays empty and the typed report is `job.result.report` (schema analysis.<kind>/1). `pareto` and `coverage` are not produced by ENG-05 (AI-* tickets).",
+        "operationId": "get_analysis_api_v2_orgs__org_id__analyses__analysis_id__get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "analysis_id",
             "required": true,
             "schema": {
               "title": "Analysis Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -6865,16 +6861,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -6886,7 +6872,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-05, Wassim] Analysis with verified scenarios, Pareto set, coverage",
+        "summary": "Analysis with verified scenarios, Pareto set, coverage",
         "tags": [
           "v2:analyses"
         ]
@@ -7127,24 +7113,24 @@
     },
     "/api/v2/orgs/{org_id}/analyses/{analysis_id}/robustness": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until RES-04 lands.",
-        "operationId": "get__orgs__org_id__analyses__analysis_id__robustness_api_v2_orgs__org_id__analyses__analysis_id__robustness_get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: RES-04. 404 until the `robustness` analysis has succeeded.",
+        "operationId": "robustness_report_api_v2_orgs__org_id__analyses__analysis_id__robustness_get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "analysis_id",
             "required": true,
             "schema": {
               "title": "Analysis Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -7200,16 +7186,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7221,7 +7197,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED RES-04, Aya 2] Robust grid over uncertain durations",
+        "summary": "Robust grid over uncertain durations",
         "tags": [
           "v2:analyses"
         ]
@@ -7229,18 +7205,9 @@
     },
     "/api/v2/orgs/{org_id}/analyses/{analysis_id}/scenarios/{scenario_id}": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until ENG-05 lands.",
-        "operationId": "get__orgs__org_id__analyses__analysis_id__scenarios__scenario_id__api_v2_orgs__org_id__analyses__analysis_id__scenarios__scenario_id__get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: ENG-05. The v1-shaped ScenarioDetail (plan, result with timings, events and causal paths, graph overlay). Money in the detail is in EUR for display; the authoritative figures are the integer `metrics` of the analysis scenario.",
+        "operationId": "get_scenario_api_v2_orgs__org_id__analyses__analysis_id__scenarios__scenario_id__get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "analysis_id",
@@ -7256,6 +7223,15 @@
             "required": true,
             "schema": {
               "title": "Scenario Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -7311,16 +7287,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7332,7 +7298,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-05, Wassim] Scenario detail",
+        "summary": "Scenario detail",
         "tags": [
           "v2:analyses"
         ]
@@ -7564,8 +7530,8 @@
     },
     "/api/v2/orgs/{org_id}/decisions": {
       "get": {
-        "description": "Permission: `decision:read`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until ENG-06 lands.",
-        "operationId": "get__orgs__org_id__decisions_api_v2_orgs__org_id__decisions_get",
+        "description": "Permission: `decision:read`. Idempotency: n/a. Pagination: cursor. Ticket: ENG-06. Append-only decision log, newest first (chain sequence). Each record carries `previous_record_hash` and `record_hash` (sha256 chain per tenant): tamper-evident, not tamper-proof.",
+        "operationId": "list_decisions_api_v2_orgs__org_id__decisions_get",
         "parameters": [
           {
             "in": "path",
@@ -7574,6 +7540,35 @@
             "schema": {
               "title": "Org Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           }
         ],
@@ -7628,16 +7623,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7649,14 +7634,14 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-06, Wassim] Decision log (append-only)",
+        "summary": "Decision log (append-only)",
         "tags": [
           "v2:decisions"
         ]
       },
       "post": {
-        "description": "Permission: `decision:approve`. Idempotency: body idempotency_key. Pagination: none. Preconditions: 409 STALE_SNAPSHOT if base_snapshot_hash is not active; 409 if the fresh evaluation differs from expected_objective; 403 above approval_limit. Status: answers 501 NOT_IMPLEMENTED until ENG-06 lands.",
-        "operationId": "post__orgs__org_id__decisions_api_v2_orgs__org_id__decisions_post",
+        "description": "Permission: `decision:approve`. Idempotency: body idempotency_key. Pagination: none. Ticket: ENG-06. Approves one stored plan of a succeeded analysis (never client-supplied actions or metrics). The server re-evaluates the plan on its snapshot and requires: the snapshot is still active and the network records still compile to it (409 STALE_SNAPSHOT, with `changed` entities); the fresh evaluation equals the stored one (409 EVALUATION_CHANGED / ENGINE_VERSION_CHANGED) and `expected_objective` (409 OBJECTIVE_MISMATCH); the plan is feasible (422 PLAN_INFEASIBLE) and every applicable hard constraint was verified (422 UNVERIFIED_CONSTRAINTS); objective within the approval limit and sites within the scope (403 APPROVAL_LIMIT_EXCEEDED / OUTSIDE_SITE_SCOPE); no other approved decision on the snapshot (409 DECISION_EXISTS). 201 new decision; 200 idempotent replay (same key, same body); 409 IDEMPOTENCY_CONFLICT. Requires the X-TRACE-CSRF: 1 header. Approval is not execution: nothing is dispatched.",
+        "operationId": "approve_plan_api_v2_orgs__org_id__decisions_post",
         "parameters": [
           {
             "in": "path",
@@ -7679,6 +7664,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionRecord"
+                }
+              }
+            },
+            "description": "Idempotent replay: existing job"
+          },
           "201": {
             "content": {
               "application/json": {
@@ -7739,16 +7734,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7760,7 +7745,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-06, Wassim] Approve a plan with fresh-state validation",
+        "summary": "Approve a plan with fresh-state validation",
         "tags": [
           "v2:decisions"
         ]
@@ -7768,24 +7753,24 @@
     },
     "/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links": {
       "get": {
-        "description": "Permission: `decision:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.",
-        "operationId": "get__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_get",
+        "description": "Permission: `decision:read`. Idempotency: n/a. Pagination: none. Ticket: TEN-08. Never returns tokens.",
+        "operationId": "list_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "decision_id",
             "required": true,
             "schema": {
               "title": "Decision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -7798,7 +7783,7 @@
                   "items": {
                     "$ref": "#/components/schemas/AcknowledgementLinkStatus"
                   },
-                  "title": "Response Get  Orgs  Org Id  Decisions  Decision Id  Acknowledgement Links Api V2 Orgs  Org Id  Decisions  Decision Id  Acknowledgement Links Get",
+                  "title": "Response List Links Api V2 Orgs  Org Id  Decisions  Decision Id  Acknowledgement Links Get",
                   "type": "array"
                 }
               }
@@ -7845,16 +7830,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7866,30 +7841,30 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-08, Aya 1] Receipt status per driver (no tokens)",
+        "summary": "Receipt status per driver (no tokens)",
         "tags": [
           "v2:notifications"
         ]
       },
       "post": {
-        "description": "Permission: `decision:approve`. Idempotency: no: a retry answers 409 for drivers with a live link (revoke, then reissue). Pagination: none. Preconditions: decision APPROVED in this tenant (409 otherwise); drivers exist in the decision's snapshot (404); at most one live (pending, unexpired, unrevoked) link per driver (409); issuing is audited without tokens; response Cache-Control: no-store. Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.",
-        "operationId": "post__orgs__org_id__decisions__decision_id__acknowledgement_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_post",
+        "description": "Permission: `decision:approve`. Idempotency: no: a retry answers 409 for drivers with a live link (revoke, then reissue). Pagination: none. Ticket: TEN-08. Tokens are in this response only (Cache-Control: no-store); TRACE keeps their SHA-256. Requires the X-TRACE-CSRF: 1 header.",
+        "operationId": "issue_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_post",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "decision_id",
             "required": true,
             "schema": {
               "title": "Decision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -7975,16 +7950,6 @@
             },
             "description": "Quota or rate limit (RATE_LIMITED)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7996,7 +7961,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-08, Aya 1] Issue one receipt link per driver of an approved decision (tokens shown once)",
+        "summary": "Issue one receipt link per driver of an approved decision (tokens shown once)",
         "tags": [
           "v2:notifications"
         ]
@@ -8004,18 +7969,9 @@
     },
     "/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links/{link_id}": {
       "delete": {
-        "description": "Permission: `decision:approve`. Idempotency: repeatable: revoking a revoked link answers 204. Pagination: none. Preconditions: 409 if already acknowledged (the receipt is kept). Status: answers 501 NOT_IMPLEMENTED until TEN-08 lands.",
-        "operationId": "delete__orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__delete",
+        "description": "Permission: `decision:approve`. Idempotency: repeatable: revoking a revoked link answers 204. Pagination: none. Ticket: TEN-08. Requires the X-TRACE-CSRF: 1 header.",
+        "operationId": "revoke_link_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__delete",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "decision_id",
@@ -8031,6 +7987,15 @@
             "required": true,
             "schema": {
               "title": "Link Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -8089,16 +8054,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8110,7 +8065,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-08, Aya 1] Revoke a pending link (audited); a new link may then be issued",
+        "summary": "Revoke a pending link (audited); a new link may then be issued",
         "tags": [
           "v2:notifications"
         ]
@@ -8118,8 +8073,8 @@
     },
     "/api/v2/orgs/{org_id}/fuel-prices": {
       "get": {
-        "description": "Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-09 lands.",
-        "operationId": "get__orgs__org_id__fuel_prices_api_v2_orgs__org_id__fuel_prices_get",
+        "description": "Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Ticket: PLT-09. Observations of the last successful refresh, ordered by station then time; never fetched on request. FR: open data (Licence Ouverte 2.0; show `source` and `observed_at`). ES: 503 SOURCE_DISABLED (licence unverified). MA: one SYNTHETIC fixture reference value (`source` trace-synthetic-fixture, `licence` SYNTHETIC...), never an observed price. Other countries: 404. Prices are thousandths of `currency` per litre; no conversion. `cursor` is opaque.",
+        "operationId": "list_fuel_prices_api_v2_orgs__org_id__fuel_prices_get",
         "parameters": [
           {
             "in": "path",
@@ -8128,6 +8083,61 @@
             "schema": {
               "title": "Org Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "country",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}$",
+              "title": "Country",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fuel_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FuelType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fuel Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9]{1,6}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           }
         ],
@@ -8176,21 +8186,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 }
               }
             },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
+            "description": "Validation failed (VALIDATION_ERROR)"
           },
           "503": {
             "content": {
@@ -8203,7 +8203,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-09, Wassim] Fuel price observations near the tenant's sites",
+        "summary": "Fuel price observations for one country (shared reference data, last good refresh)",
         "tags": [
           "v2:integrations"
         ]
@@ -8211,8 +8211,8 @@
     },
     "/api/v2/orgs/{org_id}/imports": {
       "post": {
-        "description": "Permission: `import:run`. Idempotency: Idempotency-Key header. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-05 lands.",
-        "operationId": "post__orgs__org_id__imports_api_v2_orgs__org_id__imports_post",
+        "description": "Permission: `import:run`. Idempotency: Idempotency-Key header. Pagination: none. Ticket: TEN-05. Body = the file: JSON (whole network) or CSV (one kind, `?entity=`). Max 2 MB. Returns the validation job; the same file again returns the same job.",
+        "operationId": "create_import_api_v2_orgs__org_id__imports_post",
         "parameters": [
           {
             "in": "path",
@@ -8222,9 +8222,68 @@
               "title": "Org Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "entity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/NetworkEntity"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorldSnapshotV2"
+              }
+            },
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description": "Idempotent replay: existing job"
+          },
           "202": {
             "content": {
               "application/json": {
@@ -8285,16 +8344,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8306,7 +8355,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-05, Aya 1] Upload a CSV/JSON network file; validation runs as a job",
+        "summary": "Upload a CSV/JSON network file; validation runs as a job",
         "tags": [
           "v2:imports"
         ]
@@ -8314,24 +8363,24 @@
     },
     "/api/v2/orgs/{org_id}/imports/{import_id}/report": {
       "get": {
-        "description": "Permission: `import:run`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-05 lands.",
-        "operationId": "get__orgs__org_id__imports__import_id__report_api_v2_orgs__org_id__imports__import_id__report_get",
+        "description": "Permission: `import:run`. Idempotency: n/a. Pagination: none. Ticket: TEN-05. 404 until the validation job has finished.",
+        "operationId": "import_report_api_v2_orgs__org_id__imports__import_id__report_get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "import_id",
             "required": true,
             "schema": {
               "title": "Import Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -8387,16 +8436,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8408,7 +8447,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-05, Aya 1] Validation report and preview counts",
+        "summary": "Validation report and preview counts",
         "tags": [
           "v2:imports"
         ]
@@ -8416,8 +8455,8 @@
     },
     "/api/v2/orgs/{org_id}/incidents": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until ENG-04 lands.",
-        "operationId": "get__orgs__org_id__incidents_api_v2_orgs__org_id__incidents_get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: cursor. Ticket: ENG-04. Newest first.",
+        "operationId": "list_incidents_api_v2_orgs__org_id__incidents_get",
         "parameters": [
           {
             "in": "path",
@@ -8426,6 +8465,35 @@
             "schema": {
               "title": "Org Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           }
         ],
@@ -8480,16 +8548,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8501,14 +8559,14 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-04, Wassim] List incidents",
+        "summary": "List incidents",
         "tags": [
           "v2:incidents"
         ]
       },
       "post": {
-        "description": "Permission: `incident:report`. Idempotency: Idempotency-Key header. Pagination: none. Preconditions: draft.snapshot_id is the active snapshot. Status: answers 501 NOT_IMPLEMENTED until ENG-04 lands.",
-        "operationId": "post__orgs__org_id__incidents_api_v2_orgs__org_id__incidents_post",
+        "description": "Permission: `incident:report`. Idempotency: Idempotency-Key header. Pagination: none. Ticket: ENG-04. Kinds: VEHICLE_BREAKDOWN, DRIVER_UNAVAILABLE (subject: vehicle / driver; expected_duration_min null = rest of horizon), LEG_DELAY, SITE_DISRUPTION (subject: leg / site; expected_duration_min required, else 422 DURATION_REQUIRED; a delay reported after the leg's planned arrival is 422 INCIDENT_AFTER_ARRIVAL). The draft must name the active snapshot (409 SNAPSHOT_NOT_ACTIVE / NO_ACTIVE_SNAPSHOT), an entity of it (422 UNKNOWN_SUBJECT) and a minute inside its horizon and <= 2880 (422 INCIDENT_OUTSIDE_HORIZON / INCIDENT_TIME_NOT_SUPPORTED). With an Idempotency-Key header, a replay returns 200 with the stored incident; a different draft is 409.",
+        "operationId": "report_incident_api_v2_orgs__org_id__incidents_post",
         "parameters": [
           {
             "in": "path",
@@ -8517,6 +8575,22 @@
             "schema": {
               "title": "Org Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -8531,6 +8605,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentView"
+                }
+              }
+            },
+            "description": "Idempotent replay: existing job"
+          },
           "201": {
             "content": {
               "application/json": {
@@ -8581,16 +8665,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8602,7 +8676,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED ENG-04, Wassim] Report an incident (typed form)",
+        "summary": "Report an incident (typed form)",
         "tags": [
           "v2:incidents"
         ]
@@ -8713,8 +8787,8 @@
     },
     "/api/v2/orgs/{org_id}/integrations/status": {
       "get": {
-        "description": "Permission: `integration:admin`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-09 lands.",
-        "operationId": "get__orgs__org_id__integrations_status_api_v2_orgs__org_id__integrations_status_get",
+        "description": "Permission: `integration:admin`. Idempotency: n/a. Pagination: none. Ticket: PLT-09. Every registered provider (fuel FR/ES, geo OSRM for this tenant) and the Morocco fixture entry. `state`: OK, DEGRADED (last attempt failed or data older than the threshold: fuel 24 h, lanes 30 days), DISABLED (licence unverified, or no source), UNCONFIGURED (never refreshed in this process). `detail` is `key=value` pairs (source, last_success, age_s, error code, failures, stale); never error text, URLs or secrets. Process-local: resets on restart (D-73).",
+        "operationId": "integration_status_api_v2_orgs__org_id__integrations_status_get",
         "parameters": [
           {
             "in": "path",
@@ -8734,7 +8808,7 @@
                   "items": {
                     "$ref": "#/components/schemas/ProviderStatus"
                   },
-                  "title": "Response Get  Orgs  Org Id  Integrations Status Api V2 Orgs  Org Id  Integrations Status Get",
+                  "title": "Response Integration Status Api V2 Orgs  Org Id  Integrations Status Get",
                   "type": "array"
                 }
               }
@@ -8781,16 +8855,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8802,7 +8866,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-09, Wassim] Provider status (fuel, geo, telematics, notifications)",
+        "summary": "Provider status (fuel, geo, telematics, notifications)",
         "tags": [
           "v2:integrations"
         ]
@@ -8810,8 +8874,8 @@
     },
     "/api/v2/orgs/{org_id}/jobs": {
       "post": {
-        "description": "Permission: `analysis:run`. Idempotency: idempotency_key (200 on replay). Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-03 lands.",
-        "operationId": "post__orgs__org_id__jobs_api_v2_orgs__org_id__jobs_post",
+        "description": "Permission: `analysis:run`. Idempotency: idempotency_key (200 on replay). Pagination: none. Ticket: PLT-03. Returns 202 with a new job, or 200 with the existing job when the same idempotency_key is replayed with the same request; 409 IDEMPOTENCY_CONFLICT when the key was used for a different kind, payload or max_attempts. Kinds without a registered handler answer 501.",
+        "operationId": "create_job_api_v2_orgs__org_id__jobs_post",
         "parameters": [
           {
             "in": "path",
@@ -8834,6 +8898,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            },
+            "description": "Idempotent replay: existing job"
+          },
           "202": {
             "content": {
               "application/json": {
@@ -8894,16 +8968,6 @@
             },
             "description": "Quota or rate limit (RATE_LIMITED)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8915,7 +8979,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-03, Wassim] Enqueue a job",
+        "summary": "Enqueue a job",
         "tags": [
           "v2:jobs"
         ]
@@ -8923,24 +8987,24 @@
     },
     "/api/v2/orgs/{org_id}/jobs/{job_id}": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-03 lands.",
-        "operationId": "get__orgs__org_id__jobs__job_id__api_v2_orgs__org_id__jobs__job_id__get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: PLT-03.",
+        "operationId": "get_job_api_v2_orgs__org_id__jobs__job_id__get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "job_id",
             "required": true,
             "schema": {
               "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -8996,16 +9060,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9017,7 +9071,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-03, Wassim] Get a job",
+        "summary": "Get a job",
         "tags": [
           "v2:jobs"
         ]
@@ -9025,24 +9079,24 @@
     },
     "/api/v2/orgs/{org_id}/jobs/{job_id}/cancel": {
       "post": {
-        "description": "Permission: `analysis:run`. Idempotency: repeatable. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-03 lands.",
-        "operationId": "post__orgs__org_id__jobs__job_id__cancel_api_v2_orgs__org_id__jobs__job_id__cancel_post",
+        "description": "Permission: `analysis:run`. Idempotency: repeatable. Pagination: none. Ticket: PLT-03. Queued: cancelled at once. Running: cancel_requested is set and the worker stops at its next checkpoint. Already cancelled: unchanged. Succeeded/failed: 409 JOB_FINISHED.",
+        "operationId": "cancel_job_api_v2_orgs__org_id__jobs__job_id__cancel_post",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "job_id",
             "required": true,
             "schema": {
               "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -9108,16 +9162,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9129,7 +9173,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-03, Wassim] Request cooperative cancellation",
+        "summary": "Request cooperative cancellation",
         "tags": [
           "v2:jobs"
         ]
@@ -9137,9 +9181,18 @@
     },
     "/api/v2/orgs/{org_id}/jobs/{job_id}/events": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-03 lands.",
-        "operationId": "get__orgs__org_id__jobs__job_id__events_api_v2_orgs__org_id__jobs__job_id__events_get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: PLT-03. JSON (default): events with seq > after_seq, at most `limit`. With `Accept: text/event-stream`: Server-Sent Events, `id` = seq, `event: job`; resume with the Last-Event-ID header; `: keep-alive` comments while idle; the stream closes after the terminal event or after the server's maximum stream duration (reconnect with Last-Event-ID). Authentication uses the session cookie, never a query parameter.",
+        "operationId": "job_events_api_v2_orgs__org_id__jobs__job_id__events_get",
         "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "org_id",
@@ -9150,12 +9203,42 @@
             }
           },
           {
-            "in": "path",
-            "name": "job_id",
-            "required": true,
+            "in": "query",
+            "name": "after_seq",
+            "required": false,
             "schema": {
-              "title": "Job Id",
-              "type": "string"
+              "default": 0,
+              "minimum": 0,
+              "title": "After Seq",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "last-event-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
             }
           }
         ],
@@ -9167,7 +9250,7 @@
                   "items": {
                     "$ref": "#/components/schemas/JobEvent"
                   },
-                  "title": "Response Get  Orgs  Org Id  Jobs  Job Id  Events Api V2 Orgs  Org Id  Jobs  Job Id  Events Get",
+                  "title": "Response Job Events Api V2 Orgs  Org Id  Jobs  Job Id  Events Get",
                   "type": "array"
                 }
               }
@@ -9214,16 +9297,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9235,7 +9308,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-03, Wassim] Job events (JSON ?after_seq= or SSE with Last-Event-ID)",
+        "summary": "Job events (JSON ?after_seq= or SSE with Last-Event-ID)",
         "tags": [
           "v2:jobs"
         ]
@@ -9243,8 +9316,8 @@
     },
     "/api/v2/orgs/{org_id}/memberships": {
       "get": {
-        "description": "Permission: `member:admin`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.",
-        "operationId": "get__orgs__org_id__memberships_api_v2_orgs__org_id__memberships_get",
+        "description": "Permission: `member:admin`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-03. Members of the organization.",
+        "operationId": "list_members_api_v2_orgs__org_id__memberships_get",
         "parameters": [
           {
             "in": "path",
@@ -9307,16 +9380,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9328,7 +9391,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-03, Aya 1] List memberships",
+        "summary": "List memberships",
         "tags": [
           "v2:identity"
         ]
@@ -9336,24 +9399,24 @@
     },
     "/api/v2/orgs/{org_id}/memberships/{user_id}": {
       "put": {
-        "description": "Permission: `member:admin`. Idempotency: PUT. Pagination: none. Preconditions: cannot grant permissions the caller lacks. Status: answers 501 NOT_IMPLEMENTED until TEN-03 lands.",
-        "operationId": "put__orgs__org_id__memberships__user_id__api_v2_orgs__org_id__memberships__user_id__put",
+        "description": "Permission: `member:admin`. Idempotency: PUT. Pagination: none. Ticket: TEN-03. Creates or replaces a membership. 403 when it would grant a permission, a site or an approval limit the caller does not hold, when the caller targets themselves, or when the member holds a permission the caller lacks. 404 unknown user. 422 when the path and body user differ. Requires the X-TRACE-CSRF: 1 header.",
+        "operationId": "upsert_member_api_v2_orgs__org_id__memberships__user_id__put",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "user_id",
             "required": true,
             "schema": {
               "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -9419,16 +9482,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9440,7 +9493,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-03, Aya 1] Create or update a membership",
+        "summary": "Create or update a membership",
         "tags": [
           "v2:identity"
         ]
@@ -9448,9 +9501,17 @@
     },
     "/api/v2/orgs/{org_id}/network/{entity}": {
       "get": {
-        "description": "Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.",
-        "operationId": "get__orgs__org_id__network__entity__api_v2_orgs__org_id__network__entity__get",
+        "description": "Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-04. Ordered by id; `cursor` is the last id.",
+        "operationId": "list_records_api_v2_orgs__org_id__network__entity__get",
         "parameters": [
+          {
+            "in": "path",
+            "name": "entity",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/NetworkEntity"
+            }
+          },
           {
             "in": "path",
             "name": "org_id",
@@ -9461,12 +9522,32 @@
             }
           },
           {
-            "in": "path",
-            "name": "entity",
-            "required": true,
+            "in": "query",
+            "name": "cursor",
+            "required": false,
             "schema": {
-              "title": "Entity",
-              "type": "string"
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           }
         ],
@@ -9521,16 +9602,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9542,30 +9613,29 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-04, Aya 1] List network records of one kind",
+        "summary": "List network records of one kind",
         "tags": [
           "v2:network"
         ]
       },
       "post": {
-        "description": "Permission: `network:write`. Idempotency: n/a. Pagination: none. Preconditions: site scope covers the record's site. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.",
-        "operationId": "post__orgs__org_id__network__entity__api_v2_orgs__org_id__network__entity__post",
+        "description": "Permission: `network:write`. Idempotency: n/a. Pagination: none. Ticket: TEN-04. `id` is the record id; `version` is ignored (starts at 1).",
+        "operationId": "create_record_api_v2_orgs__org_id__network__entity__post",
         "parameters": [
+          {
+            "in": "path",
+            "name": "entity",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/NetworkEntity"
+            }
+          },
           {
             "in": "path",
             "name": "org_id",
             "required": true,
             "schema": {
               "title": "Org Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "entity",
-            "required": true,
-            "schema": {
-              "title": "Entity",
               "type": "string"
             }
           }
@@ -9631,16 +9701,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9652,7 +9712,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-04, Aya 1] Create a network record",
+        "summary": "Create a network record",
         "tags": [
           "v2:network"
         ]
@@ -9660,9 +9720,29 @@
     },
     "/api/v2/orgs/{org_id}/network/{entity}/{record_id}": {
       "delete": {
-        "description": "Permission: `network:write`. Idempotency: DELETE. Pagination: none. Preconditions: not referenced by other records. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.",
-        "operationId": "delete__orgs__org_id__network__entity___record_id__api_v2_orgs__org_id__network__entity___record_id__delete",
+        "description": "Permission: `network:write`. Idempotency: DELETE. Pagination: none. Ticket: TEN-04. `If-Match` with the version you read; 409 if it changed.",
+        "operationId": "delete_record_api_v2_orgs__org_id__network__entity___record_id__delete",
         "parameters": [
+          {
+            "in": "path",
+            "name": "entity",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/NetworkEntity"
+            }
+          },
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "title": "Record Id",
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "org_id",
@@ -9673,20 +9753,13 @@
             }
           },
           {
-            "in": "path",
-            "name": "entity",
+            "in": "header",
+            "name": "If-Match",
             "required": true,
             "schema": {
-              "title": "Entity",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "record_id",
-            "required": true,
-            "schema": {
-              "title": "Record Id",
+              "maxLength": 20,
+              "minLength": 1,
+              "title": "If-Match",
               "type": "string"
             }
           }
@@ -9745,16 +9818,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9766,15 +9829,35 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-04, Aya 1] Delete a network record",
+        "summary": "Delete a network record",
         "tags": [
           "v2:network"
         ]
       },
       "put": {
-        "description": "Permission: `network:write`. Idempotency: PUT + If-Match version. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-04 lands.",
-        "operationId": "put__orgs__org_id__network__entity___record_id__api_v2_orgs__org_id__network__entity___record_id__put",
+        "description": "Permission: `network:write`. Idempotency: PUT + If-Match version. Pagination: none. Ticket: TEN-04. Send the version you read in `If-Match`; 412 if it changed.",
+        "operationId": "replace_record_api_v2_orgs__org_id__network__entity___record_id__put",
         "parameters": [
+          {
+            "in": "path",
+            "name": "entity",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/NetworkEntity"
+            }
+          },
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "title": "Record Id",
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "org_id",
@@ -9785,20 +9868,13 @@
             }
           },
           {
-            "in": "path",
-            "name": "entity",
+            "in": "header",
+            "name": "If-Match",
             "required": true,
             "schema": {
-              "title": "Entity",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "record_id",
-            "required": true,
-            "schema": {
-              "title": "Record Id",
+              "maxLength": 20,
+              "minLength": 1,
+              "title": "If-Match",
               "type": "string"
             }
           }
@@ -9884,16 +9960,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -9905,7 +9971,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-04, Aya 1] Replace a network record (If-Match)",
+        "summary": "Replace a network record (If-Match)",
         "tags": [
           "v2:network"
         ]
@@ -10006,8 +10072,8 @@
     },
     "/api/v2/orgs/{org_id}/snapshots": {
       "get": {
-        "description": "Permission: `snapshot:read`. Idempotency: n/a. Pagination: cursor. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-02 lands.",
-        "operationId": "get__orgs__org_id__snapshots_api_v2_orgs__org_id__snapshots_get",
+        "description": "Permission: `snapshot:read`. Idempotency: n/a. Pagination: cursor. Ticket: PLT-02. Newest first.",
+        "operationId": "list_snapshots_api_v2_orgs__org_id__snapshots_get",
         "parameters": [
           {
             "in": "path",
@@ -10016,6 +10082,35 @@
             "schema": {
               "title": "Org Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           }
         ],
@@ -10070,16 +10165,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -10091,14 +10176,14 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-02, Wassim] List snapshots",
+        "summary": "List snapshots",
         "tags": [
           "v2:snapshots"
         ]
       },
       "post": {
-        "description": "Permission: `snapshot:activate`. Idempotency: body idempotency_key. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-02 lands.",
-        "operationId": "post__orgs__org_id__snapshots_api_v2_orgs__org_id__snapshots_post",
+        "description": "Permission: `snapshot:activate`. Idempotency: body idempotency_key. Pagination: none. Ticket: PLT-02. Enqueues a snapshot.compile job that rebuilds the snapshot from the current network records with the settings of the organization's latest snapshot (revision +1 if the content changed, deduplicated otherwise). 409 NO_BASELINE_SNAPSHOT if the organization has no snapshot yet: create the first one with POST /jobs (kind snapshot.compile, explicit settings) or an import. The job result holds the validation report.",
+        "operationId": "compile_snapshot_api_v2_orgs__org_id__snapshots_post",
         "parameters": [
           {
             "in": "path",
@@ -10121,6 +10206,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            },
+            "description": "Idempotent replay: existing job"
+          },
           "202": {
             "content": {
               "application/json": {
@@ -10171,16 +10266,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -10192,7 +10277,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-02, Wassim] Compile an immutable snapshot from the network records",
+        "summary": "Compile an immutable snapshot from the network records",
         "tags": [
           "v2:snapshots"
         ]
@@ -10200,24 +10285,24 @@
     },
     "/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}": {
       "get": {
-        "description": "Permission: `snapshot:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until PLT-02 lands.",
-        "operationId": "get__orgs__org_id__snapshots__snapshot_uuid__api_v2_orgs__org_id__snapshots__snapshot_uuid__get",
+        "description": "Permission: `snapshot:read`. Idempotency: n/a. Pagination: none. Ticket: PLT-02.",
+        "operationId": "get_snapshot_api_v2_orgs__org_id__snapshots__snapshot_uuid__get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "snapshot_uuid",
             "required": true,
             "schema": {
               "title": "Snapshot Uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -10273,16 +10358,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -10294,7 +10369,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED PLT-02, Wassim] Get a snapshot",
+        "summary": "Get a snapshot",
         "tags": [
           "v2:snapshots"
         ]
@@ -10302,24 +10377,24 @@
     },
     "/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}/activate": {
       "post": {
-        "description": "Permission: `snapshot:activate`. Idempotency: activating the active snapshot is a no-op. Pagination: none. Preconditions: snapshot validated without errors; emits snapshot.created / plan.invalidated. Status: answers 501 NOT_IMPLEMENTED until TEN-06 lands.",
-        "operationId": "post__orgs__org_id__snapshots__snapshot_uuid__activate_api_v2_orgs__org_id__snapshots__snapshot_uuid__activate_post",
+        "description": "Permission: `snapshot:activate`. Idempotency: activating the active snapshot is a no-op. Pagination: none. Ticket: TEN-06. Re-validates the stored snapshot; emits snapshot.created.",
+        "operationId": "activate_snapshot_api_v2_orgs__org_id__snapshots__snapshot_uuid__activate_post",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "snapshot_uuid",
             "required": true,
             "schema": {
               "title": "Snapshot Uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -10385,16 +10460,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -10406,7 +10471,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-06, Aya 1] Make a valid snapshot the active one",
+        "summary": "Make a valid snapshot the active one",
         "tags": [
           "v2:snapshots"
         ]
@@ -10414,8 +10479,8 @@
     },
     "/api/v2/orgs/{org_id}/snapshots:validate": {
       "post": {
-        "description": "Permission: `import:run`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until TEN-05 lands.",
-        "operationId": "post__orgs__org_id__snapshots_validate_api_v2_orgs__org_id__snapshots_validate_post",
+        "description": "Permission: `import:run`. Idempotency: n/a. Pagination: none. Ticket: TEN-05. Stores nothing.",
+        "operationId": "validate_document_api_v2_orgs__org_id__snapshots_validate_post",
         "parameters": [
           {
             "in": "path",
@@ -10488,16 +10553,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -10509,7 +10564,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED TEN-05, Aya 1] Validate a snapshot document (no side effects)",
+        "summary": "Validate a snapshot document (no side effects)",
         "tags": [
           "v2:snapshots"
         ]
@@ -10517,8 +10572,8 @@
     },
     "/api/v2/orgs/{org_id}/vulnerabilities": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until RES-02 lands.",
-        "operationId": "get__orgs__org_id__vulnerabilities_api_v2_orgs__org_id__vulnerabilities_get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: RES-02. The newest succeeded `n1_scan` analysis on the active snapshot (404 when none, or when the snapshot changed since). Costs are the best *evaluated* recovery.",
+        "operationId": "latest_vulnerabilities_api_v2_orgs__org_id__vulnerabilities_get",
         "parameters": [
           {
             "in": "path",
@@ -10581,16 +10636,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -10602,7 +10647,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED RES-02, Aya 2] Latest N-1 vulnerability report for the active snapshot",
+        "summary": "Latest N-1 vulnerability report for the active snapshot",
         "tags": [
           "v2:prevent"
         ]

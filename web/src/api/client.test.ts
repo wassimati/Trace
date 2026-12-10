@@ -232,7 +232,16 @@ describe('mock mode', () => {
       ['SEARCH', true, 65],
       ['GREEDY', true, 1660],
       ['LLM', false, 40],
+      ['LLM', true, 325], // mock-only: a workable AI plan that loses (engine-computed, mocks/local)
     ])
+    expect(all.map((s) => [s.scenario_id, s.rank])).toEqual([
+      ['sc-01', 4],
+      ['sc-03', 1],
+      ['sc-02', 3],
+      ['sc-04', null],
+      ['sc-05', 2],
+    ])
+    expect(run.recommendation?.compared_scenarios).toBe(5)
     expect(all.every((s) => s.origin === 'FIXTURE')).toBe(true)
     expect(run.candidates!.find((s) => !s.feasible)?.rejection_reason).toMatch(/T-05 is DRY/)
     expect(run.recommendation?.scenario_id).toBe('sc-03')
@@ -296,7 +305,7 @@ describe('mock mode', () => {
         expect(results(view)).toEqual(empty)
       } else {
         expect(view.baseline?.source).toBe('NO_ACTION')
-        expect(view.candidates).toHaveLength(3)
+        expect(view.candidates).toHaveLength(4)
         expect(view.recommendation?.scenario_id).toBe('sc-03')
       }
     }

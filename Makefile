@@ -11,7 +11,7 @@ URL ?= http://localhost:$(API_PORT)
 .DEFAULT_GOAL := help
 .PHONY: help setup backend frontend dev test test-backend test-frontend lint typecheck format \
         build contracts contracts-check check smoke docker-build docker-run \
-        tasks platform-up platform-down platform-test
+        tasks platform-up platform-down platform-test backup-drill
 
 help: ## List commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -92,5 +92,16 @@ platform-test: ## Run PostgreSQL/RLS/job tests in a throwaway container (needs D
 	docker rm -f trace-pg-test >/dev/null 2>&1 || true
 	docker run -d --name trace-pg-test -e POSTGRES_PASSWORD=pg-test-only -p 55432:5432 postgres:16-alpine >/dev/null
 	until docker exec trace-pg-test pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done; sleep 2
-	cd backend && $(UV) sync --group platform && TRACE_TEST_PG_ADMIN_URL=$(PG_TEST_URL) $(UV) run pytest tests/platform; \
+	cd backend && $(UV) sync --group platform && TRACE_TEST_PG_ADMIN_URL=$(PG_TEST_URL) TRACE_TEST_PG_CONTAINER=trace-pg-test \
+	  $(UV) run pytest tests/platform tests/identity tests/network tests/imports tests/notifications tests/tenancy tests/resilience/test_jobs_pg.py; \
 	  status=$$?; docker rm -f trace-pg-test >/dev/null; exit $$status
+
+DRILL_URL ?= postgresql+psycopg://postgres:pg-test-only@localhost:55433/postgres
+backup-drill: ## Backup/restore drill (PLT-08) on a throwaway PostgreSQL 16 container
+	docker rm -f trace-pg-drill >/dev/null 2>&1 || true
+	docker run -d --name trace-pg-drill -e POSTGRES_PASSWORD=pg-test-only -p 55433:5432 postgres:16-alpine >/dev/null
+	until docker exec trace-pg-drill pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done; sleep 2
+	cd backend && $(UV) sync --group platform && TRACE_DRILL_PG_ADMIN_URL=$(DRILL_URL) \
+	  TRACE_DRILL_ROLE_PASSWORD=drill-test-only $(UV) run python ../scripts/backup_restore_drill.py \
+	  --docker-container trace-pg-drill $(DRILL_ARGS); \
+	  status=$$?; docker rm -f trace-pg-drill >/dev/null; exit $$status

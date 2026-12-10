@@ -1,0 +1,621 @@
+{
+  "summary": {
+    "scenario_id": "sc-02",
+    "plan_id": "P-GREEDY",
+    "label": "Greedy: T-02 replaces T-07 on L-12",
+    "source": "GREEDY",
+    "origin": "FIXTURE",
+    "feasible": true,
+    "metrics": {
+      "objective_eur": 1660.0,
+      "action_cost_eur": 160.0,
+      "penalty_eur": 1500.0,
+      "on_time": 3,
+      "late": 1,
+      "unfulfilled": 0,
+      "critical_breaches": 1,
+      "hard_violations": 0
+    },
+    "rank": 2,
+    "rejection_reason": null
+  },
+  "plan": {
+    "id": "P-GREEDY",
+    "source": "GREEDY",
+    "actions": [
+      {
+        "type": "REASSIGN_LEGS",
+        "leg_ids": [
+          "L-12"
+        ],
+        "vehicle_id": "T-02",
+        "driver_id": "D-03"
+      }
+    ],
+    "rationale": "First feasible replacement vehicle"
+  },
+  "result": {
+    "scenario_id": "sc-02",
+    "plan_id": "P-GREEDY",
+    "source": "GREEDY",
+    "origin": "FIXTURE",
+    "world_id": "demo-mini",
+    "world_version": 1,
+    "feasible": true,
+    "violations": [],
+    "leg_timings": [
+      {
+        "leg_id": "DH-L-25",
+        "vehicle_id": "T-02",
+        "driver_id": "D-03",
+        "planned_load_start": 660,
+        "planned_dep": 660,
+        "planned_unload_end": 780,
+        "load_start": 660,
+        "dep": 660,
+        "arrival": 780,
+        "unload_end": 780,
+        "delay_min": 0,
+        "status": "ON_TIME",
+        "binding_constraint": null,
+        "cause_event_id": "ev-10",
+        "slack_consumed_min": 0
+      },
+      {
+        "leg_id": "L-12",
+        "vehicle_id": "T-02",
+        "driver_id": "D-03",
+        "planned_load_start": 500,
+        "planned_dep": 510,
+        "planned_unload_end": 650,
+        "load_start": 500,
+        "dep": 510,
+        "arrival": 630,
+        "unload_end": 650,
+        "delay_min": 0,
+        "status": "ON_TIME",
+        "binding_constraint": null,
+        "cause_event_id": "ev-02",
+        "slack_consumed_min": 0
+      },
+      {
+        "leg_id": "L-14",
+        "vehicle_id": "T-03",
+        "driver_id": "D-04",
+        "planned_load_start": 520,
+        "planned_dep": 530,
+        "planned_unload_end": 670,
+        "load_start": 520,
+        "dep": 530,
+        "arrival": 650,
+        "unload_end": 670,
+        "delay_min": 0,
+        "status": "ON_TIME",
+        "binding_constraint": null,
+        "cause_event_id": null,
+        "slack_consumed_min": 0
+      },
+      {
+        "leg_id": "L-25",
+        "vehicle_id": "T-02",
+        "driver_id": "D-02",
+        "planned_load_start": 710,
+        "planned_dep": 720,
+        "planned_unload_end": 820,
+        "load_start": 780,
+        "dep": 790,
+        "arrival": 880,
+        "unload_end": 890,
+        "delay_min": 70,
+        "status": "DELAYED",
+        "binding_constraint": "VEHICLE_SEQUENCE",
+        "cause_event_id": "ev-19",
+        "slack_consumed_min": 0
+      },
+      {
+        "leg_id": "L-30",
+        "vehicle_id": "T-09",
+        "driver_id": "D-05",
+        "planned_load_start": 680,
+        "planned_dep": 690,
+        "planned_unload_end": 780,
+        "load_start": 680,
+        "dep": 690,
+        "arrival": 770,
+        "unload_end": 780,
+        "delay_min": 0,
+        "status": "ON_TIME",
+        "binding_constraint": null,
+        "cause_event_id": null,
+        "slack_consumed_min": 0
+      }
+    ],
+    "shipment_outcomes": [
+      {
+        "shipment_id": "SH-21",
+        "priority": "CRITICAL",
+        "status": "DELIVERED_ON_TIME",
+        "deadline": 810,
+        "delivered_at": 780,
+        "late_min": 0,
+        "penalty_eur": 0.0,
+        "missed_connection_leg_id": null,
+        "cause_event_id": "ev-22"
+      },
+      {
+        "shipment_id": "SH-22",
+        "priority": "STANDARD",
+        "status": "DELIVERED_ON_TIME",
+        "deadline": 690,
+        "delivered_at": 650,
+        "late_min": 0,
+        "penalty_eur": 0.0,
+        "missed_connection_leg_id": null,
+        "cause_event_id": "ev-11"
+      },
+      {
+        "shipment_id": "SH-23",
+        "priority": "STANDARD",
+        "status": "DELIVERED_ON_TIME",
+        "deadline": 690,
+        "delivered_at": 650,
+        "late_min": 0,
+        "penalty_eur": 0.0,
+        "missed_connection_leg_id": null,
+        "cause_event_id": "ev-12"
+      },
+      {
+        "shipment_id": "SH-50",
+        "priority": "CRITICAL",
+        "status": "DELIVERED_LATE",
+        "deadline": 840,
+        "delivered_at": 890,
+        "late_min": 50,
+        "penalty_eur": 1500.0,
+        "missed_connection_leg_id": null,
+        "cause_event_id": "ev-26"
+      }
+    ],
+    "events": [
+      {
+        "id": "ev-01",
+        "t": 500,
+        "type": "INCIDENT_APPLIED",
+        "entity_id": "T-07",
+        "cause_event_id": null,
+        "detail": {
+          "available_at": 590,
+          "repair_min": 90
+        }
+      },
+      {
+        "id": "ev-02",
+        "t": 500,
+        "type": "ACTION_APPLIED",
+        "entity_id": "L-12",
+        "cause_event_id": null,
+        "detail": {
+          "action": "REASSIGN_LEGS",
+          "action_index": 0,
+          "driver_id": "D-03",
+          "vehicle_id": "T-02"
+        }
+      },
+      {
+        "id": "ev-03",
+        "t": 500,
+        "type": "LEG_LOADING_STARTED",
+        "entity_id": "L-12",
+        "cause_event_id": "ev-02",
+        "detail": {
+          "planned": 500
+        }
+      },
+      {
+        "id": "ev-04",
+        "t": 510,
+        "type": "LEG_DEPARTED",
+        "entity_id": "L-12",
+        "cause_event_id": "ev-03",
+        "detail": {
+          "planned": 510
+        }
+      },
+      {
+        "id": "ev-05",
+        "t": 520,
+        "type": "LEG_LOADING_STARTED",
+        "entity_id": "L-14",
+        "cause_event_id": null,
+        "detail": {
+          "planned": 520
+        }
+      },
+      {
+        "id": "ev-06",
+        "t": 530,
+        "type": "LEG_DEPARTED",
+        "entity_id": "L-14",
+        "cause_event_id": "ev-05",
+        "detail": {
+          "planned": 530
+        }
+      },
+      {
+        "id": "ev-07",
+        "t": 590,
+        "type": "VEHICLE_AVAILABLE",
+        "entity_id": "T-07",
+        "cause_event_id": "ev-01",
+        "detail": {}
+      },
+      {
+        "id": "ev-08",
+        "t": 630,
+        "type": "LEG_ARRIVED",
+        "entity_id": "L-12",
+        "cause_event_id": "ev-04",
+        "detail": {}
+      },
+      {
+        "id": "ev-09",
+        "t": 650,
+        "type": "LEG_ARRIVED",
+        "entity_id": "L-14",
+        "cause_event_id": "ev-06",
+        "detail": {}
+      },
+      {
+        "id": "ev-10",
+        "t": 650,
+        "type": "LEG_UNLOADED",
+        "entity_id": "L-12",
+        "cause_event_id": "ev-08",
+        "detail": {
+          "planned": 650
+        }
+      },
+      {
+        "id": "ev-11",
+        "t": 650,
+        "type": "SHIPMENT_DELIVERED",
+        "entity_id": "SH-22",
+        "cause_event_id": "ev-10",
+        "detail": {
+          "deadline": 690,
+          "late_min": 0
+        }
+      },
+      {
+        "id": "ev-12",
+        "t": 650,
+        "type": "SHIPMENT_DELIVERED",
+        "entity_id": "SH-23",
+        "cause_event_id": "ev-10",
+        "detail": {
+          "deadline": 690,
+          "late_min": 0
+        }
+      },
+      {
+        "id": "ev-13",
+        "t": 660,
+        "type": "DEADHEAD_STARTED",
+        "entity_id": "DH-L-25",
+        "cause_event_id": "ev-10",
+        "detail": {
+          "destination": "HUB-N",
+          "driver": "D-03",
+          "km": 100.0,
+          "origin": "HUB-S"
+        }
+      },
+      {
+        "id": "ev-14",
+        "t": 670,
+        "type": "LEG_UNLOADED",
+        "entity_id": "L-14",
+        "cause_event_id": "ev-09",
+        "detail": {
+          "planned": 670
+        }
+      },
+      {
+        "id": "ev-15",
+        "t": 670,
+        "type": "TRANSFER_READY",
+        "entity_id": "SH-21",
+        "cause_event_id": "ev-10",
+        "detail": {
+          "loading_cutoff": 680,
+          "made": true,
+          "slack_min": 10,
+          "to_leg": "L-30"
+        }
+      },
+      {
+        "id": "ev-16",
+        "t": 680,
+        "type": "LEG_LOADING_STARTED",
+        "entity_id": "L-30",
+        "cause_event_id": null,
+        "detail": {
+          "planned": 680
+        }
+      },
+      {
+        "id": "ev-17",
+        "t": 690,
+        "type": "LEG_DEPARTED",
+        "entity_id": "L-30",
+        "cause_event_id": "ev-16",
+        "detail": {
+          "planned": 690
+        }
+      },
+      {
+        "id": "ev-18",
+        "t": 770,
+        "type": "LEG_ARRIVED",
+        "entity_id": "L-30",
+        "cause_event_id": "ev-17",
+        "detail": {}
+      },
+      {
+        "id": "ev-19",
+        "t": 780,
+        "type": "LEG_ARRIVED",
+        "entity_id": "DH-L-25",
+        "cause_event_id": "ev-13",
+        "detail": {}
+      },
+      {
+        "id": "ev-20",
+        "t": 780,
+        "type": "LEG_UNLOADED",
+        "entity_id": "L-30",
+        "cause_event_id": "ev-18",
+        "detail": {
+          "planned": 780
+        }
+      },
+      {
+        "id": "ev-21",
+        "t": 780,
+        "type": "LEG_LOADING_STARTED",
+        "entity_id": "L-25",
+        "cause_event_id": "ev-19",
+        "detail": {
+          "binding": "VEHICLE_SEQUENCE",
+          "planned": 710
+        }
+      },
+      {
+        "id": "ev-22",
+        "t": 780,
+        "type": "SHIPMENT_DELIVERED",
+        "entity_id": "SH-21",
+        "cause_event_id": "ev-20",
+        "detail": {
+          "deadline": 810,
+          "late_min": 0
+        }
+      },
+      {
+        "id": "ev-23",
+        "t": 790,
+        "type": "LEG_DEPARTED",
+        "entity_id": "L-25",
+        "cause_event_id": "ev-21",
+        "detail": {
+          "planned": 720
+        }
+      },
+      {
+        "id": "ev-24",
+        "t": 880,
+        "type": "LEG_ARRIVED",
+        "entity_id": "L-25",
+        "cause_event_id": "ev-23",
+        "detail": {}
+      },
+      {
+        "id": "ev-25",
+        "t": 890,
+        "type": "LEG_UNLOADED",
+        "entity_id": "L-25",
+        "cause_event_id": "ev-24",
+        "detail": {
+          "planned": 820
+        }
+      },
+      {
+        "id": "ev-26",
+        "t": 890,
+        "type": "SHIPMENT_DELIVERED",
+        "entity_id": "SH-50",
+        "cause_event_id": "ev-25",
+        "detail": {
+          "deadline": 840,
+          "late_min": 50
+        }
+      }
+    ],
+    "causal_paths": [
+      {
+        "target_entity_id": "SH-22",
+        "event_ids": [
+          "ev-02",
+          "ev-03",
+          "ev-04",
+          "ev-08",
+          "ev-10",
+          "ev-11"
+        ],
+        "summary": "REASSIGN_LEGS on L-12 → SH-22 delivered 10:50 (on time, deadline 11:30)"
+      },
+      {
+        "target_entity_id": "SH-23",
+        "event_ids": [
+          "ev-02",
+          "ev-03",
+          "ev-04",
+          "ev-08",
+          "ev-10",
+          "ev-12"
+        ],
+        "summary": "REASSIGN_LEGS on L-12 → SH-23 delivered 10:50 (on time, deadline 11:30)"
+      },
+      {
+        "target_entity_id": "SH-50",
+        "event_ids": [
+          "ev-02",
+          "ev-03",
+          "ev-04",
+          "ev-08",
+          "ev-10",
+          "ev-13",
+          "ev-19",
+          "ev-21",
+          "ev-23",
+          "ev-24",
+          "ev-25",
+          "ev-26"
+        ],
+        "summary": "REASSIGN_LEGS on L-12 → SH-50 delivered 14:50 (late 50 min, deadline 14:00)"
+      },
+      {
+        "target_entity_id": "L-25",
+        "event_ids": [
+          "ev-02",
+          "ev-03",
+          "ev-04",
+          "ev-08",
+          "ev-10",
+          "ev-13",
+          "ev-19",
+          "ev-21"
+        ],
+        "summary": "REASSIGN_LEGS on L-12 → L-25 departs 13:10 (+70 min, VEHICLE_SEQUENCE)"
+      }
+    ],
+    "metrics": {
+      "objective_eur": 1660.0,
+      "action_cost_eur": 160.0,
+      "penalty_eur": 1500.0,
+      "on_time": 3,
+      "late": 1,
+      "unfulfilled": 0,
+      "critical_breaches": 1,
+      "hard_violations": 0
+    },
+    "evidence_ids": [
+      "ev-02",
+      "ev-03",
+      "ev-04",
+      "ev-08",
+      "ev-10",
+      "ev-11",
+      "ev-12",
+      "ev-13",
+      "ev-19",
+      "ev-21",
+      "ev-22",
+      "ev-23",
+      "ev-24",
+      "ev-25",
+      "ev-26"
+    ],
+    "state_hash": "052e9e3a06f7e882d874f7a9ecc8d2f8ce6583122fcf4534fd92b4e0d3260f4d"
+  },
+  "node_overlay": [
+    {
+      "node_id": "T-07",
+      "status": "ROOT",
+      "delay_min": 0,
+      "evidence_ids": [
+        "ev-01"
+      ]
+    },
+    {
+      "node_id": "L-12",
+      "status": "RECOVERED",
+      "delay_min": 0,
+      "evidence_ids": [
+        "ev-03"
+      ]
+    },
+    {
+      "node_id": "L-25",
+      "status": "DELAYED",
+      "delay_min": 70,
+      "evidence_ids": [
+        "ev-21"
+      ]
+    },
+    {
+      "node_id": "SH-21",
+      "status": "RECOVERED",
+      "delay_min": 0,
+      "evidence_ids": [
+        "ev-22"
+      ]
+    },
+    {
+      "node_id": "SH-22",
+      "status": "RECOVERED",
+      "delay_min": 0,
+      "evidence_ids": [
+        "ev-11"
+      ]
+    },
+    {
+      "node_id": "SH-23",
+      "status": "RECOVERED",
+      "delay_min": 0,
+      "evidence_ids": [
+        "ev-12"
+      ]
+    },
+    {
+      "node_id": "SH-50",
+      "status": "DELAYED",
+      "delay_min": 50,
+      "evidence_ids": [
+        "ev-26"
+      ]
+    }
+  ],
+  "edge_overlay": [],
+  "added_nodes": [
+    {
+      "id": "DH-L-25",
+      "kind": "LEG",
+      "label": "DH-L-25 deadhead T-02",
+      "planned_start": 660,
+      "planned_end": 780,
+      "status": "NORMAL",
+      "evidence_ids": [
+        "ev-13"
+      ]
+    }
+  ],
+  "added_edges": [
+    {
+      "id": "e-L-12-L-25",
+      "source": "L-12",
+      "target": "L-25",
+      "kind": "DEPENDENCY",
+      "constraints": [
+        {
+          "type": "VEHICLE_SEQUENCE",
+          "gap_min": 10,
+          "shipment_id": null,
+          "resource_id": "T-02"
+        }
+      ],
+      "active_delay_min": 70,
+      "binding": true
+    }
+  ]
+}

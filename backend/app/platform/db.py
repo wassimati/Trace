@@ -18,6 +18,17 @@ def make_engine(url: str, *, pool_size: int = 5) -> Engine:
     return create_engine(url, pool_size=pool_size, max_overflow=0, pool_pre_ping=True)
 
 
+def pool_status(engine: Engine) -> dict[str, int]:
+    """Connection counts of the engine's QueuePool (PLT-06 metrics; no query is run)."""
+    pool = engine.pool
+    status: dict[str, int] = {}
+    for state, attr in (("size", "size"), ("checked_out", "checkedout"), ("idle", "checkedin")):
+        fn = getattr(pool, attr, None)
+        if callable(fn):
+            status[state] = int(fn())
+    return status
+
+
 @contextmanager
 def tenant_tx(engine: Engine, tenant_id: UUID) -> Iterator[Connection]:
     with engine.begin() as conn:
@@ -31,3 +42,11 @@ def system_tx(engine: Engine) -> Iterator[Connection]:
     Use only for the SECURITY DEFINER job functions and global tables."""
     with engine.begin() as conn:
         yield conn
+
+
+def lock_operational_state(conn: Connection, tenant_id: UUID, *, exclusive: bool) -> None:
+    """Per-tenant operational-state lock (ENG-06, see app/platform/opstate.py): exclusive for
+    a decision approval, shared for network record writes and snapshot activation. A
+    transaction-level advisory lock: released at commit/rollback, effective across processes."""
+    fn = "pg_advisory_xact_lock" if exclusive else "pg_advisory_xact_lock_shared"
+    conn.execute(text(f"SELECT {fn}(hashtextextended(:k, 13))"), {"k": f"{tenant_id}|opstate"})

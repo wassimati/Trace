@@ -1,0 +1,524 @@
+{
+  "summary": {
+    "scenario_id": "sc-01",
+    "plan_id": "P-NOACTION",
+    "label": "No action",
+    "source": "NO_ACTION",
+    "origin": "FIXTURE",
+    "feasible": true,
+    "metrics": {
+      "objective_eur": 3300.0,
+      "action_cost_eur": 0.0,
+      "penalty_eur": 3300.0,
+      "on_time": 1,
+      "late": 2,
+      "unfulfilled": 1,
+      "critical_breaches": 1,
+      "hard_violations": 0
+    },
+    "rank": 3,
+    "rejection_reason": null
+  },
+  "plan": {
+    "id": "P-NOACTION",
+    "source": "NO_ACTION",
+    "actions": [
+      {
+        "type": "NO_ACTION"
+      }
+    ],
+    "rationale": ""
+  },
+  "result": {
+    "scenario_id": "sc-01",
+    "plan_id": "P-NOACTION",
+    "source": "NO_ACTION",
+    "origin": "FIXTURE",
+    "world_id": "demo-mini",
+    "world_version": 1,
+    "feasible": true,
+    "violations": [],
+    "leg_timings": [
+      {
+        "leg_id": "L-12",
+        "vehicle_id": "T-07",
+        "driver_id": "D-03",
+        "planned_load_start": 500,
+        "planned_dep": 510,
+        "planned_unload_end": 650,
+        "load_start": 590,
+        "dep": 600,
+        "arrival": 720,
+        "unload_end": 740,
+        "delay_min": 90,
+        "status": "DELAYED",
+        "binding_constraint": "INCIDENT_REPAIR",
+        "cause_event_id": "ev-04",
+        "slack_consumed_min": 0
+      },
+      {
+        "leg_id": "L-14",
+        "vehicle_id": "T-03",
+        "driver_id": "D-04",
+        "planned_load_start": 520,
+        "planned_dep": 530,
+        "planned_unload_end": 670,
+        "load_start": 520,
+        "dep": 530,
+        "arrival": 650,
+        "unload_end": 670,
+        "delay_min": 0,
+        "status": "ON_TIME",
+        "binding_constraint": null,
+        "cause_event_id": null,
+        "slack_consumed_min": 0
+      },
+      {
+        "leg_id": "L-25",
+        "vehicle_id": "T-02",
+        "driver_id": "D-02",
+        "planned_load_start": 710,
+        "planned_dep": 720,
+        "planned_unload_end": 820,
+        "load_start": 710,
+        "dep": 720,
+        "arrival": 810,
+        "unload_end": 820,
+        "delay_min": 0,
+        "status": "ON_TIME",
+        "binding_constraint": null,
+        "cause_event_id": null,
+        "slack_consumed_min": 0
+      },
+      {
+        "leg_id": "L-30",
+        "vehicle_id": "T-09",
+        "driver_id": "D-05",
+        "planned_load_start": 680,
+        "planned_dep": 690,
+        "planned_unload_end": 780,
+        "load_start": 680,
+        "dep": 690,
+        "arrival": 770,
+        "unload_end": 780,
+        "delay_min": 0,
+        "status": "ON_TIME",
+        "binding_constraint": null,
+        "cause_event_id": null,
+        "slack_consumed_min": 0
+      }
+    ],
+    "shipment_outcomes": [
+      {
+        "shipment_id": "SH-21",
+        "priority": "CRITICAL",
+        "status": "UNFULFILLED",
+        "deadline": 810,
+        "delivered_at": null,
+        "late_min": 0,
+        "penalty_eur": 3000.0,
+        "missed_connection_leg_id": "L-30",
+        "cause_event_id": "ev-11"
+      },
+      {
+        "shipment_id": "SH-22",
+        "priority": "STANDARD",
+        "status": "DELIVERED_LATE",
+        "deadline": 690,
+        "delivered_at": 740,
+        "late_min": 50,
+        "penalty_eur": 150.0,
+        "missed_connection_leg_id": null,
+        "cause_event_id": "ev-17"
+      },
+      {
+        "shipment_id": "SH-23",
+        "priority": "STANDARD",
+        "status": "DELIVERED_LATE",
+        "deadline": 690,
+        "delivered_at": 740,
+        "late_min": 50,
+        "penalty_eur": 150.0,
+        "missed_connection_leg_id": null,
+        "cause_event_id": "ev-18"
+      },
+      {
+        "shipment_id": "SH-50",
+        "priority": "CRITICAL",
+        "status": "DELIVERED_ON_TIME",
+        "deadline": 840,
+        "delivered_at": 820,
+        "late_min": 0,
+        "penalty_eur": 0.0,
+        "missed_connection_leg_id": null,
+        "cause_event_id": "ev-24"
+      }
+    ],
+    "events": [
+      {
+        "id": "ev-01",
+        "t": 500,
+        "type": "INCIDENT_APPLIED",
+        "entity_id": "T-07",
+        "cause_event_id": null,
+        "detail": {
+          "available_at": 590,
+          "repair_min": 90
+        }
+      },
+      {
+        "id": "ev-02",
+        "t": 520,
+        "type": "LEG_LOADING_STARTED",
+        "entity_id": "L-14",
+        "cause_event_id": null,
+        "detail": {
+          "planned": 520
+        }
+      },
+      {
+        "id": "ev-03",
+        "t": 530,
+        "type": "LEG_DEPARTED",
+        "entity_id": "L-14",
+        "cause_event_id": "ev-02",
+        "detail": {
+          "planned": 530
+        }
+      },
+      {
+        "id": "ev-04",
+        "t": 590,
+        "type": "VEHICLE_AVAILABLE",
+        "entity_id": "T-07",
+        "cause_event_id": "ev-01",
+        "detail": {}
+      },
+      {
+        "id": "ev-05",
+        "t": 590,
+        "type": "LEG_LOADING_STARTED",
+        "entity_id": "L-12",
+        "cause_event_id": "ev-04",
+        "detail": {
+          "binding": "INCIDENT_REPAIR",
+          "planned": 500
+        }
+      },
+      {
+        "id": "ev-06",
+        "t": 600,
+        "type": "LEG_DEPARTED",
+        "entity_id": "L-12",
+        "cause_event_id": "ev-05",
+        "detail": {
+          "planned": 510
+        }
+      },
+      {
+        "id": "ev-07",
+        "t": 650,
+        "type": "LEG_ARRIVED",
+        "entity_id": "L-14",
+        "cause_event_id": "ev-03",
+        "detail": {}
+      },
+      {
+        "id": "ev-08",
+        "t": 670,
+        "type": "LEG_UNLOADED",
+        "entity_id": "L-14",
+        "cause_event_id": "ev-07",
+        "detail": {
+          "planned": 670
+        }
+      },
+      {
+        "id": "ev-09",
+        "t": 680,
+        "type": "LEG_LOADING_STARTED",
+        "entity_id": "L-30",
+        "cause_event_id": null,
+        "detail": {
+          "planned": 680
+        }
+      },
+      {
+        "id": "ev-10",
+        "t": 680,
+        "type": "CONNECTION_MISSED",
+        "entity_id": "SH-21",
+        "cause_event_id": "ev-05",
+        "detail": {
+          "from_leg": "L-12",
+          "loading_cutoff": 680,
+          "ready_at": 760,
+          "to_leg": "L-30"
+        }
+      },
+      {
+        "id": "ev-11",
+        "t": 680,
+        "type": "SHIPMENT_UNFULFILLED",
+        "entity_id": "SH-21",
+        "cause_event_id": "ev-10",
+        "detail": {
+          "deadline": 810
+        }
+      },
+      {
+        "id": "ev-12",
+        "t": 690,
+        "type": "LEG_DEPARTED",
+        "entity_id": "L-30",
+        "cause_event_id": "ev-09",
+        "detail": {
+          "planned": 690
+        }
+      },
+      {
+        "id": "ev-13",
+        "t": 710,
+        "type": "LEG_LOADING_STARTED",
+        "entity_id": "L-25",
+        "cause_event_id": null,
+        "detail": {
+          "planned": 710
+        }
+      },
+      {
+        "id": "ev-14",
+        "t": 720,
+        "type": "LEG_ARRIVED",
+        "entity_id": "L-12",
+        "cause_event_id": "ev-06",
+        "detail": {}
+      },
+      {
+        "id": "ev-15",
+        "t": 720,
+        "type": "LEG_DEPARTED",
+        "entity_id": "L-25",
+        "cause_event_id": "ev-13",
+        "detail": {
+          "planned": 720
+        }
+      },
+      {
+        "id": "ev-16",
+        "t": 740,
+        "type": "LEG_UNLOADED",
+        "entity_id": "L-12",
+        "cause_event_id": "ev-14",
+        "detail": {
+          "planned": 650
+        }
+      },
+      {
+        "id": "ev-17",
+        "t": 740,
+        "type": "SHIPMENT_DELIVERED",
+        "entity_id": "SH-22",
+        "cause_event_id": "ev-16",
+        "detail": {
+          "deadline": 690,
+          "late_min": 50
+        }
+      },
+      {
+        "id": "ev-18",
+        "t": 740,
+        "type": "SHIPMENT_DELIVERED",
+        "entity_id": "SH-23",
+        "cause_event_id": "ev-16",
+        "detail": {
+          "deadline": 690,
+          "late_min": 50
+        }
+      },
+      {
+        "id": "ev-19",
+        "t": 760,
+        "type": "TRANSFER_READY",
+        "entity_id": "SH-21",
+        "cause_event_id": "ev-16",
+        "detail": {
+          "loading_cutoff": 680,
+          "made": false,
+          "slack_min": -80,
+          "to_leg": "L-30"
+        }
+      },
+      {
+        "id": "ev-20",
+        "t": 770,
+        "type": "LEG_ARRIVED",
+        "entity_id": "L-30",
+        "cause_event_id": "ev-12",
+        "detail": {}
+      },
+      {
+        "id": "ev-21",
+        "t": 780,
+        "type": "LEG_UNLOADED",
+        "entity_id": "L-30",
+        "cause_event_id": "ev-20",
+        "detail": {
+          "planned": 780
+        }
+      },
+      {
+        "id": "ev-22",
+        "t": 810,
+        "type": "LEG_ARRIVED",
+        "entity_id": "L-25",
+        "cause_event_id": "ev-15",
+        "detail": {}
+      },
+      {
+        "id": "ev-23",
+        "t": 820,
+        "type": "LEG_UNLOADED",
+        "entity_id": "L-25",
+        "cause_event_id": "ev-22",
+        "detail": {
+          "planned": 820
+        }
+      },
+      {
+        "id": "ev-24",
+        "t": 820,
+        "type": "SHIPMENT_DELIVERED",
+        "entity_id": "SH-50",
+        "cause_event_id": "ev-23",
+        "detail": {
+          "deadline": 840,
+          "late_min": 0
+        }
+      }
+    ],
+    "causal_paths": [
+      {
+        "target_entity_id": "SH-21",
+        "event_ids": [
+          "ev-01",
+          "ev-04",
+          "ev-05",
+          "ev-10",
+          "ev-11"
+        ],
+        "summary": "T-07 breakdown at 08:20 → SH-21 unfulfilled (missed L-30)"
+      },
+      {
+        "target_entity_id": "SH-22",
+        "event_ids": [
+          "ev-01",
+          "ev-04",
+          "ev-05",
+          "ev-06",
+          "ev-14",
+          "ev-16",
+          "ev-17"
+        ],
+        "summary": "T-07 breakdown at 08:20 → SH-22 delivered 12:20 (late 50 min, deadline 11:30)"
+      },
+      {
+        "target_entity_id": "SH-23",
+        "event_ids": [
+          "ev-01",
+          "ev-04",
+          "ev-05",
+          "ev-06",
+          "ev-14",
+          "ev-16",
+          "ev-18"
+        ],
+        "summary": "T-07 breakdown at 08:20 → SH-23 delivered 12:20 (late 50 min, deadline 11:30)"
+      },
+      {
+        "target_entity_id": "L-12",
+        "event_ids": [
+          "ev-01",
+          "ev-04",
+          "ev-05"
+        ],
+        "summary": "T-07 breakdown at 08:20 → L-12 departs 10:00 (+90 min, INCIDENT_REPAIR)"
+      }
+    ],
+    "metrics": {
+      "objective_eur": 3300.0,
+      "action_cost_eur": 0.0,
+      "penalty_eur": 3300.0,
+      "on_time": 1,
+      "late": 2,
+      "unfulfilled": 1,
+      "critical_breaches": 1,
+      "hard_violations": 0
+    },
+    "evidence_ids": [
+      "ev-01",
+      "ev-04",
+      "ev-05",
+      "ev-06",
+      "ev-10",
+      "ev-11",
+      "ev-14",
+      "ev-16",
+      "ev-17",
+      "ev-18",
+      "ev-24"
+    ],
+    "state_hash": "973e552e5e99a0901b80b12048026428d9f31571f29ace7e5e540855b3baf74a"
+  },
+  "node_overlay": [
+    {
+      "node_id": "T-07",
+      "status": "ROOT",
+      "delay_min": 0,
+      "evidence_ids": [
+        "ev-01"
+      ]
+    },
+    {
+      "node_id": "L-12",
+      "status": "DELAYED",
+      "delay_min": 90,
+      "evidence_ids": [
+        "ev-05"
+      ]
+    },
+    {
+      "node_id": "SH-21",
+      "status": "MISSED",
+      "delay_min": 0,
+      "evidence_ids": [
+        "ev-11"
+      ]
+    },
+    {
+      "node_id": "SH-22",
+      "status": "DELAYED",
+      "delay_min": 50,
+      "evidence_ids": [
+        "ev-17"
+      ]
+    },
+    {
+      "node_id": "SH-23",
+      "status": "DELAYED",
+      "delay_min": 50,
+      "evidence_ids": [
+        "ev-18"
+      ]
+    }
+  ],
+  "edge_overlay": [
+    {
+      "edge_id": "e-L-12-L-30",
+      "active_delay_min": 0,
+      "binding": true
+    }
+  ],
+  "added_nodes": [],
+  "added_edges": []
+}

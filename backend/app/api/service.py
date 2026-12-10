@@ -14,6 +14,7 @@ import json
 import secrets
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -27,9 +28,8 @@ from app.domain.actions import HoldDeparture, PlanSource, ReassignLegs, Transfer
 from app.domain.events import TERMINAL_RUN_STATUSES, RunEvent, RunEventType, RunStatus
 from app.domain.results import ScenarioDetail, ScenarioSummary, WorldGraph
 from app.domain.world import World
-from app.engine.causal import scenario_overlay
-from app.engine.graph import build_dependency_graph, dependency_edges, world_graph
-from app.engine.interventions import apply_actions
+from app.engine.graph import world_graph
+from app.engine.scenario_detail import scenario_detail
 from app.engine.simulator import DeterministicEngine
 from app.persistence.db import Database
 from app.persistence.quota import PersistentDailyLimit
@@ -76,6 +76,8 @@ class TraceService:
     repo: Repository = field(init=False)
     engine: DeterministicEngine = field(default_factory=DeterministicEngine)
     tasks: dict[str, asyncio.Task] = field(default_factory=dict)
+    observe_run: Callable[[str, str, float], None] | None = None
+    """Metrics hook (PLT-06): (mode, final status, seconds) once per executed run."""
 
     def __post_init__(self) -> None:
         self.world = World.model_validate_json(SEED_WORLD.read_text(encoding="utf-8"))
@@ -197,6 +199,7 @@ class TraceService:
 
         hybrid = body.mode == RunMode.HYBRID
         outcome: RunOutcome | None = None
+        started, final = time.monotonic(), RunStatus.FAILED
         beat = asyncio.create_task(self._heartbeat(view.run_id))
         try:
             if hybrid and self.settings.llm_enabled and not self.llm_lock.locked():
@@ -206,7 +209,10 @@ class TraceService:
             else:
                 outcome = await self._recover(view, body, None, hybrid, on_event)
             self._finish(state["view"], outcome)
+            stored = self.repo.get_run(view.session_id, view.run_id)
+            final = stored.status if stored else RunStatus.COMPLETED
         except asyncio.CancelledError:
+            final = RunStatus.CANCELLED
             self._fail(
                 state["view"],
                 RunStatus.CANCELLED,
@@ -228,6 +234,8 @@ class TraceService:
             beat.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await beat
+            if self.observe_run is not None:
+                self.observe_run(body.mode.value, final.value, time.monotonic() - started)
         self.repo.add_events(held)
 
     async def _heartbeat(self, run_id: str) -> None:
@@ -286,23 +294,8 @@ class TraceService:
         self.repo.save_run(final)
 
     def _detail(self, run, item, summary, base_result) -> ScenarioDetail:
-        state = apply_actions(self.world, run.incident, item.plan)
-        edges = tuple(dependency_edges(build_dependency_graph(self.world, state)))
-        overlay = scenario_overlay(
-            self.graph,
-            item.result,
-            base_result if item.plan.source != PlanSource.NO_ACTION else None,
-            run.incident.target_vehicle_id,
-            edges,
-        )
-        return ScenarioDetail(
-            summary=summary,
-            plan=item.plan,
-            result=item.result,
-            node_overlay=overlay.node_overlay,
-            edge_overlay=overlay.edge_overlay,
-            added_nodes=overlay.added_nodes,
-            added_edges=overlay.added_edges,
+        return scenario_detail(
+            self.world, self.graph, run.incident, item.plan, item.result, summary, base_result
         )
 
     def _fail(self, view, status, kind, summary, held) -> None:

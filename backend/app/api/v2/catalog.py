@@ -83,6 +83,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 1",
         s.Me,
         errors=(401,),
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     E(
@@ -95,6 +96,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.Page[s.Organization],
         errors=(401,),
         paginated=True,
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     E(
@@ -108,6 +110,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.CreateOrganization,
         201,
         (401, 409, 422),
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     E(
@@ -119,6 +122,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 1",
         s.Page[s.MembershipView],
         paginated=True,
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     E(
@@ -134,6 +138,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 404, 422),
         idempotent="PUT",
         preconditions="cannot grant permissions the caller lacks",
+        status=IMPLEMENTED,
         tags=("identity",),
     ),
     # -------------------------------------------------------------- network CRUD
@@ -146,6 +151,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 1",
         s.Page[s.NetworkRecord],
         paginated=True,
+        status=IMPLEMENTED,
         tags=("network",),
     ),
     E(
@@ -160,6 +166,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         201,
         (*AUTH, 409, 422),
         preconditions="site scope covers the record's site",
+        status=IMPLEMENTED,
         tags=("network",),
     ),
     E(
@@ -174,6 +181,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         200,
         (*AUTH, 404, 409, 412, 422),
         idempotent="PUT + If-Match version",
+        status=IMPLEMENTED,
         tags=("network",),
     ),
     E(
@@ -189,6 +197,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 404, 409),
         idempotent="DELETE",
         preconditions="not referenced by other records",
+        status=IMPLEMENTED,
         tags=("network",),
     ),
     # -------------------------------------------------------------- imports + snapshots
@@ -204,6 +213,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         202,
         (*AUTH, 413, 415, 422),
         idempotent="Idempotency-Key header",
+        status=IMPLEMENTED,
         tags=("imports",),
     ),
     E(
@@ -214,6 +224,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "TEN-05",
         "Aya 1",
         ImportValidationReport,
+        status=IMPLEMENTED,
         tags=("imports",),
     ),
     E(
@@ -227,6 +238,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         WorldSnapshotV2,
         200,
         (*AUTH, 413, 422),
+        status=IMPLEMENTED,
         tags=("snapshots",),
     ),
     E(
@@ -242,6 +254,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 409, 422),
         idempotent="body idempotency_key",
         tags=("snapshots",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -253,6 +266,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.Page[s.SnapshotSummary],
         paginated=True,
         tags=("snapshots",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -263,6 +277,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Wassim",
         WorldSnapshotV2,
         tags=("snapshots",),
+        status=IMPLEMENTED,
     ),
     E(
         "POST",
@@ -277,6 +292,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 404, 409),
         idempotent="activating the active snapshot is a no-op",
         preconditions="snapshot validated without errors; emits snapshot.created / plan.invalidated",  # noqa: E501
+        status=IMPLEMENTED,
         tags=("snapshots",),
     ),
     # -------------------------------------------------------------- incidents
@@ -294,6 +310,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         idempotent="Idempotency-Key header",
         preconditions="draft.snapshot_id is the active snapshot",
         tags=("incidents",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -305,6 +322,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.Page[s.IncidentView],
         paginated=True,
         tags=("incidents",),
+        status=IMPLEMENTED,
     ),
     E(
         "POST",
@@ -334,6 +352,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 409, 422, 429),
         idempotent="idempotency_key (200 on replay)",
         tags=("jobs",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -344,6 +363,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Wassim",
         JobView,
         tags=("jobs",),
+        status=IMPLEMENTED,
     ),
     E(
         "POST",
@@ -358,6 +378,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 404, 409),
         idempotent="repeatable",
         tags=("jobs",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -368,6 +389,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Wassim",
         list[JobEvent],
         tags=("jobs",),
+        status=IMPLEMENTED,
     ),
     # -------------------------------------------------------------- analyses (Prevent / Recover)
     E(
@@ -384,6 +406,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         idempotent="body idempotency_key",
         preconditions="snapshot_hash is the active snapshot",
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -394,6 +417,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Wassim",
         s.AnalysisView,
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -404,6 +428,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Wassim",
         ScenarioDetail,
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "POST",
@@ -447,6 +472,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 2",
         RobustnessReport,
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -457,6 +483,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 2",
         VulnerabilityReport,
         tags=("prevent",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -486,6 +513,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
             "evaluation differs from expected_objective; 403 above approval_limit"
         ),
         tags=("decisions",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -497,6 +525,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         s.Page[DecisionRecord],
         paginated=True,
         tags=("decisions",),
+        status=IMPLEMENTED,
     ),
     # -------------------------------------------------------------- AI
     E(
@@ -521,32 +550,46 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "PLT-09",
         "Wassim",
         list[ProviderStatus],
+        preconditions="read-only; shared providers plus the caller's tenant only",
         tags=("integrations",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
         ORG + "/fuel-prices",
-        "Fuel price observations near the tenant's sites",
+        "Fuel price observations for one country (shared reference data, last good refresh)",
         "network:read",
         "PLT-09",
         "Wassim",
         s.Page[FuelPriceObservation],
+        errors=(*AUTH, 404, 422),
         paginated=True,
+        preconditions=(
+            "read-only; `country` required; no station-to-site matching yet; 503 "
+            "SOURCE_DISABLED when the source licence is unverified, 503 PROVIDER_UNAVAILABLE "
+            "when no refresh has stored data"
+        ),
         tags=("integrations",),
+        status=IMPLEMENTED,
     ),
     E(
         "POST",
-        "/acknowledgements/{token}",
-        "Driver acknowledges an instruction (signed link)",
+        "/acknowledgements",
+        "Driver acknowledges an instruction (signed link; token in the body)",
         None,
         "TEN-08",
         "Aya 1",
         s.Acknowledgement,
-        None,
+        s.AcknowledgeRequest,
         200,
-        (404, 410),
+        (404, 410, 422, 429),
         idempotent="repeatable",
-        preconditions="token signed, unexpired, single decision",
+        preconditions=(
+            "token issued by TRACE, unexpired, not revoked, single decision (404 unknown, 410 "
+            "expired or revoked); the token is never in the URL path (D-78); per-client rate "
+            "limit (429); the acknowledgement is audited without the token"
+        ),
+        status=IMPLEMENTED,
         tags=("notifications",),
     ),
     E(
@@ -566,6 +609,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
             "snapshot (404); at most one live (pending, unexpired, unrevoked) link per driver "
             "(409); issuing is audited without tokens; response Cache-Control: no-store"
         ),
+        status=IMPLEMENTED,
         tags=("notifications",),
     ),
     E(
@@ -576,6 +620,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "TEN-08",
         "Aya 1",
         list[s.AcknowledgementLinkStatus],
+        status=IMPLEMENTED,
         tags=("notifications",),
     ),
     E(
@@ -591,6 +636,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 404, 409),
         idempotent="repeatable: revoking a revoked link answers 204",
         preconditions="409 if already acknowledged (the receipt is kept)",
+        status=IMPLEMENTED,
         tags=("notifications",),
     ),
 )

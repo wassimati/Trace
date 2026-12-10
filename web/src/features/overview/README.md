@@ -4,7 +4,7 @@ Owner: **Aya 1** · Status: **in review** (design pass)
 
 Product page on `/` (`OverviewPage.tsx`):
 
-- Hero, the T-07 demo story, "Try the demo incident" (opens New incident with the demo text and
+- Hero, the T-07 demo story, "Try the demo incident" (opens the Incident form with the demo text and
   Hybrid selected, via route state `DEMO_STATE` in `demo.ts`).
 - Demo costs (no action, greedy, recommended) come from `getDemoStory(DEMO_INCIDENT)` in the API
   client, labelled with their origin:

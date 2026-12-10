@@ -14,7 +14,7 @@ from app.config import Settings, get_settings
 from app.domain.v2.common import Money
 from app.identity.port import DevIdentity, Membership, OidcIdentity, Principal, tenant_context
 from app.main import create_app
-from app.platform.errors import CapabilityUnavailable, Forbidden
+from app.platform.errors import CapabilityDisabled, Forbidden
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -36,7 +36,44 @@ def test_v2_health_lists_every_endpoint_and_is_honest(tmp_path):
     body = client_with(tmp_path, trace_feature_api_v2=True).get("/api/v2/health").json()
     assert body["enabled"] is True and len(body["endpoints"]) == len(catalog.ENDPOINTS)
     implemented = [e for e in body["endpoints"] if e["status"] == "IMPLEMENTED"]
-    assert [e["path"] for e in implemented] == ["/api/v2/health"]
+    assert sorted(e["path"] for e in implemented) == [
+        "/api/v2/acknowledgements",
+        "/api/v2/health",
+        "/api/v2/me",
+        "/api/v2/orgs",
+        "/api/v2/orgs",
+        "/api/v2/orgs/{org_id}/analyses",
+        "/api/v2/orgs/{org_id}/analyses/{analysis_id}",
+        "/api/v2/orgs/{org_id}/analyses/{analysis_id}/robustness",
+        "/api/v2/orgs/{org_id}/analyses/{analysis_id}/scenarios/{scenario_id}",
+        "/api/v2/orgs/{org_id}/decisions",
+        "/api/v2/orgs/{org_id}/decisions",
+        "/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links",
+        "/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links",
+        "/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links/{link_id}",
+        "/api/v2/orgs/{org_id}/fuel-prices",
+        "/api/v2/orgs/{org_id}/imports",
+        "/api/v2/orgs/{org_id}/imports/{import_id}/report",
+        "/api/v2/orgs/{org_id}/incidents",
+        "/api/v2/orgs/{org_id}/incidents",
+        "/api/v2/orgs/{org_id}/integrations/status",
+        "/api/v2/orgs/{org_id}/jobs",
+        "/api/v2/orgs/{org_id}/jobs/{job_id}",
+        "/api/v2/orgs/{org_id}/jobs/{job_id}/cancel",
+        "/api/v2/orgs/{org_id}/jobs/{job_id}/events",
+        "/api/v2/orgs/{org_id}/memberships",
+        "/api/v2/orgs/{org_id}/memberships/{user_id}",
+        "/api/v2/orgs/{org_id}/network/{entity}",
+        "/api/v2/orgs/{org_id}/network/{entity}",
+        "/api/v2/orgs/{org_id}/network/{entity}/{record_id}",
+        "/api/v2/orgs/{org_id}/network/{entity}/{record_id}",
+        "/api/v2/orgs/{org_id}/snapshots",
+        "/api/v2/orgs/{org_id}/snapshots",
+        "/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}",
+        "/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}/activate",
+        "/api/v2/orgs/{org_id}/snapshots:validate",
+        "/api/v2/orgs/{org_id}/vulnerabilities",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -117,7 +154,7 @@ def test_dev_identity_is_refused_in_production_and_oidc_fails_explicitly():
     with pytest.raises(RuntimeError, match="forbidden"):
         DevIdentity("production", p)
     assert DevIdentity("test", p).authenticate(None) == p
-    with pytest.raises(CapabilityUnavailable):
+    with pytest.raises(CapabilityDisabled):  # implemented (TEN-02), but login not configured
         OidcIdentity().authenticate("cookie")
 
 
@@ -142,3 +179,32 @@ def test_tenant_context_requires_own_membership_and_known_permissions():
             ),
             "c-1",
         )
+
+
+@pytest.mark.parametrize("url", [None, "", "   "])
+def test_job_endpoints_answer_503_without_a_platform_database(tmp_path, url):
+    org = uuid.uuid4()
+    c = client_with(tmp_path, trace_feature_api_v2=True, trace_database_url=url)
+    for method, path in [
+        ("POST", f"/api/v2/orgs/{org}/jobs"),
+        ("GET", f"/api/v2/orgs/{org}/jobs/{uuid.uuid4()}"),
+        ("GET", f"/api/v2/orgs/{org}/snapshots"),
+    ]:
+        body = {"kind": "smoke.echo", "idempotency_key": "nodb-00001"} if method == "POST" else None
+        r = c.request(method, path, json=body)
+        assert r.status_code == 503 and r.json()["error"]["code"] == "DISABLED", (path, r.text)
+
+
+def test_job_endpoints_answer_503_when_v2_is_disabled(tmp_path):
+    r = client_with(tmp_path).get(f"/api/v2/orgs/{uuid.uuid4()}/jobs/{uuid.uuid4()}")
+    assert r.status_code == 503 and r.json()["error"]["code"] == "DISABLED"
+
+
+def test_integration_endpoints_need_a_session_and_the_platform(tmp_path):
+    """PLT-09 endpoints are routed (no 501) and refuse before reading anything: 503 when the
+    platform database is not configured (membership cannot be checked). The tenant paths
+    (401/403/404, data) run against PostgreSQL in tests/platform/test_integrations_api.py."""
+    c = client_with(tmp_path, trace_feature_api_v2=True)
+    for path in ("/api/v2/orgs/o/integrations/status", "/api/v2/orgs/o/fuel-prices?country=FR"):
+        r = c.get(path)
+        assert r.status_code == 503 and r.json()["error"]["code"] == "DISABLED", r.text

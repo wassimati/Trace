@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { LoaderCircle, MessageCircleQuestion, Truck } from 'lucide-react'
+import { ChevronRight, LoaderCircle, MessageCircleQuestion, Truck } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { createRun } from '@/api/client'
@@ -14,6 +14,7 @@ import { breakdownSentence, formatDuration } from './examples'
 import { FleetPanel } from './FleetPanel'
 import { truckType, type WorldIndex } from './labels'
 import { RunProgress } from './RunProgress'
+import { ShortAnswer } from './ShortAnswer'
 
 /** Step 1 with a run: the incident in one sentence, what TRACE is doing, and the fleet. */
 export function StepHappened({ runId, run, world }: { runId: string; run: RunView | undefined; world: WorldIndex | undefined }) {
@@ -21,22 +22,45 @@ export function StepHappened({ runId, run, world }: { runId: string; run: RunVie
   const sentence = incident
     ? breakdownSentence({ truckId: incident.target_vehicle_id, at: incident.at, repairMin: incident.repair_min }, world)
     : recallIncidentText(runId)
+  // Once the run is complete the short answer says it all; the incident card and the progress
+  // log would only repeat it, so the log folds away under "How TRACE got there".
+  const done = run?.status === 'COMPLETED' && run.baseline != null
+  const [showLog, setShowLog] = useState(false)
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-6">
-        <section aria-labelledby="incident-h" className="rounded-md border border-danger/40 bg-danger-soft p-4">
-          <h2 id="incident-h" className="flex items-center gap-2 text-sm font-semibold text-danger">
-            <Truck className="size-4" aria-hidden /> Incident
-          </h2>
-          <p className="mt-2 text-lg font-medium" data-testid="incident-sentence">
-            {sentence || 'Your incident description is being read.'}
-          </p>
-        </section>
+        {done ? (
+          <ShortAnswer runId={runId} run={run} world={world} />
+        ) : (
+          <section aria-labelledby="incident-h" className="rounded-md border border-danger/40 bg-danger-soft p-4">
+            <h2 id="incident-h" className="flex items-center gap-2 text-sm font-semibold text-danger">
+              <Truck className="size-4" aria-hidden /> Incident
+            </h2>
+            <p className="mt-2 text-lg font-medium" data-testid="incident-sentence">
+              {sentence || 'Your incident description is being read.'}
+            </p>
+          </section>
+        )}
+        {/* One RunProgress for the whole life of the run: re-mounting it would restart its log. */}
         <section aria-labelledby="progress-h" className="rounded-md border border-border-strong bg-card p-4">
-          <h2 id="progress-h" className="mb-3 text-sm font-semibold">
-            What TRACE is doing
+          <h2 id="progress-h" className="text-sm font-semibold">
+            {done ? (
+              <button
+                type="button"
+                aria-expanded={showLog}
+                onClick={() => setShowLog(!showLog)}
+                className="flex items-center gap-2 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <ChevronRight className={cn('size-4 transition-transform', showLog && 'rotate-90')} aria-hidden />
+                How TRACE got there
+              </button>
+            ) : (
+              'What TRACE is doing'
+            )}
           </h2>
-          <RunProgress runId={runId} />
+          <div hidden={done && !showLog} className="mt-3">
+            <RunProgress runId={runId} />
+          </div>
         </section>
         {run?.status === 'NEEDS_CLARIFICATION' && run.clarification && (
           <GuidedClarification key={runId} runId={runId} clarification={run.clarification} mode={run.mode} world={world} />

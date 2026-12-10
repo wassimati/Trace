@@ -156,7 +156,7 @@
     "no paid service, no real data"
    ],
    "spec": "docs/adr/0011-release-and-deployment.md",
-   "status": "todo"
+   "status": "done"
   },
   {
    "id": "RES-08",
@@ -177,7 +177,7 @@
     "fails if any request falls back to fixtures"
    ],
    "spec": "docs/implementation/GATES.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "AI-06",
@@ -217,7 +217,7 @@
     "no claim that AI beats search"
    ],
    "spec": "docs/implementation/AI_PLAN.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "RES-02",
@@ -239,7 +239,7 @@
     "hand-checked for 2 failures"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "INT-02",
@@ -299,7 +299,7 @@
     "sign-off recorded"
    ],
    "spec": "backend/tests/contracts/golden_v2/README.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "PLT-02",
@@ -321,7 +321,7 @@
     "snapshot compile reuses validate_snapshot"
    ],
    "spec": "docs/architecture/data-model.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "PLT-03",
@@ -343,7 +343,7 @@
     "tenant B gets 404"
    ],
    "spec": "docs/architecture/jobs-and-events.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "PLT-04",
@@ -362,7 +362,7 @@
     "at-least-once delivery, consumers dedupe by event id"
    ],
    "spec": "docs/architecture/jobs-and-events.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "PLT-06",
@@ -383,7 +383,7 @@
     "traces off by default"
    ],
    "spec": "docs/adr/0011-release-and-deployment.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "PLT-08",
@@ -402,7 +402,7 @@
     "restore drill executed and timed"
    ],
    "spec": "docs/implementation/GATES.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "PLT-09",
@@ -422,7 +422,7 @@
     "Morocco: no official data, FIXTURE only"
    ],
    "spec": "docs/adr/0010-fuel-and-geo-data.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "ENG-01",
@@ -442,7 +442,7 @@
     "no float money in v2 path"
    ],
    "spec": "docs/architecture/snapshot-v2.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "ENG-02",
@@ -463,7 +463,7 @@
     "replay without calling the model gives identical results"
    ],
    "spec": "docs/architecture/snapshot-v2.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "ENG-03",
@@ -483,11 +483,11 @@
     "measured p95 published with hardware; no extrapolated claims"
    ],
    "spec": "docs/implementation/GATES.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "ENG-04",
-   "title": "Incident kinds v2 (driver unavailable, leg delay, site disruption) + incidents API",
+   "title": "Incident kinds v2 (driver unavailable, leg delay, site disruption) in the engine + incidents API for them (VEHICLE_BREAKDOWN storage/API delivered by ENG-05, D-31)",
    "owner": "Wassim",
    "reviewer": "Soultane",
    "phase": "v2",
@@ -503,7 +503,7 @@
     "hand-calculated case per kind"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "ENG-05",
@@ -518,13 +518,17 @@
    ],
    "paths": [
     "backend/app/jobs/",
-    "backend/app/api/v2/"
+    "backend/app/api/v2/",
+    "backend/app/platform/",
+    "backend/migrations/"
    ],
    "acceptance": [
-    "results carry provenance (snapshot hash, engine version)"
+    "results carry provenance (snapshot hash, engine version)",
+    "incidents (VEHICLE_BREAKDOWN slice of ENG-04, D-31) and analyses API on PostgreSQL with RLS",
+    "analysis + job created atomically; results written in the fenced success transaction"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "ENG-06",
@@ -546,11 +550,11 @@
     "approval limit enforced"
    ],
    "spec": "docs/architecture/jobs-and-events.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "ENG-07",
-   "title": "FX-06: end-of-horizon and repositioning cost term",
+   "title": "FX-06: positioning-deadline cost (explicit obligation on empty last legs)",
    "owner": "Wassim",
    "reviewer": "Soultane",
    "phase": "v2",
@@ -562,10 +566,12 @@
     "backend/app/engine/"
    ],
    "acceptance": [
-    "new hand-calculated golden case; v1 behaviour unchanged"
+    "independent hand-calculated golden case by Aya 2 (pending)",
+    "contract proposal approved (pending)",
+    "v1 and existing snapshot results unchanged"
    ],
-   "spec": "docs/decisions.md",
-   "status": "todo"
+   "spec": "docs/architecture/positioning-cost.md",
+   "status": "in_review"
   },
   {
    "id": "AI-07",
@@ -748,7 +754,7 @@
     "v1 demo unaffected"
    ],
    "spec": "docs/architecture/capability-map.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-02",
@@ -769,7 +775,7 @@
     "provider chosen after EU residency check"
    ],
    "spec": "docs/adr/0006-identity-tenancy-rls.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-03",
@@ -789,7 +795,7 @@
     "cannot grant permissions the caller lacks"
    ],
    "spec": "docs/architecture/security-tenancy.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-04",
@@ -811,7 +817,7 @@
     "site scope enforced"
    ],
    "spec": "docs/architecture/data-model.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-05",
@@ -833,7 +839,7 @@
     "invalid fixture shows all 7 issues"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-06",
@@ -855,7 +861,7 @@
     "emits snapshot.created"
    ],
    "spec": "docs/architecture/snapshot-v2.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-07",
@@ -874,7 +880,7 @@
     "stale plan forces re-evaluation"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "TEN-08",
@@ -894,7 +900,7 @@
     "signed, expiring, single-decision tokens"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "RES-03",
@@ -913,7 +919,7 @@
     "hand-checked on the demo world"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "RES-04",
@@ -932,7 +938,7 @@
     "grid values and regret reproducible"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "RES-05",
@@ -953,7 +959,7 @@
     "numbers only from ENGINE results"
    ],
    "spec": "docs/implementation/FEATURE_SPECS.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "RES-06",
@@ -974,7 +980,7 @@
     "tenant B never sees tenant A data through any route"
    ],
    "spec": "docs/architecture/security-tenancy.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "RES-07",
@@ -993,7 +999,7 @@
     "dashboards provisioned from files"
    ],
    "spec": "docs/adr/0011-release-and-deployment.md",
-   "status": "todo"
+   "status": "in_review"
   },
   {
    "id": "INT-01",
@@ -1017,7 +1023,7 @@
     "one scripted run, two tenants, all checks green in CI"
    ],
    "spec": "docs/implementation/ROADMAP.md",
-   "status": "todo"
+   "status": "in_progress"
   }
  ]
 }

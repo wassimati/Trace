@@ -59,8 +59,15 @@ networks need travel times between sites; truck restrictions require a truck-awa
 - Provider status (freshness, last error) is visible per tenant; stale data is labelled.
 - Tier 2 adds an operated component (routing engine plus map data refresh); adopt it only
   with a concrete customer need.
-- Nothing in this ADR is implemented yet: fuel observations, provider status, geo tiers 2
-  and 3 are designed, not implemented.
+- Implemented (PLT-09, in review; [integrations.md](../architecture/integrations.md)):
+  a source registry with the licence checked per source on 2026-12-05; a France diesel
+  pump-price adapter (Licence Ouverte 2.0); Spain registered but disabled (licence not
+  confirmed); Morocco as one synthetic `FIXTURE` reference value; a geo tier 2 adapter for a
+  self-hosted OSRM `table` service; provider status (freshness, error code, degraded) with the
+  last good data kept on outage. Observations live in an in-process store only.
+- Not implemented: persistence of observations and status, the planned
+  `integrations/status` and `fuel-prices` endpoints (still 501), scheduled refreshes,
+  compiling observations into snapshots and the cost model, card prices, refunds, geo tier 3.
 
 ## Alternatives rejected
 

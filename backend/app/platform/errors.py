@@ -20,6 +20,10 @@ class TraceDomainError(Exception):
         self.details = details
 
 
+class Unauthorized(TraceDomainError):
+    status, code = 401, "UNAUTHORIZED"
+
+
 class NotFound(TraceDomainError):
     status, code = 404, "NOT_FOUND"
 

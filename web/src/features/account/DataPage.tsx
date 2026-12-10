@@ -1,0 +1,268 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CircleAlert, CircleCheck, TriangleAlert, Upload } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Link, useParams } from 'react-router'
+import { isPractice, practiceApi } from '@/api/practice'
+import type { ImportValidationReport, NetworkEntity } from '@/api/types'
+import { activateSnapshot, compileSnapshot, getMe, listOrgs, listSnapshots, uploadImport, waitForImport } from '@/api/v2'
+import { Button } from '@/ui/primitives/button'
+import { ErrorState, LoadingState } from '@/ui/states'
+import { useDocumentTitle } from '@/ui/useDocumentTitle'
+import { cn } from '@/ui/utils'
+import { ME_KEY, ORGS_KEY } from './keys'
+import { PracticeBanner } from './PracticeBanner'
+
+/** Plain words for the validator's stable codes (backend/app/domain/v2/validation.py). */
+const PROBLEM: Record<string, string> = {
+  SCHEMA_INVALID: 'A value has the wrong format',
+  DUPLICATE_ID: 'The same ID is used twice',
+  DUPLICATE_LANE: 'The same road is listed twice',
+  UNKNOWN_REFERENCE: 'Points to something that does not exist',
+  WINDOW_INVERTED: 'A time window ends before it starts',
+  REEFER_REQUIRED: 'Cold goods on a truck without a fridge',
+  CAPACITY_EXCEEDED: 'More pallets than the truck can carry',
+  TRAVEL_MISMATCH: 'Travel time differs from the road',
+  ROUTE_BROKEN: "A shipment's trips do not connect",
+  MISSING_LANE: 'No road between two places',
+  LEG_SAME_ENDS: 'A trip starts and ends at the same place',
+  LEG_SHIPMENT_MISMATCH: 'Trips and shipments disagree',
+  LOADING_BEFORE_EPOCH: 'Loading starts before the day begins',
+  BEYOND_HORIZON: 'Happens after the planning day ends',
+  DEADHEAD_WITH_SHIPMENTS: 'An empty trip carries shipments',
+}
+
+const KINDS: [NetworkEntity, string][] = [
+  ['sites', 'Depots'],
+  ['vehicles', 'Trucks'],
+  ['drivers', 'Drivers'],
+  ['lanes', 'Roads'],
+  ['legs', 'Trips'],
+  ['shipments', 'Shipments'],
+]
+
+/**
+ * Data of one organization (TEN-05, TEN-06, Aya 1): import a file, see every problem the
+ * validator finds, and switch on a snapshot (the version of the network analyses run on).
+ */
+export function DataPage() {
+  const { orgId = '' } = useParams()
+  useDocumentTitle('Data')
+  const me = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false })
+  const orgs = useQuery({ queryKey: ORGS_KEY, queryFn: ({ signal }) => listOrgs({ signal }), retry: false })
+  const org = orgs.data?.find((o) => o.org_id === orgId)
+  const perms = me.data?.memberships.find((m) => m.org_id === orgId)?.permissions ?? []
+  const [report, setReport] = useState<ImportValidationReport | null>(null)
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
+      <div>
+        <Link to="/account" className="text-sm font-medium text-primary hover:underline">
+          Back to your team
+        </Link>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Data{org ? ` of ${org.name}` : ''}</h1>
+      </div>
+      {isPractice() && <PracticeBanner>Pick a sample file. The results are the real checker's saved answers.</PracticeBanner>}
+      {perms.includes('import:run') && <ImportBox orgId={orgId} onReport={setReport} />}
+      {report && <Report report={report} />}
+      <Snapshots orgId={orgId} canActivate={perms.includes('snapshot:activate')} />
+    </div>
+  )
+}
+
+function ImportBox({ orgId, onReport }: { orgId: string; onReport: (r: ImportValidationReport) => void }) {
+  const queryClient = useQueryClient()
+  const [file, setFile] = useState<File | null>(null)
+  const [entity, setEntity] = useState<NetworkEntity>('vehicles')
+  const done = (r: ImportValidationReport) => {
+    onReport(r)
+    void queryClient.invalidateQueries({ queryKey: ['v2', 'snapshots', orgId] })
+    void queryClient.invalidateQueries({ queryKey: ['v2', 'network', orgId] })
+  }
+  const run = useMutation({
+    mutationFn: async () => waitForImport(orgId, await uploadImport(orgId, file!, entity)),
+    onSuccess: done,
+  })
+  const csv = file?.name.toLowerCase().endsWith('.csv') ?? false
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (file) run.mutate()
+  }
+
+  return (
+    <section aria-labelledby="import-h" className="rounded-md border border-border-strong bg-card p-5">
+      <h2 id="import-h" className="text-lg font-semibold">
+        Import a file
+      </h2>
+      {isPractice() ? (
+        <div className="mt-3 flex flex-wrap gap-3">
+          <Button onClick={() => done(practiceApi.sampleImport(orgId, 'demo_mini'))}>Sample: a good file</Button>
+          <Button variant="outline" onClick={() => done(practiceApi.sampleImport(orgId, 'invalid'))}>
+            Sample: a file with mistakes
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            File (JSON = whole network, CSV = one kind)
+            <input
+              type="file"
+              accept=".json,.csv,application/json,text/csv"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              className="text-sm font-normal"
+            />
+          </label>
+          {csv && (
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              What is in it
+              <select
+                value={entity}
+                onChange={(e) => setEntity(e.target.value as NetworkEntity)}
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal"
+              >
+                {KINDS.map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <Button type="submit" disabled={!file || run.isPending}>
+            <Upload aria-hidden /> {run.isPending ? 'Checking…' : 'Upload and check'}
+          </Button>
+        </form>
+      )}
+      {run.isError && (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          {run.error.message}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function Report({ report }: { report: ImportValidationReport }) {
+  return (
+    <section aria-labelledby="report-h" className="rounded-md border border-border-strong bg-card">
+      <h2
+        id="report-h"
+        className={cn(
+          'flex items-center gap-2 border-b border-border-strong px-5 py-3 text-lg font-semibold',
+          report.valid ? 'text-success' : 'text-destructive',
+        )}
+      >
+        {report.valid ? <CircleCheck aria-hidden className="size-5" /> : <CircleAlert aria-hidden className="size-5" />}
+        {report.valid
+          ? 'The file is good. A new snapshot is ready to switch on.'
+          : `${report.errors} ${report.errors === 1 ? 'mistake' : 'mistakes'} to fix. Nothing was saved.`}
+      </h2>
+      <div className="space-y-3 p-5">
+        {Object.keys(report.counts ?? {}).length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {KINDS.map(([k, label]) => `${report.counts?.[k] ?? 0} ${label.toLowerCase()}`).join(' · ')}
+          </p>
+        )}
+        {report.issues.length > 0 && (
+          <ul className="divide-y divide-border rounded-md border border-border">
+            {report.issues.map((issue, i) => (
+              <li key={i} className="flex items-start gap-3 px-4 py-2 text-sm">
+                {issue.severity === 'ERROR' ? (
+                  <CircleAlert aria-label="Mistake" className="mt-0.5 size-4 shrink-0 text-destructive" />
+                ) : (
+                  <TriangleAlert aria-label="Warning" className="mt-0.5 size-4 shrink-0 text-warning" />
+                )}
+                <span className="flex-1">
+                  <span className="font-medium">{PROBLEM[issue.code] ?? issue.code}</span>
+                  <span className="ml-2 font-mono text-xs text-muted-foreground">
+                    {issue.path}
+                    {issue.entity_id ? ` · ${issue.entity_id}` : ''}
+                  </span>
+                  <span className="block text-muted-foreground">{issue.message}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function Snapshots({ orgId, canActivate }: { orgId: string; canActivate: boolean }) {
+  const queryClient = useQueryClient()
+  const key = ['v2', 'snapshots', orgId]
+  const list = useQuery({ queryKey: key, queryFn: ({ signal }) => listSnapshots(orgId, { signal }), retry: false })
+  const activate = useMutation({
+    mutationFn: (uuid: string) => activateSnapshot(orgId, uuid),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
+  })
+  // After edits on the Network page: a new snapshot from the current records (PLT-02 compile).
+  const build = useMutation({
+    mutationFn: () => compileSnapshot(orgId),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
+  })
+  return (
+    <section aria-labelledby="snaps-h" className="rounded-md border border-border-strong bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-strong bg-panel-header px-5 py-3">
+        <h2 id="snaps-h" className="text-lg font-semibold">
+          Snapshots
+        </h2>
+        {canActivate && !isPractice() && (
+          <Button size="sm" variant="outline" disabled={build.isPending} onClick={() => build.mutate()}>
+            {build.isPending ? 'Building…' : 'Build from current network'}
+          </Button>
+        )}
+      </div>
+      <div className="p-5">
+        {list.isPending && <LoadingState label="Loading…" />}
+        {list.isError && <ErrorState title="Could not load" message={list.error.message} />}
+        {list.data && list.data.length === 0 && (
+          <p className="text-muted-foreground">No snapshot yet. Import a good file to make the first one.</p>
+        )}
+        {list.data && list.data.length > 0 && (
+          <ul className="divide-y divide-border rounded-md border border-border">
+            {list.data.map((s) => (
+              <li key={s.snapshot_uuid} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-sm">
+                <span>
+                  <span className="font-medium">
+                    {s.snapshot_id} · version {s.revision}
+                  </span>
+                  <span className="ml-2 text-muted-foreground">{new Date(s.created_at).toLocaleString()}</span>
+                </span>
+                {s.active ? (
+                  <span className="rounded bg-primary/10 px-2 py-0.5 font-medium text-primary">In use</span>
+                ) : (
+                  canActivate && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={activate.isPending}
+                      onClick={() => activate.mutate(s.snapshot_uuid)}
+                    >
+                      Switch on
+                    </Button>
+                  )
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {build.isError && (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            Not built: {build.error.message}
+          </p>
+        )}
+        {build.isSuccess && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Built. Switch it on to use it for new checks.
+          </p>
+        )}
+        {activate.isError && (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            Not switched on: {activate.error.message}
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}

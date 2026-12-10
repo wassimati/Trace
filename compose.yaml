@@ -3,6 +3,11 @@
 #
 #   docker compose --profile platform up        # PostgreSQL 16 + migrations + cpu/io workers
 #   docker compose --profile observability up   # Prometheus + Grafana (scrapes the API's /metrics)
+#   docker compose --profile platform --profile observability up   # also scrapes each worker
+#
+# Metrics (PLT-06, docs/observability/METRICS.md): each worker container serves its own
+# /metrics on port 9101 inside the compose network (not published to the host).
+#   docker compose --profile auth up            # local Keycloak for sign-in (docs/identity-local.md)
 #
 # Credentials come from .env (see .env.example); the defaults below are local placeholders.
 name: trace
@@ -39,6 +44,13 @@ services:
     command: ["python", "-m", "app.jobs.worker", "--queue", "cpu"]
     environment: &worker-env
       TRACE_DATABASE_URL: postgresql+psycopg://trace_app:${TRACE_APP_PASSWORD:-change-me-local-only}@postgres:5432/trace
+      TRACE_ENV: ${TRACE_ENV:-development}
+      TRACE_WORKER_METRICS_PORT: "9101"
+      TRACE_WORKER_METRICS_HOST: 0.0.0.0
+      TRACE_METRICS_TOKEN: ${TRACE_METRICS_TOKEN:-}
+    # SIGTERM lets the worker finish its current job; an unfinished job is recovered by
+    # another worker when its lease expires (docs/architecture/job-platform.md).
+    stop_grace_period: 60s
     depends_on: {migrate: {condition: service_completed_successfully}}
 
   worker-io:
@@ -46,6 +58,7 @@ services:
     build: {context: ., dockerfile: ops/platform.Dockerfile}
     command: ["python", "-m", "app.jobs.worker", "--queue", "io"]
     environment: *worker-env
+    stop_grace_period: 60s
     depends_on: {migrate: {condition: service_completed_successfully}}
 
   prometheus:
@@ -65,6 +78,18 @@ services:
       - ./ops/observability/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./ops/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports: ["127.0.0.1:${TRACE_GRAFANA_PORT:-3000}:3000"]
+
+  keycloak:
+    # Local sign-in provider for development only (TEN-02). The realm, client and synthetic
+    # users come from ops/keycloak/trace-realm.json; production uses TRACE_OIDC_* (ADR 0006).
+    profiles: [auth]
+    image: quay.io/keycloak/keycloak:26.3
+    command: ["start-dev", "--import-realm", "--http-port=8080"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-change-me-local-only}
+    volumes: ["./ops/keycloak/trace-realm.json:/opt/keycloak/data/import/trace-realm.json:ro"]
+    ports: ["127.0.0.1:${TRACE_KEYCLOAK_PORT:-8080}:8080"]
 
 volumes:
   pgdata:

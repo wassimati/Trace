@@ -7,7 +7,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 - Phase / priority / status: submission / P0 / todo
 - Reviewer: Aya 2
-- Depends on: PLT-07 (Wassim, todo)
+- Depends on: PLT-07 (Wassim, done)
 - Paths: README.md, docs/
 - Spec: docs/enterprise-review/16-assessment-and-recommendations.md
 - Acceptance:
@@ -16,7 +16,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## TEN-09 — Honest AI page: benchmark results from /api/benchmarks/latest and what AI did in this run
 
-- Phase / priority / status: submission / P1 / todo
+- Phase / priority / status: submission / P1 / in_review
 - Reviewer: Aya 2
 - Depends on: P0-06 (Wassim, done)
 - Paths: web/src/features/
@@ -27,7 +27,7 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## TEN-01 — App shell v2: org scope, auth routes, feature flags; real API mode never falls back to mocks
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Aya 2
 - Depends on: PLT-01 (Wassim, in_review)
 - Paths: web/src/app/, web/src/api/
@@ -38,9 +38,9 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## TEN-02 — Identity: OIDC adapter behind IdentityPort, BFF secure session, permission dependency
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Wassim
-- Depends on: PLT-02 (Wassim, todo)
+- Depends on: PLT-02 (Wassim, in_review)
 - Paths: backend/app/identity/
 - Spec: docs/adr/0006-identity-tenancy-rls.md
 - Acceptance:
@@ -50,9 +50,9 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## TEN-03 — Organizations and memberships API + UI
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Aya 2
-- Depends on: TEN-02 (Aya 1, todo)
+- Depends on: TEN-02 (Aya 1, in_review)
 - Paths: backend/app/api/v2/, web/src/features/
 - Spec: docs/architecture/security-tenancy.md
 - Acceptance:
@@ -60,9 +60,9 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## TEN-04 — Network CRUD API + UI (If-Match versions)
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Aya 2
-- Depends on: TEN-02 (Aya 1, todo), PLT-02 (Wassim, todo)
+- Depends on: TEN-02 (Aya 1, in_review), PLT-02 (Wassim, in_review)
 - Paths: backend/app/network/ (new), web/src/features/
 - Spec: docs/architecture/data-model.md
 - Acceptance:
@@ -71,9 +71,9 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## TEN-05 — Import: CSV/JSON upload -> validation job -> preview
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Aya 2
-- Depends on: PLT-03 (Wassim, todo), TEN-04 (Aya 1, todo)
+- Depends on: PLT-03 (Wassim, in_review), TEN-04 (Aya 1, in_review)
 - Paths: backend/app/imports/ (new), web/src/features/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
@@ -82,9 +82,9 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## TEN-06 — Snapshot activation API + UI
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Aya 2
-- Depends on: TEN-05 (Aya 1, todo), PLT-02 (Wassim, todo)
+- Depends on: TEN-05 (Aya 1, in_review), PLT-02 (Wassim, in_review)
 - Paths: backend/app/api/v2/, web/src/features/
 - Spec: docs/architecture/snapshot-v2.md
 - Acceptance:
@@ -93,9 +93,9 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## TEN-07 — Approval UI with stale-snapshot (409) handling
 
-- Phase / priority / status: v2 / P1 / todo
+- Phase / priority / status: v2 / P1 / in_review
 - Reviewer: Aya 2
-- Depends on: ENG-06 (Wassim, todo)
+- Depends on: ENG-06 (Wassim, in_review)
 - Paths: web/src/features/decision/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:
@@ -103,9 +103,9 @@ dependency is `done` or its contract is frozen (PLT-01).
 
 ## TEN-08 — Driver acknowledgement links and notification records
 
-- Phase / priority / status: v2 / P2 / todo
+- Phase / priority / status: v2 / P2 / in_review
 - Reviewer: Aya 2
-- Depends on: ENG-06 (Wassim, todo)
+- Depends on: ENG-06 (Wassim, in_review)
 - Paths: backend/app/notifications/ (new), web/src/features/
 - Spec: docs/implementation/FEATURE_SPECS.md
 - Acceptance:

@@ -30,7 +30,11 @@ def test_smoke_job_claim_execute_persist_progress(engines, tenants):
     assert created and job.status == JobStatus.QUEUED and job.queue == JobQueue.CPU
     assert run_one(store, JobQueue.CPU, "w1")
     done = store.get(a, job.job_id)
-    assert done.status == JobStatus.SUCCEEDED and done.result == {"echo": "hello", "steps": 2}
+    assert done.status == JobStatus.SUCCEEDED and done.result == {
+        "schema": "smoke.echo/1",
+        "echo": "hello",
+        "steps": 2,
+    }
     assert done.progress == 1.0 and done.attempt == 1
     events = store.events(a, job.job_id)
     assert [e.type.value for e in events] == [
@@ -188,7 +192,7 @@ def test_retries_are_bounded(engines, tenants):
         JobRequest(
             kind=JobKind.SMOKE_ECHO,
             idempotency_key="fail-0001",
-            payload={"fail": True, "steps": 1},
+            payload={"fail": "retryable", "steps": 1},
             max_attempts=2,
         ),
     )
@@ -197,9 +201,7 @@ def test_retries_are_bounded(engines, tenants):
             c.execute(text("UPDATE jobs SET run_after = now()"))
         assert run_one(store, JobQueue.CPU, "w1")
     view = store.get(a, job.job_id)
-    assert (
-        view.status == JobStatus.FAILED and view.attempt == 2 and view.error_code == "HANDLER_ERROR"
-    )
+    assert view.status == JobStatus.FAILED and view.attempt == 2 and view.error_code == "TRANSIENT"
     with migrator.begin() as c:
         c.execute(text("UPDATE jobs SET run_after = now()"))
     assert not run_one(store, JobQueue.CPU, "w1")
@@ -220,12 +222,14 @@ def test_cooperative_cancellation(engines, tenants):
     assert store.get(a, running.job_id).status == JobStatus.CANCELLED
 
 
-def test_unknown_job_kind_fails_explicitly(engines, tenants):
+def test_unknown_job_kind_fails_explicitly(engines, tenants, without_real_reports):
     app, _ = engines
     a, _ = tenants
     store = JobStore(app)
     job, _ = store.enqueue(
-        a, JobRequest(kind=JobKind.ANALYSIS_N1_SCAN, idempotency_key="n1-scan-01")
+        # no computation registered (fixture without_real_reports)
+        a,
+        JobRequest(kind=JobKind.ANALYSIS_ROBUSTNESS, idempotency_key="robustness-01"),
     )
     assert run_one(store, JobQueue.CPU, "w1")
     view = store.get(a, job.job_id)

@@ -2,7 +2,7 @@
   "oracle": {
     "id": "golden-v2-transfer-hold",
     "method": "Computed by hand from transfer_hold.snapshot.json and the rules in docs/engine-spec.md (load start, transfer readiness = inbound unload end + 20, cargo must be ready by the outbound loading start, delivery = unload end of the final leg, standard late = 50 + 2/min, critical unfulfilled = 3000). Never produced by running the engine. Arithmetic: README.md in this folder.",
-    "status": "DRAFT: hand-calculated by the foundation author; needs an independent re-check by a second team member (RES-* ticket)",
+    "status": "RE-CHECKED: hand-calculated by the foundation author (Wassim), independently recomputed by hand by Aya 2 on 2026-12-05 (RES-01); all values agree. Worked re-check: README.md in this folder.",
     "incident": {"id": "INC-G2", "type": "VEHICLE_BREAKDOWN", "target_vehicle_id": "V-1", "at": 450, "repair_min": 60, "decision_time": 450}
   },
   "scenarios": {
