@@ -87,6 +87,7 @@ function Attribution({ orgId, analysisId, planId, analysis }: { orgId: string; a
                   <span className="text-muted-foreground">
                     without it: {signedEur(c.objective_delta.amount_minor, c.objective_delta.currency ?? 'EUR')}
                     {c.critical_breaches_delta !== 0 && ` · ${c.critical_breaches_delta > 0 ? '+' : ''}${c.critical_breaches_delta} critical`}
+                    {c.objective_delta.amount_minor < 0 && ' · cheaper without it, but that variant may break a rule'}
                   </span>
                 </li>
               ))}
@@ -94,6 +95,8 @@ function Attribution({ orgId, analysisId, planId, analysis }: { orgId: string; a
           )}
           <p className="text-xs text-muted-foreground">
             Each line is the engine's result for the plan with that one action left out ({attribution.data.method}).
+            A lower cost without an action does not mean the plan is better without it: the variant can be
+            one the rules do not allow, which this view cannot show yet.
           </p>
         </>
       )}

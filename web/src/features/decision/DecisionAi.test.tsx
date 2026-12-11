@@ -108,7 +108,10 @@ describe('Decisions: explanations and AI (AI-10, AI-11, AI-14)', () => {
             plan_id: 'P-1',
             method: 'leave-one-out',
             provenance: PROVENANCE,
-            contributions: [{ action_index: 0, objective_delta: money(10_100), critical_breaches_delta: 1 }],
+            contributions: [
+              { action_index: 0, objective_delta: money(10_100), critical_breaches_delta: 1 },
+              { action_index: 1, objective_delta: money(-2_500), critical_breaches_delta: 0 },
+            ],
           })
         if (url === `${BASE}/analyses/an-9/scenarios/S-1`)
           return json(detail([{ type: 'HOLD_DEPARTURE', leg_id: 'L-11', minutes: 20 }], 65))
@@ -131,6 +134,8 @@ describe('Decisions: explanations and AI (AI-10, AI-11, AI-14)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'What each action does' }))
     expect(await screen.findByText('Hold L-11 for 20 min')).toBeInTheDocument()
     expect(screen.getByText(/without it: \+€101.00 · \+1 critical/)).toBeInTheDocument()
+    // a negative delta is never presented as a saving: the variant may not be allowed
+    expect(screen.getByText(/cheaper without it, but that variant may break a rule/)).toBeInTheDocument()
 
     await userEvent.selectOptions(screen.getByLabelText('Why not this plan?'), 'P-2')
     expect(await screen.findByText('P-2 delivers one critical shipment late')).toBeInTheDocument()
