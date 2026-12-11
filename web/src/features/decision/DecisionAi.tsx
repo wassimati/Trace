@@ -96,7 +96,10 @@ function Attribution({ orgId, analysisId, planId, analysis }: { orgId: string; a
               {attribution.data.contributions.map((c) => (
                 <li key={c.action_index} className="flex flex-wrap justify-between gap-3 px-3 py-2">
                   <span>
-                    {actions[c.action_index] ? describeAction(actions[c.action_index]) : `Action ${c.action_index + 1}`}
+                    {(() => {
+                      const action = actions[c.action_index]
+                      return action ? describeAction(action) : `Action ${c.action_index + 1}`
+                    })()}
                   </span>
                   <span className="text-muted-foreground">
                     without it: {signedEur(c.objective_delta.amount_minor, c.objective_delta.currency ?? 'EUR')}
