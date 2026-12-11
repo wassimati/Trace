@@ -120,7 +120,10 @@ describe('Decisions: explanations and AI (AI-10, AI-11, AI-14)', () => {
             chosen_plan_id: 'P-1',
             alternative_plan_id: 'P-2',
             decisive_differences: ['P-2 delivers one critical shipment late'],
-            deltas: [{ metric: 'late', chosen: 0, alternative: 1 }],
+            deltas: [
+              { metric: 'late', chosen: 0, alternative: 1 },
+              { metric: 'objective_minor', chosen: 6_500, alternative: 330_000 },
+            ],
             evidence_ids: ['ev-1'],
             grounded: false,
             provenance: PROVENANCE,
@@ -140,6 +143,8 @@ describe('Decisions: explanations and AI (AI-10, AI-11, AI-14)', () => {
     await userEvent.selectOptions(screen.getByLabelText('Why not this plan?'), 'P-2')
     expect(await screen.findByText('P-2 delivers one critical shipment late')).toBeInTheDocument()
     expect(screen.getByText(/could not verify every figure/)).toBeInTheDocument()
+    expect(screen.getByText('Total cost')).toBeInTheDocument()
+    expect(screen.getByText('€3,300.00')).toBeInTheDocument() // minor units shown as money
   })
 
   it('the recommended plan is refused with SAME_PLAN and a switched-off feature says so', async () => {

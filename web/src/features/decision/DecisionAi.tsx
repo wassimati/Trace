@@ -11,6 +11,20 @@ import { aiErrorText } from './describeIncident'
 const eur = (minor: number, currency = 'EUR') =>
   new Intl.NumberFormat('en-IE', { style: 'currency', currency }).format(minor / 100)
 
+// Metric keys of ContrastiveExplanation.deltas (app.recovery.explain); unknown keys are shown as sent.
+const METRICS: Record<string, { label: string; money?: boolean; unit?: string }> = {
+  objective_minor: { label: 'Total cost', money: true },
+  critical_breaches: { label: 'Critical shipments missed or late' },
+  total_late_min: { label: 'Total lateness', unit: 'min' },
+  unfulfilled: { label: 'Shipments not delivered' },
+  action_count: { label: 'Actions' },
+}
+const metricValue = (metric: string, value: number) => {
+  const m = METRICS[metric]
+  if (m?.money) return eur(value)
+  return m?.unit ? `${value} ${m.unit}` : String(value)
+}
+
 const signedEur = (minor: number, currency = 'EUR') => `${minor > 0 ? '+' : ''}${eur(minor, currency)}`
 
 function ErrorLine({ error }: { error: unknown }) {
@@ -150,9 +164,9 @@ function WhyNot({ orgId, analysisId, planIds }: { orgId: string; analysisId: str
               <tbody>
                 {why.data.deltas.map((d) => (
                   <tr key={d.metric}>
-                    <td className="pr-4">{d.metric}</td>
-                    <td className="pr-4">{d.chosen}</td>
-                    <td>{d.alternative}</td>
+                    <td className="pr-4">{METRICS[d.metric]?.label ?? d.metric}</td>
+                    <td className="pr-4">{metricValue(d.metric, d.chosen)}</td>
+                    <td>{metricValue(d.metric, d.alternative)}</td>
                   </tr>
                 ))}
               </tbody>
