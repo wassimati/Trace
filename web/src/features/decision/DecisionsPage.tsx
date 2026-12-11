@@ -21,7 +21,7 @@ import {
 import { ME_KEY, ORGS_KEY } from '@/features/account/keys'
 import { PracticeBanner } from '@/features/account/PracticeBanner'
 import { Button } from '@/ui/primitives/button'
-import { LoadingState } from '@/ui/states'
+import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { DecisionAi } from './DecisionAi'
 import { aiErrorText, describeDraft, describeIncident } from './describeIncident'
@@ -73,6 +73,13 @@ export function DecisionsPage() {
       ) : (
         <>
           {snapshots.isPending && <LoadingState label="Loading…" />}
+          {snapshots.isError && (
+            <ErrorState
+              title="Could not load the snapshots"
+              message={aiErrorText(snapshots.error)}
+              onRetry={() => void snapshots.refetch()}
+            />
+          )}
           {snapshots.data && !active && (
             <p className="rounded-md border border-border-strong bg-card p-5">
               No snapshot is switched on yet.{' '}
@@ -316,7 +323,14 @@ function Incidents({
     retry: false,
   })
   if (incidents.isPending) return <LoadingState label="Loading incidents…" />
-  if (incidents.isError) return <p className="text-destructive">Incidents could not be loaded: {incidents.error.message}</p>
+  if (incidents.isError)
+    return (
+      <ErrorState
+        title="Incidents could not be loaded"
+        message={aiErrorText(incidents.error)}
+        onRetry={() => void incidents.refetch()}
+      />
+    )
   if (incidents.data.length === 0) return <p className="text-muted-foreground">No breakdown reported yet.</p>
   return (
     <section aria-labelledby="inc-h" className="space-y-3">
@@ -365,7 +379,11 @@ function IncidentCard({
           </Button>
         )}
       </div>
-      {start.isError && <p className="mt-2 text-sm text-destructive">{start.error.message}</p>}
+      {start.isError && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          The check could not start: {aiErrorText(start.error)}
+        </p>
+      )}
       {analysisId && (
         <Analysis
           orgId={orgId}
@@ -503,7 +521,10 @@ function Analysis({
 
 function DecisionLog({ orgId }: { orgId: string }) {
   const log = useQuery({ queryKey: ['v2', 'decisions', orgId], queryFn: ({ signal }) => listDecisions(orgId, { signal }), retry: false })
-  if (!log.data || log.data.length === 0) return null
+  if (log.isPending) return <LoadingState label="Loading approved plans…" />
+  if (log.isError)
+    return <ErrorState title="Approved plans could not be loaded" message={aiErrorText(log.error)} onRetry={() => void log.refetch()} />
+  if (log.data.length === 0) return <p className="text-sm text-muted-foreground">No plan approved yet.</p>
   return (
     <section aria-labelledby="log-h" className="rounded-md border border-border-strong bg-card">
       <h2 id="log-h" className="border-b border-border-strong bg-panel-header px-5 py-3 text-lg font-semibold">

@@ -215,6 +215,29 @@ describe('Decisions: explanations and AI (AI-10, AI-11, AI-14)', () => {
   })
 })
 
+describe('Decisions: loading, empty and error states', () => {
+  it('failed snapshot and incident lists show an error with a retry, not an empty page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      server((url) => (url.startsWith(`${BASE}/snapshots`) ? apiError(500, 'INTERNAL', 'boom') : undefined)),
+    )
+    renderAt(`/account/orgs/${ORG}/decisions`)
+    expect(await screen.findByText('Could not load the snapshots')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /try again|retry/i }).length).toBeGreaterThan(0)
+    expect(await screen.findByText('No plan approved yet.')).toBeInTheDocument()
+  })
+
+  it('a check that may not start (403) says why', async () => {
+    vi.stubGlobal(
+      'fetch',
+      server((url, init) => (url === `${BASE}/analyses` && init.method === 'POST' ? apiError(403, 'FORBIDDEN', 'no') : undefined)),
+    )
+    renderAt(`/account/orgs/${ORG}/decisions`)
+    await userEvent.click(await screen.findByRole('button', { name: 'Find fixes' }))
+    expect(await screen.findByText('The check could not start: Your role does not allow this here.')).toBeInTheDocument()
+  })
+})
+
 describe('Decisions: describe an incident in words (AI-12)', () => {
   it('fills in the form from the text and never reports on its own', async () => {
     const fetch = server((url, init) => {

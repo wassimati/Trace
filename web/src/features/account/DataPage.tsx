@@ -215,7 +215,7 @@ function Snapshots({ orgId, canActivate }: { orgId: string; canActivate: boolean
       </div>
       <div className="p-5">
         {list.isPending && <LoadingState label="Loading…" />}
-        {list.isError && <ErrorState title="Could not load" message={list.error.message} />}
+        {list.isError && <ErrorState title="Could not load" message={list.error.message} onRetry={() => void list.refetch()} />}
         {list.data && list.data.length === 0 && (
           <p className="text-muted-foreground">No snapshot yet. Import a good file to make the first one.</p>
         )}
