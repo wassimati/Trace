@@ -1,15 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import { CircleAlert, CircleCheck } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { ApiRequestError, getHealth } from '@/api/client'
 import { useDemoMode } from '@/api/demoMode'
+import { isPractice } from '@/api/practice'
+import { useCurrentOrg } from '@/features/account/useCurrentOrg'
 import { CardSkeleton } from '@/ui/skeleton'
-import { ErrorState } from '@/ui/states'
+import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
 import { CostChart } from './CostChart'
 import { FleetList } from './FleetList'
 import { IncidentCard } from './IncidentCard'
 import { NetworkMap } from './NetworkMap'
+import { OrgOverview } from './OrgOverview'
 import { OperationsSummary } from './OperationsSummary'
 import { PlanCompare } from './PlanCompare'
 import { useOverview } from './useOverview'
@@ -23,6 +28,46 @@ import { useOverview } from './useOverview'
  */
 export function OverviewPage() {
   useDocumentTitle('Overview')
+  const { me, orgs, org, real, pending } = useCurrentOrg()
+  if (!isPractice() && pending) return <LoadingState label="Loading your organization…" />
+  if (real && org) {
+    return (
+      <div className="mx-auto max-w-[1400px] space-y-6 px-4 py-6 lg:px-6">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{org.name} · your delivery network</p>
+        </div>
+        <OrgOverview org={org} />
+        <SystemStatus />
+      </div>
+    )
+  }
+  const orgError = real ? orgs.error : null
+  return (
+    <DemoOverview
+      notice={
+        orgError ? (
+          <ErrorState
+            title="Could not load your organization"
+            message={errorText(orgError)}
+            onRetry={() => void orgs.refetch()}
+          />
+        ) : real && me.isSuccess && orgs.isSuccess && !org ? (
+          <p role="note" className="rounded-md border border-border-strong bg-card p-4 text-sm">
+            You are not in an organization yet, so this page shows the demo network.{' '}
+            <Link to="/account" className="font-medium text-primary hover:underline">
+              Create or join one in your account
+            </Link>{' '}
+            to see your own.
+          </p>
+        ) : null
+      }
+    />
+  )
+}
+
+/** The demo network's day, for practice accounts and users without an organization. */
+function DemoOverview({ notice }: { notice: ReactNode }) {
   const { world, index, story, details, detailsPending, detailsError, retryDetails } = useOverview()
   const incident = story.data?.incident
 
@@ -34,6 +79,8 @@ export function OverviewPage() {
           {world.data?.synthetic ? 'Demo delivery network · synthetic data, no real company' : 'Your delivery network today'}
         </p>
       </div>
+
+      {notice}
 
       {story.isPending ? (
         <CardSkeleton label="Loading today's disruption…" className="h-56" />

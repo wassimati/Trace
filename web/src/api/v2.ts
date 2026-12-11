@@ -14,8 +14,13 @@ import { getDataMode } from './mode'
 import { isPractice, practiceApi } from './practice'
 import type {
   Acknowledgement,
+  Action,
+  ActionAttribution,
   AnalysisView,
   ApiError,
+  ClarificationRequest,
+  ContrastiveExplanation,
+  CopilotReply,
   DecisionRecord,
   ImportValidationReport,
   IncidentDraft,
@@ -28,6 +33,7 @@ import type {
   NetworkEntity,
   NetworkRecord,
   Organization,
+  ScenarioDetail,
   SnapshotSummary,
 } from './types'
 
@@ -325,5 +331,90 @@ export function getVulnerabilities(orgId: string, opts: { signal?: AbortSignal }
 export function getRobustness(orgId: string, analysisId: string, opts: { signal?: AbortSignal } = {}): Promise<RobustnessReport> {
   return v2<RobustnessReport>(orgPath(orgId, `analyses/${encodeURIComponent(analysisId)}/robustness`), {
     signal: opts.signal,
+  })
+}
+
+// ---- Explanations and AI (AI-10 why-not / attribution, AI-11 my plan, AI-12 intake, AI-14 copilot) --
+// Every figure in these answers comes from the deterministic engine; the model (when the server
+// has AI on) only reads free text. With AI off the server still answers with its rules.
+
+const analysisPath = (orgId: string, analysisId: string, rest: string) =>
+  orgPath(orgId, `analyses/${encodeURIComponent(analysisId)}/${rest}`)
+
+/** Full result of one evaluated plan of an analysis (actions, outcomes, violations). */
+export function getScenarioDetail(
+  orgId: string,
+  analysisId: string,
+  scenarioId: string,
+  opts: { signal?: AbortSignal } = {},
+): Promise<ScenarioDetail> {
+  return v2<ScenarioDetail>(analysisPath(orgId, analysisId, `scenarios/${encodeURIComponent(scenarioId)}`), {
+    signal: opts.signal,
+  })
+}
+
+/** Why the recommended plan rather than `planId` (422 SAME_PLAN for the recommended plan itself). */
+export function getWhyNot(
+  orgId: string,
+  analysisId: string,
+  planId: string,
+  opts: { signal?: AbortSignal } = {},
+): Promise<ContrastiveExplanation> {
+  return v2<ContrastiveExplanation>(analysisPath(orgId, analysisId, `why-not/${encodeURIComponent(planId)}`), {
+    signal: opts.signal,
+  })
+}
+
+/** What each action of a plan contributes (leave-one-out, evaluated by the engine). */
+export function getAttribution(
+  orgId: string,
+  analysisId: string,
+  planId: string,
+  opts: { signal?: AbortSignal } = {},
+): Promise<ActionAttribution> {
+  return v2<ActionAttribution>(analysisPath(orgId, analysisId, `attribution/${encodeURIComponent(planId)}`), {
+    signal: opts.signal,
+  })
+}
+
+/** The operator's own plan, evaluated by the same engine. Read-only: nothing is applied. */
+export function evaluateMyPlan(orgId: string, analysisId: string, actions: Action[]): Promise<ScenarioDetail> {
+  return v2<ScenarioDetail>(analysisPath(orgId, analysisId, 'my-plan'), {
+    method: 'POST',
+    body: JSON.stringify({ id: 'P-OPERATOR-draft', source: 'OPERATOR', actions, rationale: 'Operator plan' }),
+  })
+}
+
+/** Result of reading a free-text report: a draft to check, or a question back. Never submitted. */
+export type IntakeResult = { kind: 'draft'; draft: IncidentDraft } | { kind: 'clarify'; request: ClarificationRequest }
+
+export async function intakeIncident(orgId: string, text: string, snapshotId: string): Promise<IntakeResult> {
+  try {
+    const draft = await v2<IncidentDraft>(orgPath(orgId, 'incidents:intake'), {
+      method: 'POST',
+      body: JSON.stringify({ text, snapshot_id: snapshotId }),
+    })
+    return { kind: 'draft', draft }
+  } catch (e) {
+    if (e instanceof ApiRequestError && e.status === 422 && e.code === 'CLARIFICATION_NEEDED') {
+      const d = e.details as Partial<ClarificationRequest>
+      return {
+        kind: 'clarify',
+        request: {
+          question: d.question ?? e.message,
+          missing_fields: d.missing_fields ?? [],
+          candidate_ids: d.candidate_ids ?? [],
+        },
+      }
+    }
+    throw e
+  }
+}
+
+/** A question about an analysed incident; the answer's statements come from the engine. */
+export function askCopilot(orgId: string, analysisId: string, text: string): Promise<CopilotReply> {
+  return v2<CopilotReply>(orgPath(orgId, 'copilot/messages'), {
+    method: 'POST',
+    body: JSON.stringify({ analysis_id: analysisId, text }),
   })
 }

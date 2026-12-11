@@ -6,7 +6,7 @@ import { isPractice } from '@/api/practice'
 import { getAnalysis, getMe, getRobustness, getVulnerabilities, listIncidents, listSnapshots, startReport } from '@/api/v2'
 import { ME_KEY } from '@/features/account/keys'
 import { Button } from '@/ui/primitives/button'
-import { LoadingState } from '@/ui/states'
+import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { RobustnessView } from './RobustnessView'
 import { VulnerabilityView } from './VulnerabilityView'
@@ -111,6 +111,8 @@ export function ResiliencePage() {
         </p>
       ) : snapshots.isLoading ? (
         <LoadingState label="Loading your network" />
+      ) : snapshots.isError ? (
+        <ErrorState title="Could not load your network" message={snapshots.error.message} onRetry={() => void snapshots.refetch()} />
       ) : !active ? (
         <p role="status" className="rounded border border-border p-3 text-sm">
           No active network snapshot yet. Activate one on the Data page first.

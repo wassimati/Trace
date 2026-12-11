@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError } from './client'
-import { createOrg, getMe, logout, putMember } from './v2'
+import { askCopilot, createOrg, evaluateMyPlan, getAttribution, getMe, getWhyNot, intakeIncident, logout, putMember } from './v2'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -55,5 +55,46 @@ describe('v2 client (TEN-01)', () => {
     await putMember('o1', { user_id: 'u2', permissions: ['org:read'] })
     expect(fetch.mock.calls[0]![0]).toBe('/api/v2/orgs/o1/memberships/u2')
     await expect(logout()).resolves.toBeUndefined()
+  })
+})
+
+describe('v2 client: explanations and AI (AI-10, AI-11, AI-12, AI-14)', () => {
+  const ORG = 'o-1'
+  it('reads why-not and attribution under the analysis, with ids escaped', async () => {
+    const fetch = vi.fn(async () => json({}))
+    vi.stubGlobal('fetch', fetch)
+    await getWhyNot(ORG, 'an 1', 'P/2')
+    await getAttribution(ORG, 'an-1', 'P-1')
+    expect(fetch.mock.calls.map((c) => (c as unknown[])[0])).toEqual([
+      '/api/v2/orgs/o-1/analyses/an%201/why-not/P%2F2',
+      '/api/v2/orgs/o-1/analyses/an-1/attribution/P-1',
+    ])
+  })
+
+  it('posts my plan as an OPERATOR plan and a copilot question with the CSRF header', async () => {
+    const fetch = vi.fn<(u: string, i?: RequestInit) => Promise<Response>>(async () => json({}))
+    vi.stubGlobal('fetch', fetch)
+    await evaluateMyPlan(ORG, 'an-1', [{ type: 'HOLD_DEPARTURE', leg_id: 'L-1', minutes: 15 }])
+    await askCopilot(ORG, 'an-1', 'why?')
+    const [myPlan, copilot] = fetch.mock.calls
+    expect(myPlan![0]).toBe('/api/v2/orgs/o-1/analyses/an-1/my-plan')
+    expect(JSON.parse(myPlan![1]!.body as string)).toMatchObject({ source: 'OPERATOR', actions: [{ type: 'HOLD_DEPARTURE' }] })
+    expect(copilot![0]).toBe('/api/v2/orgs/o-1/copilot/messages')
+    expect(copilot![1]!.headers).toMatchObject({ 'X-TRACE-CSRF': '1' })
+  })
+
+  it('intake gives back a draft, or the question on 422 CLARIFICATION_NEEDED; other errors still throw', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ kind: 'VEHICLE_BREAKDOWN', subject_id: 'T-1' })))
+    expect(await intakeIncident(ORG, 'x', 'snap')).toMatchObject({ kind: 'draft', draft: { subject_id: 'T-1' } })
+
+    const clarify = { code: 'CLARIFICATION_NEEDED', message: 'm', details: { question: 'Which?', candidate_ids: ['T-1'] } }
+    vi.stubGlobal('fetch', vi.fn(async () => json({ error: clarify }, 422)))
+    expect(await intakeIncident(ORG, 'x', 'snap')).toEqual({
+      kind: 'clarify',
+      request: { question: 'Which?', missing_fields: [], candidate_ids: ['T-1'] },
+    })
+
+    vi.stubGlobal('fetch', vi.fn(async () => json({ error: { code: 'AI_DISABLED', message: 'off' } }, 503)))
+    await expect(intakeIncident(ORG, 'x', 'snap')).rejects.toMatchObject({ status: 503 })
   })
 })
