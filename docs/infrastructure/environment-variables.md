@@ -13,7 +13,9 @@ secrets), never into issues, PRs, chat or documents.
 | `GEMINI_API_KEY` | Gemini key, backend only | **yes** | unset | unset | — | optional |
 | `GEMINI_MODEL` | model id | no | unset | unset | — | optional |
 | `TRACE_MAX_LLM_CALLS` | per-run LLM calls (0–10) | no | default 4 | 4 | — | 4 |
-| `TRACE_DAILY_LLM_CALL_LIMIT` | daily cap; 0 = none allowed | no | default 0 | 0 | — | 0 |
+| `TRACE_DAILY_LLM_CALL_LIMIT` | daily cap; 0 = none allowed. V2: enforced globally in PostgreSQL (`trace_llm_take`, migration 0009, D-84) | no | default 0 | 0 | — | 0 |
+| `TRACE_ORG_CREATOR_APPROVAL_LIMIT_MINOR` | approval limit of the member who creates an organization, minor units (issue #40, option b, D-85). **Unset = default deny**: the creator cannot approve and cannot delegate approval | no | — | team decision (unset until decided) | — | unset (the local journey passes 500000 on the command line) |
+| `TRACE_ORG_CREATOR_APPROVAL_CURRENCY` | currency of that limit | no | — | EUR | — | EUR |
 | `TRACE_LLM_TIMEOUT_SECONDS` | per call | no | default 30 | 30 | — | 30 |
 | `TRACE_MAX_SIMULATIONS` | v1 search budget | no | default 100 | — | — | 100 |
 | `TRACE_DB_PATH` | v1 SQLite (sessions, runs) | no | default (ephemeral) | default | — | ./data/… |

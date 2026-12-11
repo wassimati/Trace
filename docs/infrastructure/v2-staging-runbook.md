@@ -118,6 +118,7 @@ Register one confidential web client:
    | `TRACE_OIDC_ISSUER`, `TRACE_OIDC_CLIENT_ID`, `TRACE_OIDC_CLIENT_SECRET` * | from step 3 |
    | `TRACE_OIDC_REDIRECT_URI` | `https://<staging service>.onrender.com/api/v2/auth/callback` |
    | `TRACE_METRICS_ENABLED` | `false` (no scraper on Render Free; `/metrics` stays off) |
+   | `TRACE_ORG_CREATOR_APPROVAL_LIMIT_MINOR` | **team decision (D-85)**. Unset = nobody in a new organization can approve or delegate approval (default deny). Set only the agreed value, e.g. `500000` for €5,000 |
 
    **Never set:** `TRACE_MIGRATION_DATABASE_URL`, `TRACE_DEV_AUTH`, `GEMINI_API_KEY` (only after the
    team's decision in `providers.md`), any paid add-on, Redis or Kafka (`architecture.md` §4: no
@@ -126,7 +127,9 @@ Register one confidential web client:
    Manual Deploy → that commit.
 6. Check after deploy: `/api/health` 200, `/api/v2/health` 200, sign-in redirects to the provider,
    and an import → activate → incident → analysis → approval with test accounts (the local journey
-   in `docs/implementation/SHARED_BASELINE.md`).
+   in `docs/implementation/SHARED_BASELINE.md`). Migration head must be `0009_llm_daily_quota`.
+   Without `GEMINI_API_KEY` the AI endpoints (why-not, attribution, my-plan, intake, copilot) answer
+   from the deterministic rules and the engine only; that is the expected staging state.
 
 ## What stays unchanged
 
