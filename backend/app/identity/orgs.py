@@ -34,10 +34,12 @@ def check_grant(caller: TenantContext, body: MembershipUpsert) -> None:
             raise Forbidden(
                 "you cannot grant sites outside your own scope", site_ids=sorted(outside)
             )
-    own = caller.approval_limit
-    if own is not None:
-        granted = body.approval_limit
-        if granted is None:
-            raise Forbidden("you cannot grant an unlimited approval limit")
+    # approval_limit None = "may not approve" (frozen contract, TenantContext.can_approve), so
+    # None is the smallest grant, never "unlimited" (issue #40): a caller without an approval
+    # right can grant none; a caller with limit X can grant none, or at most X in X's currency.
+    own, granted = caller.approval_limit, body.approval_limit
+    if granted is not None:
+        if own is None:
+            raise Forbidden("you cannot grant an approval right you do not hold")
         if granted.currency != own.currency or granted.amount_minor > own.amount_minor:
             raise Forbidden("you cannot grant an approval limit above your own")

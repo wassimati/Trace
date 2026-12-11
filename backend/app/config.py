@@ -34,6 +34,11 @@ class Settings(BaseSettings):
 
     trace_max_llm_calls: int = Field(default=4, ge=0, le=10)
     trace_daily_llm_call_limit: int = Field(default=0, ge=0)
+    trace_org_creator_approval_limit_minor: int | None = Field(default=None, ge=0)
+    """Issue #40, option (b): the approval limit (minor units, in
+    `trace_org_creator_approval_currency`) of the member who creates an organization. Unset
+    (default) = the creator may not approve (default deny), and so cannot delegate approval."""
+    trace_org_creator_approval_currency: str = Field(default="EUR", pattern="^[A-Z]{3}$")
     trace_max_simulations: int = Field(default=100, ge=1, le=1000)
     trace_llm_timeout_seconds: float = Field(default=30, gt=0, le=120)
 
