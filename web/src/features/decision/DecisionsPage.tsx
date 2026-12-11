@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, RefreshCw, TriangleAlert } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
 import { ApiRequestError } from '@/api/client'
 import { isPractice } from '@/api/practice'
 import type { AnalysisScenario, AnalysisView, IncidentDraft, IncidentView, SnapshotSummary } from '@/api/types'
@@ -120,6 +120,11 @@ const toHhmm = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2,
  */
 function ReportForm({ orgId, active }: { orgId: string; active: SnapshotSummary }) {
   const queryClient = useQueryClient()
+  // "Report incident" in the menu opens this page at #report
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#report') document.getElementById('report')?.scrollIntoView?.({ block: 'start' })
+  }, [hash])
   const [kind, setKind] = useState<IncidentKind>('VEHICLE_BREAKDOWN')
   const spec = KINDS.find((k) => k.kind === kind) ?? KINDS[0]!
   const subjects = useQuery({
@@ -160,7 +165,7 @@ function ReportForm({ orgId, active }: { orgId: string; active: SnapshotSummary 
   }
   const input = 'h-9 rounded-md border border-input bg-background px-3 text-sm font-normal'
   return (
-    <div className="space-y-4 rounded-md border border-border-strong bg-card p-5">
+    <div id="report" className="scroll-mt-20 space-y-4 rounded-md border border-border-strong bg-card p-5">
       <h2 className="text-lg font-semibold">Report an incident</h2>
       <DescribeInWords orgId={orgId} active={active} onDraft={fill} />
       <form onSubmit={submit} aria-label="Incident details" className="flex flex-wrap items-end gap-3">

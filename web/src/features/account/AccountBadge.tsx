@@ -5,8 +5,7 @@ import { isPractice } from '@/api/practice'
 import { getMe, listOrgs } from '@/api/v2'
 import { ME_KEY, ORGS_KEY } from './keys'
 import { roleName } from './roles'
-
-const SCOPE_KEY = 'trace.org'
+import { SCOPE_KEY } from './useCurrentOrg'
 
 /**
  * Who is signed in and which organization they are working in (TEN-01, Aya 1). The
