@@ -131,3 +131,18 @@ transfers only, so no reassignment or hold is tried by the search at that size (
 evaluates its reassignment). The best objective found was EUR 25 at every generated size. The
 evaluation count stays 102, so analysis time grows with the cost of one evaluation, not with the
 number of candidates.
+
+## Re-measurement 2026-12-11 (250 class only, after the merged hot-path work #39)
+
+`scripts/bench_scale.py --sizes 250` on `feat/v2-wassim-completion`, same laptop, **heavily loaded**
+(load average 35–97 during the runs; other containers running). 30 reps per evaluation, 10 analysis
+runs per seed. Raw JSON not committed (the run used a scratch output path); numbers copied as printed.
+
+| Seed | analysis p95 wall | analysis p95 CPU | analysis p50 wall | peak RSS |
+|---|---|---|---|---|
+| 7 | 6.57 s | 4.90 s | 5.28 s | 103.8 MiB |
+| 11 | 21.34 s (n = 10: the p95 is the single slowest run) | 5.14 s | 5.84 s | 105.3 MiB |
+
+Verdict: CPU time dropped about 3× and memory about 2.5× against the 2026-12-05 figures above. The ≤ 15 s
+wall target is met for seed 7 and **not** for seed 11 on this loaded machine, so the target is
+not claimed as met. Needs a run on a quiet machine. The 2,500 class was not re-measured.
