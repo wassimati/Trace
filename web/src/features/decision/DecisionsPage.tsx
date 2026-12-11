@@ -4,12 +4,13 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiRequestError } from '@/api/client'
 import { isPractice } from '@/api/practice'
-import type { AnalysisScenario, AnalysisView, IncidentView, SnapshotSummary } from '@/api/types'
+import type { AnalysisScenario, AnalysisView, IncidentDraft, IncidentView, SnapshotSummary } from '@/api/types'
 import {
   analyzeIncident,
   approvePlan,
   getAnalysis,
   getMe,
+  intakeIncident,
   listDecisions,
   listIncidents,
   listNetwork,
@@ -22,9 +23,13 @@ import { PracticeBanner } from '@/features/account/PracticeBanner'
 import { Button } from '@/ui/primitives/button'
 import { LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
+import { DecisionAi } from './DecisionAi'
+import { aiErrorText, describeDraft, describeIncident } from './describeIncident'
 
 const eur = (minor: number, currency = 'EUR') =>
   new Intl.NumberFormat('en-IE', { style: 'currency', currency }).format(minor / 100)
+
+type IncidentKind = IncidentDraft['kind']
 
 const toMinutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number)
@@ -78,7 +83,14 @@ export function DecisionsPage() {
             </p>
           )}
           {active && perms.includes('incident:report') && <ReportForm orgId={orgId} active={active} />}
-          {active && <Incidents orgId={orgId} active={active} canApprove={perms.includes('decision:approve')} />}
+          {active && (
+            <Incidents
+              orgId={orgId}
+              active={active}
+              canApprove={perms.includes('decision:approve')}
+              canRun={perms.includes('analysis:run')}
+            />
+          )}
           {perms.includes('decision:read') && <DecisionLog orgId={orgId} />}
         </>
       )}
@@ -86,27 +98,52 @@ export function DecisionsPage() {
   )
 }
 
+const KINDS: {
+  kind: IncidentKind
+  label: string
+  subject: string
+  entity: 'vehicles' | 'drivers' | 'sites' | 'legs'
+  minutes: string
+}[] = [
+  { kind: 'VEHICLE_BREAKDOWN', label: 'A truck breaks down', subject: 'Truck', entity: 'vehicles', minutes: 'Repair takes (min)' },
+  { kind: 'DRIVER_UNAVAILABLE', label: 'A driver is unavailable', subject: 'Driver', entity: 'drivers', minutes: 'For (min)' },
+  { kind: 'SITE_DISRUPTION', label: 'A site is closed', subject: 'Site', entity: 'sites', minutes: 'For (min)' },
+  { kind: 'LEG_DELAY', label: 'A trip is delayed', subject: 'Trip', entity: 'legs', minutes: 'Delay (min)' },
+]
+
+const toHhmm = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+
+/**
+ * Report an incident. "Describe it in words" (AI-12) reads a free-text report on the server and
+ * only fills in this form: the operator checks it and presses Report. Nothing is reported
+ * automatically, and a question comes back when the text is not clear enough.
+ */
 function ReportForm({ orgId, active }: { orgId: string; active: SnapshotSummary }) {
   const queryClient = useQueryClient()
-  const trucks = useQuery({
-    queryKey: ['v2', 'network', orgId, 'vehicles'],
-    queryFn: ({ signal }) => listNetwork(orgId, 'vehicles', { signal }),
+  const [kind, setKind] = useState<IncidentKind>('VEHICLE_BREAKDOWN')
+  const spec = KINDS.find((k) => k.kind === kind) ?? KINDS[0]!
+  const subjects = useQuery({
+    queryKey: ['v2', 'network', orgId, spec.entity],
+    queryFn: ({ signal }) => listNetwork(orgId, spec.entity, { signal }),
     retry: false,
   })
-  const [truck, setTruck] = useState('')
+  const [subject, setSubject] = useState('')
   const [at, setAt] = useState('08:20')
   const [repair, setRepair] = useState('90')
+  const [sourceText, setSourceText] = useState<string | null>(null)
+  const chosen = subject || subjects.data?.[0]?.id || ''
   const report = useMutation({
     mutationFn: () =>
       reportIncident(orgId, {
-        kind: 'VEHICLE_BREAKDOWN',
-        subject_id: truck || trucks.data?.[0]?.id || '',
+        kind,
+        subject_id: chosen,
         snapshot_id: active.snapshot_id,
         at_min: toMinutes(at),
         expected_duration_min: Number(repair),
         reported_at: new Date().toISOString(),
         proposed_by: 'HUMAN',
         missing_fields: [],
+        ...(sourceText ? { source_text: sourceText } : {}),
       }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['v2', 'incidents', orgId] }),
   })
@@ -114,56 +151,160 @@ function ReportForm({ orgId, active }: { orgId: string; active: SnapshotSummary 
     e.preventDefault()
     report.mutate()
   }
+  const fill = (d: IncidentDraft, text: string) => {
+    setKind(d.kind)
+    setSubject(d.subject_id)
+    setAt(toHhmm(d.at_min))
+    if (d.expected_duration_min) setRepair(String(d.expected_duration_min))
+    setSourceText(text)
+  }
+  const input = 'h-9 rounded-md border border-input bg-background px-3 text-sm font-normal'
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-end gap-3 rounded-md border border-border-strong bg-card p-5">
-      <h2 className="w-full text-lg font-semibold">Report a breakdown</h2>
+    <div className="space-y-4 rounded-md border border-border-strong bg-card p-5">
+      <h2 className="text-lg font-semibold">Report an incident</h2>
+      <DescribeInWords orgId={orgId} active={active} onDraft={fill} />
+      <form onSubmit={submit} aria-label="Incident details" className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          What happened
+          <select
+            value={kind}
+            onChange={(e) => {
+              setKind(e.target.value as IncidentKind)
+              setSubject('')
+            }}
+            className={input}
+          >
+            {KINDS.map((k) => (
+              <option key={k.kind} value={k.kind}>
+                {k.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {spec.subject}
+          <select value={chosen} onChange={(e) => setSubject(e.target.value)} className={input}>
+            {subject && !subjects.data?.some((s) => s.id === subject) && <option value={subject}>{subject}</option>}
+            {subjects.data?.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Starts at
+          <input type="time" value={at} onChange={(e) => setAt(e.target.value)} className={input} />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {spec.minutes}
+          <input
+            type="number"
+            min={1}
+            max={1440}
+            value={repair}
+            onChange={(e) => setRepair(e.target.value)}
+            className={`${input} w-28`}
+          />
+        </label>
+        <Button type="submit" disabled={report.isPending || !chosen}>
+          Report
+        </Button>
+        {subjects.isError && (
+          <p role="alert" className="w-full text-sm text-destructive">
+            The {spec.entity} could not be loaded: {subjects.error.message}
+          </p>
+        )}
+        {subjects.data?.length === 0 && (
+          <p className="w-full text-sm text-muted-foreground">
+            No {spec.entity} in the network yet.{' '}
+            <Link to={`/account/orgs/${orgId}/network`} className="font-medium text-primary hover:underline">
+              Add them in Network
+            </Link>
+            .
+          </p>
+        )}
+        {report.isError && (
+          <p role="alert" className="w-full text-sm text-destructive">
+            Not reported: {report.error.message}
+          </p>
+        )}
+      </form>
+    </div>
+  )
+}
+
+function DescribeInWords({
+  orgId,
+  active,
+  onDraft,
+}: {
+  orgId: string
+  active: SnapshotSummary
+  onDraft: (d: IncidentDraft, text: string) => void
+}) {
+  const [text, setText] = useState('')
+  const read = useMutation({
+    mutationFn: (t: string) => intakeIncident(orgId, t, active.snapshot_id),
+    onSuccess: (r, t) => {
+      if (r.kind === 'draft') onDraft(r.draft, t)
+    },
+  })
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (text.trim()) read.mutate(text.trim())
+  }
+  const result = read.data
+  return (
+    <form onSubmit={submit} className="space-y-2">
       <label className="flex flex-col gap-1 text-sm font-medium">
-        Truck
-        <select
-          value={truck || trucks.data?.[0]?.id || ''}
-          onChange={(e) => setTruck(e.target.value)}
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal"
-        >
-          {trucks.data?.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.id}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Breaks down at
-        <input
-          type="time"
-          value={at}
-          onChange={(e) => setAt(e.target.value)}
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal"
+        Describe it in words
+        <textarea
+          value={text}
+          maxLength={2000}
+          rows={2}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Truck T-07 broke down at 08:20, repair about 90 minutes"
+          className="rounded-md border border-input bg-background px-3 py-2 text-sm font-normal"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Repair takes (min)
-        <input
-          type="number"
-          min={1}
-          max={1440}
-          value={repair}
-          onChange={(e) => setRepair(e.target.value)}
-          className="h-9 w-28 rounded-md border border-input bg-background px-3 text-sm font-normal"
-        />
-      </label>
-      <Button type="submit" disabled={report.isPending || !trucks.data?.length}>
-        Report
-      </Button>
-      {report.isError && (
-        <p role="alert" className="w-full text-sm text-destructive">
-          Not reported: {report.error.message}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="sm" variant="outline" disabled={read.isPending || !text.trim()}>
+          Fill in the form
+        </Button>
+        <span className="text-xs text-muted-foreground">Nothing is reported until you check the form and press Report.</span>
+      </div>
+      {read.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {aiErrorText(read.error)}
         </p>
+      )}
+      {result?.kind === 'draft' && (
+        <p role="status" className="text-sm text-success">
+          Filled in: {describeDraft(result.draft)}. Check it below.
+        </p>
+      )}
+      {result?.kind === 'clarify' && (
+        <div role="status" className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning">
+          <p>{result.request.question}</p>
+          {result.request.candidate_ids.length > 0 && <p className="mt-1">Did you mean: {result.request.candidate_ids.join(', ')}?</p>}
+        </div>
       )}
     </form>
   )
 }
 
-function Incidents({ orgId, active, canApprove }: { orgId: string; active: SnapshotSummary; canApprove: boolean }) {
+function Incidents({
+  orgId,
+  active,
+  canApprove,
+  canRun,
+}: {
+  orgId: string
+  active: SnapshotSummary
+  canApprove: boolean
+  canRun: boolean
+}) {
   const incidents = useQuery({
     queryKey: ['v2', 'incidents', orgId],
     queryFn: ({ signal }) => listIncidents(orgId, { signal }),
@@ -178,16 +319,17 @@ function Incidents({ orgId, active, canApprove }: { orgId: string; active: Snaps
         Breakdowns
       </h2>
       {incidents.data.map((incident) => (
-        <IncidentCard key={incident.incident_uuid} orgId={orgId} incident={incident} active={active} canApprove={canApprove} />
+        <IncidentCard
+          key={incident.incident_uuid}
+          orgId={orgId}
+          incident={incident}
+          active={active}
+          canApprove={canApprove}
+          canRun={canRun}
+        />
       ))}
     </section>
   )
-}
-
-function describe(incident: IncidentView): string {
-  const d = incident.draft as { subject_id?: string; at_min?: number; expected_duration_min?: number }
-  const time = d.at_min === undefined ? '' : ` at ${String(Math.floor(d.at_min / 60)).padStart(2, '0')}:${String(d.at_min % 60).padStart(2, '0')}`
-  return `Truck ${d.subject_id ?? '?'} breaks down${time}${d.expected_duration_min ? `, repair ${d.expected_duration_min} min` : ''}`
 }
 
 function IncidentCard({
@@ -195,11 +337,13 @@ function IncidentCard({
   incident,
   active,
   canApprove,
+  canRun,
 }: {
   orgId: string
   incident: IncidentView
   active: SnapshotSummary
   canApprove: boolean
+  canRun: boolean
 }) {
   const [analysisId, setAnalysisId] = useState<string | null>(null)
   const start = useMutation({
@@ -209,7 +353,7 @@ function IncidentCard({
   return (
     <article className="rounded-md border border-border-strong bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-medium">{describe(incident)}</p>
+        <p className="font-medium">{describeIncident(incident)}</p>
         {!analysisId && (
           <Button size="sm" onClick={() => start.mutate()} disabled={start.isPending}>
             Find fixes
@@ -223,6 +367,7 @@ function IncidentCard({
           analysisId={analysisId}
           active={active}
           canApprove={canApprove}
+          canRun={canRun}
           onRecheck={() => start.mutate()}
           rechecking={start.isPending}
         />
@@ -236,6 +381,7 @@ function Analysis({
   analysisId,
   active,
   canApprove,
+  canRun,
   onRecheck,
   rechecking,
 }: {
@@ -243,6 +389,7 @@ function Analysis({
   analysisId: string
   active: SnapshotSummary
   canApprove: boolean
+  canRun: boolean
   onRecheck: () => void
   rechecking: boolean
 }) {
@@ -273,6 +420,15 @@ function Analysis({
   })
 
   const a: AnalysisView | undefined = analysis.data
+  if (analysis.isError)
+    return (
+      <p role="alert" className="mt-3 text-sm text-destructive">
+        The check could not be loaded: {analysis.error.message}{' '}
+        <button type="button" className="underline" onClick={() => void analysis.refetch()}>
+          Try again
+        </button>
+      </p>
+    )
   if (!a) return <LoadingState label="Starting the check…" />
   if (a.job.status === 'failed') return <p className="mt-3 text-sm text-destructive">The check failed: {a.job.error_message}</p>
   if (a.job.status !== 'succeeded') return <LoadingState label="TRACE is testing the fixes…" />
@@ -335,6 +491,7 @@ function Analysis({
           Not approved: {approve.error.message}
         </p>
       )}
+      {!stale && <DecisionAi orgId={orgId} analysis={a} canRun={canRun} />}
     </div>
   )
 }
