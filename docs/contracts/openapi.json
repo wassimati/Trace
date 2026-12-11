@@ -6593,7 +6593,7 @@
         ]
       },
       "post": {
-        "description": "Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-03. Creates an organization; the caller becomes its member with every permission. Requires the X-TRACE-CSRF: 1 header.",
+        "description": "Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-03. Creates an organization; the caller becomes its member with every permission and the deployment's creator approval limit (none by default: may not approve). Requires the X-TRACE-CSRF: 1 header.",
         "operationId": "create_org_api_v2_orgs_post",
         "requestBody": {
           "content": {
@@ -6880,18 +6880,9 @@
     },
     "/api/v2/orgs/{org_id}/analyses/{analysis_id}/attribution/{plan_id}": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until AI-10 lands.",
-        "operationId": "get__orgs__org_id__analyses__analysis_id__attribution__plan_id__api_v2_orgs__org_id__analyses__analysis_id__attribution__plan_id__get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: AI-10. Leave-one-out: for each action of the plan, how much more the plan would cost (and how many more critical breaches) without it, evaluated by the engine. 422 PLAN_INFEASIBLE for a plan that is not allowed.",
+        "operationId": "attribute_plan_api_v2_orgs__org_id__analyses__analysis_id__attribution__plan_id__get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "analysis_id",
@@ -6907,6 +6898,15 @@
             "required": true,
             "schema": {
               "title": "Plan Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -6962,16 +6962,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -6983,7 +6973,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED AI-10, Soultane] Per-action contribution",
+        "summary": "Per-action contribution",
         "tags": [
           "v2:analyses"
         ]
@@ -6991,24 +6981,24 @@
     },
     "/api/v2/orgs/{org_id}/analyses/{analysis_id}/my-plan": {
       "post": {
-        "description": "Permission: `analysis:run`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until AI-11 lands.",
-        "operationId": "post__orgs__org_id__analyses__analysis_id__my_plan_api_v2_orgs__org_id__analyses__analysis_id__my_plan_post",
+        "description": "Permission: `analysis:run`. Idempotency: n/a. Pagination: none. Ticket: AI-11. Evaluates the operator's own actions (`actions`; `id` and `source` are set by the server: OPERATOR) on the analysis's snapshot and incident, read-only. An invalid plan comes back infeasible with the engine's typed violations. Not stored, not approvable: to approve it, it must come out of an analysis.",
+        "operationId": "my_plan_api_v2_orgs__org_id__analyses__analysis_id__my_plan_post",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "analysis_id",
             "required": true,
             "schema": {
               "title": "Analysis Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -7084,16 +7074,6 @@
             },
             "description": "Validation failed (VALIDATION_ERROR)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7105,7 +7085,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED AI-11, Soultane] Evaluate an operator-built plan",
+        "summary": "Evaluate an operator-built plan",
         "tags": [
           "v2:analyses"
         ]
@@ -7306,18 +7286,9 @@
     },
     "/api/v2/orgs/{org_id}/analyses/{analysis_id}/why-not/{plan_id}": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until AI-10 lands.",
-        "operationId": "get__orgs__org_id__analyses__analysis_id__why_not__plan_id__api_v2_orgs__org_id__analyses__analysis_id__why_not__plan_id__get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: AI-10. Why the recommended plan rather than `plan_id`: metric deltas and the decisive differences, each citing engine scenario and event ids; `grounded` is false when a figure could not be matched to the cited results. Both plans are evaluated again and must equal the stored analysis (409 otherwise). 422 SAME_PLAN for the recommended plan itself.",
+        "operationId": "why_not_api_v2_orgs__org_id__analyses__analysis_id__why_not__plan_id__get",
         "parameters": [
-          {
-            "in": "path",
-            "name": "org_id",
-            "required": true,
-            "schema": {
-              "title": "Org Id",
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "analysis_id",
@@ -7333,6 +7304,15 @@
             "required": true,
             "schema": {
               "title": "Plan Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
               "type": "string"
             }
           }
@@ -7388,16 +7368,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7409,7 +7379,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED AI-10, Soultane] Contrastive explanation vs the recommendation",
+        "summary": "Contrastive explanation vs the recommendation",
         "tags": [
           "v2:analyses"
         ]
@@ -7417,8 +7387,8 @@
     },
     "/api/v2/orgs/{org_id}/copilot/messages": {
       "post": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until AI-14 lands.",
-        "operationId": "post__orgs__org_id__copilot_messages_api_v2_orgs__org_id__copilot_messages_post",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: AI-14. A question about one analysis becomes a typed what-if that the engine evaluates (a repair time, a hold, another truck). The reply's sentences come from the engine results and cite them; `proposed_what_if` is never applied. Unsupported questions get a fixed answer listing what can be asked. Breakdown incidents only.",
+        "operationId": "copilot_message_api_v2_orgs__org_id__copilot_messages_post",
         "parameters": [
           {
             "in": "path",
@@ -7501,16 +7471,6 @@
             },
             "description": "Quota or rate limit (RATE_LIMITED)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -7522,7 +7482,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED AI-14, Soultane] Operator question -> grounded answer or typed what-if",
+        "summary": "Operator question -> grounded answer or typed what-if",
         "tags": [
           "v2:ai"
         ]
@@ -8684,8 +8644,8 @@
     },
     "/api/v2/orgs/{org_id}/incidents:intake": {
       "post": {
-        "description": "Permission: `incident:report`. Idempotency: n/a. Pagination: none. Preconditions: synthetic data only on the free tier. Status: answers 501 NOT_IMPLEMENTED until AI-12 lands.",
-        "operationId": "post__orgs__org_id__incidents_intake_api_v2_orgs__org_id__incidents_intake_post",
+        "description": "Permission: `incident:report`. Idempotency: n/a. Pagination: none. Ticket: AI-12. Free text -> an IncidentDraft for the active snapshot (to review, then report with POST /incidents). Only ids or site names written in the text are used. When something is missing: 422 CLARIFICATION_NEEDED with `question`, `missing_fields` and `candidate_ids`. Rules first; the model (if enabled) only reads the text.",
+        "operationId": "intake_incident_api_v2_orgs__org_id__incidents_intake_post",
         "parameters": [
           {
             "in": "path",
@@ -8758,16 +8718,6 @@
             },
             "description": "Quota or rate limit (RATE_LIMITED)"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -8779,7 +8729,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED AI-12, Soultane] Free text -> IncidentDraft or ClarificationRequest (AI)",
+        "summary": "Free text -> IncidentDraft or ClarificationRequest (AI)",
         "tags": [
           "v2:ai"
         ]

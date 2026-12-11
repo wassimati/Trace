@@ -64,6 +64,7 @@ class TenantA:
     link_id: str = ""
     ack_token: str = ""  # shown once to A; must never reach B
     objective: dict[str, Any] = field(default_factory=dict)
+    alt_plan_id: str = ""  # a feasible plan other than the recommendation (why-not)
 
     def ids(self) -> dict[str, str]:
         return {
@@ -78,6 +79,7 @@ class TenantA:
             "scenario_id": self.scenario_id,
             "decision_id": self.decision_id,
             "link_id": self.link_id,
+            "plan_id": self.plan_id,
         }
 
     def markers(self) -> set[str]:
@@ -116,6 +118,7 @@ def world(client, engines, tenants, member):
     assert work(engines) == [True]
     view = client.get(url(a, "analyses", made.json()["analysis_id"]), headers=cookies).json()
     best = next(s for s in view["scenarios"] if s["plan_id"] == view["recommended_plan_id"])
+    alt = next(s for s in view["scenarios"] if s["feasible"] and s is not best)
 
     # The report analyses (RES-02 / RES-04) behind GET /vulnerabilities and /robustness.
     reports = {}
@@ -180,6 +183,7 @@ def world(client, engines, tenants, member):
         link_id=link["link_id"],
         ack_token=link["token"],
         objective=best["metrics"]["objective"],
+        alt_plan_id=alt["plan_id"],
     )
 
 
@@ -235,6 +239,20 @@ def body_for(method: str, path: str, a: TenantA) -> tuple[dict | None, bytes | N
             "driver_ids": [DRIVER],
             "hours": 24,
         },
+        # AI and explanation routes (AI-10/11/12/14)
+        ("POST", "/incidents:intake"): {
+            "text": "Truck T-07 broke down at 08:20, repair about 90 minutes",
+            "snapshot_id": demo_doc()["snapshot_id"],
+        },
+        ("POST", "/analyses/{analysis_id}/my-plan"): {
+            "id": "P-OPERATOR-iso",
+            "source": "OPERATOR",
+            "actions": [{"type": "HOLD_DEPARTURE", "leg_id": "L-12", "minutes": 15}],
+        },
+        ("POST", "/copilot/messages"): {
+            "analysis_id": a.analysis_id,
+            "text": "What if the repair takes 30 minutes?",
+        },
     }
     if (method, path) == ("POST", "/imports"):
         return None, demo_doc_bytes()
@@ -252,6 +270,7 @@ PATH_IDS = {
     "analysis_id",
     "decision_id",
     "link_id",
+    "plan_id",
 }
 
 
@@ -265,6 +284,8 @@ def call(client, method, path, org, a: TenantA, headers, *, extra=None):
     params = QUERY.get(path.removeprefix(ORG))
     if path.endswith("/robustness"):
         ids["analysis_id"] = a.robustness_id
+    if path.endswith("/why-not/{plan_id}"):  # the recommendation itself is 422 SAME_PLAN
+        ids["plan_id"] = a.alt_plan_id
     target = "/api/v2" + path.replace("{org_id}", ids["org_id"]).format(**ids)
     json_body, raw = body_for(method, path.removeprefix(ORG), a)
     h = {**headers, **(extra or {})}
@@ -351,7 +372,11 @@ def test_tenant_b_never_reaches_tenant_a(client, world, member, tenants):
                 problems.append(
                     f"{label} with A's ids under B's org: {r.status_code} {r.text[:200]}"
                 )
-        elif e.method == "POST" and sub in ("/analyses", "/decisions") and r.status_code < 400:
+        elif (
+            e.method == "POST"
+            and sub in ("/analyses", "/decisions", "/copilot/messages")
+            and r.status_code < 400
+        ):
             problems.append(f"{label} with A's ids in the body under B's org: {r.status_code}")
         if found := leaks(r, a, sent):
             problems.append(f"{label} under B's org leaked {sorted(found)}")

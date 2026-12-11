@@ -39,7 +39,7 @@ Rules for every v2 endpoint:
 | POST | `/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}/activate` | snapshot:activate | — | SnapshotSummary | 200 | 401, 403, 404, 409 | no | activating the active snapshot is a no-op | snapshot validated without errors; emits snapshot.created / plan.invalidated | TEN-06 / Aya 1 | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/incidents` | incident:report | IncidentDraft | IncidentView | 201 | 401, 403, 409, 422 | no | Idempotency-Key header | draft.snapshot_id is the active snapshot | ENG-04 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/incidents` | analysis:read | — | Page[IncidentView] | 200 | 401, 403, 404 | yes | — | — | ENG-04 / Wassim | IMPLEMENTED |
-| POST | `/api/v2/orgs/{org_id}/incidents:intake` | incident:report | IntakeRequest | IncidentDraft | 200 | 401, 403, 422, 429, 503, 501 | no | — | synthetic data only on the free tier | AI-12 / Soultane | PLANNED |
+| POST | `/api/v2/orgs/{org_id}/incidents:intake` | incident:report | IntakeRequest | IncidentDraft | 200 | 401, 403, 422, 429, 503 | no | — | synthetic data only on the free tier | AI-12 / Soultane | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/jobs` | analysis:run | JobRequest | JobView | 202 | 401, 403, 409, 422, 429 | no | idempotency_key (200 on replay) | — | PLT-03 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/jobs/{job_id}` | analysis:read | — | JobView | 200 | 401, 403, 404 | no | — | — | PLT-03 / Wassim | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/jobs/{job_id}/cancel` | analysis:run | — | JobView | 202 | 401, 403, 404, 409 | no | repeatable | — | PLT-03 / Wassim | IMPLEMENTED |
@@ -47,15 +47,15 @@ Rules for every v2 endpoint:
 | POST | `/api/v2/orgs/{org_id}/analyses` | analysis:run | CreateAnalysis | AnalysisView | 202 | 401, 403, 409, 422, 429 | no | body idempotency_key | snapshot_hash is the active snapshot | ENG-05 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}` | analysis:read | — | AnalysisView | 200 | 401, 403, 404 | no | — | — | ENG-05 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/scenarios/{scenario_id}` | analysis:read | — | ScenarioDetail | 200 | 401, 403, 404 | no | — | — | ENG-05 / Wassim | IMPLEMENTED |
-| POST | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/my-plan` | analysis:run | RecoveryPlan | ScenarioDetail | 200 | 401, 403, 404, 409, 422, 501 | no | — | — | AI-11 / Soultane | PLANNED |
-| GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/why-not/{plan_id}` | analysis:read | — | ContrastiveExplanation | 200 | 401, 403, 404, 501 | no | — | — | AI-10 / Soultane | PLANNED |
-| GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/attribution/{plan_id}` | analysis:read | — | ActionAttribution | 200 | 401, 403, 404, 501 | no | — | — | AI-10 / Soultane | PLANNED |
+| POST | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/my-plan` | analysis:run | RecoveryPlan | ScenarioDetail | 200 | 401, 403, 404, 409, 422 | no | — | — | AI-11 / Soultane | IMPLEMENTED |
+| GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/why-not/{plan_id}` | analysis:read | — | ContrastiveExplanation | 200 | 401, 403, 404 | no | — | — | AI-10 / Soultane | IMPLEMENTED |
+| GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/attribution/{plan_id}` | analysis:read | — | ActionAttribution | 200 | 401, 403, 404 | no | — | — | AI-10 / Soultane | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/robustness` | analysis:read | — | RobustnessReport | 200 | 401, 403, 404 | no | — | — | RES-04 / Aya 2 | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/vulnerabilities` | analysis:read | — | VulnerabilityReport | 200 | 401, 403, 404 | no | — | — | RES-02 / Aya 2 | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/safety-envelope` | analysis:read | — | SafetyEnvelope | 200 | 401, 403, 404, 501 | no | — | — | RES-03 / Aya 2 | PLANNED |
 | POST | `/api/v2/orgs/{org_id}/decisions` | decision:approve | DecisionApprovalRequest | DecisionRecord | 201 | 401, 403, 404, 409, 422 | no | body idempotency_key | 409 STALE_SNAPSHOT if base_snapshot_hash is not active; 409 if the fresh evaluation differs from expected_objective; 403 above approval_limit | ENG-06 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/decisions` | decision:read | — | Page[DecisionRecord] | 200 | 401, 403, 404 | yes | — | — | ENG-06 / Wassim | IMPLEMENTED |
-| POST | `/api/v2/orgs/{org_id}/copilot/messages` | analysis:read | CopilotMessage | CopilotReply | 200 | 401, 403, 404, 422, 429, 503, 501 | no | — | — | AI-14 / Soultane | PLANNED |
+| POST | `/api/v2/orgs/{org_id}/copilot/messages` | analysis:read | CopilotMessage | CopilotReply | 200 | 401, 403, 404, 422, 429, 503 | no | — | — | AI-14 / Soultane | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/integrations/status` | integration:admin | — | list | 200 | 401, 403, 404 | no | — | read-only; shared providers plus the caller's tenant only | PLT-09 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/fuel-prices` | network:read | — | Page[FuelPriceObservation] | 200 | 401, 403, 404, 422 | yes | — | read-only; `country` required; no station-to-site matching yet; 503 SOURCE_DISABLED when the source licence is unverified, 503 PROVIDER_UNAVAILABLE when no refresh has stored data | PLT-09 / Wassim | IMPLEMENTED |
 | POST | `/api/v2/acknowledgements` | — | AcknowledgeRequest | Acknowledgement | 200 | 404, 410, 422, 429 | no | repeatable | token issued by TRACE, unexpired, not revoked, single decision (404 unknown, 410 expired or revoked); the token is never in the URL path (D-78); per-client rate limit (429); the acknowledgement is audited without the token | TEN-08 / Aya 1 | IMPLEMENTED |
@@ -63,4 +63,4 @@ Rules for every v2 endpoint:
 | GET | `/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links` | decision:read | — | list | 200 | 401, 403, 404 | no | — | — | TEN-08 / Aya 1 | IMPLEMENTED |
 | DELETE | `/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links/{link_id}` | decision:approve | — | — | 204 | 401, 403, 404, 409 | no | repeatable: revoking a revoked link answers 204 | 409 if already acknowledged (the receipt is kept) | TEN-08 / Aya 1 | IMPLEMENTED |
 
-42 endpoints: 36 implemented, 6 planned.
+42 endpoints: 41 implemented, 1 planned.

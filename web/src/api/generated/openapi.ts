@@ -212,7 +212,7 @@ export interface paths {
         put?: never;
         /**
          * Create an organization (creator becomes org:admin)
-         * @description Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-03. Creates an organization; the caller becomes its member with every permission. Requires the X-TRACE-CSRF: 1 header.
+         * @description Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-03. Creates an organization; the caller becomes its member with every permission and the deployment's creator approval limit (none by default: may not approve). Requires the X-TRACE-CSRF: 1 header.
          */
         post: operations["create_org_api_v2_orgs_post"];
         delete?: never;
@@ -269,10 +269,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED AI-10, Soultane] Per-action contribution
-         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until AI-10 lands.
+         * Per-action contribution
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: AI-10. Leave-one-out: for each action of the plan, how much more the plan would cost (and how many more critical breaches) without it, evaluated by the engine. 422 PLAN_INFEASIBLE for a plan that is not allowed.
          */
-        get: operations["get__orgs__org_id__analyses__analysis_id__attribution__plan_id__api_v2_orgs__org_id__analyses__analysis_id__attribution__plan_id__get"];
+        get: operations["attribute_plan_api_v2_orgs__org_id__analyses__analysis_id__attribution__plan_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -291,10 +291,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [PLANNED AI-11, Soultane] Evaluate an operator-built plan
-         * @description Permission: `analysis:run`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until AI-11 lands.
+         * Evaluate an operator-built plan
+         * @description Permission: `analysis:run`. Idempotency: n/a. Pagination: none. Ticket: AI-11. Evaluates the operator's own actions (`actions`; `id` and `source` are set by the server: OPERATOR) on the analysis's snapshot and incident, read-only. An invalid plan comes back infeasible with the engine's typed violations. Not stored, not approvable: to approve it, it must come out of an analysis.
          */
-        post: operations["post__orgs__org_id__analyses__analysis_id__my_plan_api_v2_orgs__org_id__analyses__analysis_id__my_plan_post"];
+        post: operations["my_plan_api_v2_orgs__org_id__analyses__analysis_id__my_plan_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -349,10 +349,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [PLANNED AI-10, Soultane] Contrastive explanation vs the recommendation
-         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until AI-10 lands.
+         * Contrastive explanation vs the recommendation
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: AI-10. Why the recommended plan rather than `plan_id`: metric deltas and the decisive differences, each citing engine scenario and event ids; `grounded` is false when a figure could not be matched to the cited results. Both plans are evaluated again and must equal the stored analysis (409 otherwise). 422 SAME_PLAN for the recommended plan itself.
          */
-        get: operations["get__orgs__org_id__analyses__analysis_id__why_not__plan_id__api_v2_orgs__org_id__analyses__analysis_id__why_not__plan_id__get"];
+        get: operations["why_not_api_v2_orgs__org_id__analyses__analysis_id__why_not__plan_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -371,10 +371,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [PLANNED AI-14, Soultane] Operator question -> grounded answer or typed what-if
-         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until AI-14 lands.
+         * Operator question -> grounded answer or typed what-if
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: AI-14. A question about one analysis becomes a typed what-if that the engine evaluates (a repair time, a hold, another truck). The reply's sentences come from the engine results and cite them; `proposed_what_if` is never applied. Unsupported questions get a fixed answer listing what can be asked. Breakdown incidents only.
          */
-        post: operations["post__orgs__org_id__copilot_messages_api_v2_orgs__org_id__copilot_messages_post"];
+        post: operations["copilot_message_api_v2_orgs__org_id__copilot_messages_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -543,10 +543,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [PLANNED AI-12, Soultane] Free text -> IncidentDraft or ClarificationRequest (AI)
-         * @description Permission: `incident:report`. Idempotency: n/a. Pagination: none. Preconditions: synthetic data only on the free tier. Status: answers 501 NOT_IMPLEMENTED until AI-12 lands.
+         * Free text -> IncidentDraft or ClarificationRequest (AI)
+         * @description Permission: `incident:report`. Idempotency: n/a. Pagination: none. Ticket: AI-12. Free text -> an IncidentDraft for the active snapshot (to review, then report with POST /incidents). Only ids or site names written in the text are used. When something is missing: 422 CLARIFICATION_NEEDED with `question`, `missing_fields` and `candidate_ids`. Rules first; the model (if enabled) only reads the text.
          */
-        post: operations["post__orgs__org_id__incidents_intake_api_v2_orgs__org_id__incidents_intake_post"];
+        post: operations["intake_incident_api_v2_orgs__org_id__incidents_intake_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4196,14 +4196,14 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__analyses__analysis_id__attribution__plan_id__api_v2_orgs__org_id__analyses__analysis_id__attribution__plan_id__get: {
+    attribute_plan_api_v2_orgs__org_id__analyses__analysis_id__attribution__plan_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                org_id: string;
                 analysis_id: string;
                 plan_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -4254,15 +4254,6 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -4274,13 +4265,13 @@ export interface operations {
             };
         };
     };
-    post__orgs__org_id__analyses__analysis_id__my_plan_api_v2_orgs__org_id__analyses__analysis_id__my_plan_post: {
+    my_plan_api_v2_orgs__org_id__analyses__analysis_id__my_plan_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                org_id: string;
                 analysis_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -4337,15 +4328,6 @@ export interface operations {
             };
             /** @description Validation failed (VALIDATION_ERROR) */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4501,14 +4483,14 @@ export interface operations {
             };
         };
     };
-    get__orgs__org_id__analyses__analysis_id__why_not__plan_id__api_v2_orgs__org_id__analyses__analysis_id__why_not__plan_id__get: {
+    why_not_api_v2_orgs__org_id__analyses__analysis_id__why_not__plan_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                org_id: string;
                 analysis_id: string;
                 plan_id: string;
+                org_id: string;
             };
             cookie?: never;
         };
@@ -4559,15 +4541,6 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
             503: {
                 headers: {
@@ -4579,7 +4552,7 @@ export interface operations {
             };
         };
     };
-    post__orgs__org_id__copilot_messages_api_v2_orgs__org_id__copilot_messages_post: {
+    copilot_message_api_v2_orgs__org_id__copilot_messages_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4641,15 +4614,6 @@ export interface operations {
             };
             /** @description Quota or rate limit (RATE_LIMITED) */
             429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5447,7 +5411,7 @@ export interface operations {
             };
         };
     };
-    post__orgs__org_id__incidents_intake_api_v2_orgs__org_id__incidents_intake_post: {
+    intake_incident_api_v2_orgs__org_id__incidents_intake_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5500,15 +5464,6 @@ export interface operations {
             };
             /** @description Quota or rate limit (RATE_LIMITED) */
             429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
