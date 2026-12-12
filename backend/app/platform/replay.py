@@ -174,17 +174,17 @@ def _stored_ai_step(record: ReplayRecord, snapshot):
     """The strategist step fed with the recorded outputs only: the typed proposals are
     re-validated and re-evaluated by the engine; a missing output means the replay diverged."""
     from app.agents.budget import BudgetedLLM
-    from app.agents.strategist import Proposal
     from app.platform import llm_sources as src
-    from app.platform.ai_recover import PROMPT_VERSION, AiStep, StoredOutputsLLM
+    from app.platform.ai_recover import VERSIONS, AiStep, StoredOutputsLLM, schema_of
 
     versions = {o.prompt_version for o in record.llm_outputs}
-    if versions != {PROMPT_VERSION}:
+    if len(versions) != 1 or not versions <= set(VERSIONS):
         raise ReplayUnavailable(
-            "PROMPT_VERSION_CHANGED", f"recorded with {sorted(versions)}, current {PROMPT_VERSION}"
+            "PROMPT_VERSION_CHANGED", f"recorded with {sorted(versions)}, known {list(VERSIONS)}"
         )
+    (version,) = versions
     stored = BudgetedLLM(StoredOutputsLLM(record.llm_outputs), max_calls=len(record.llm_outputs))
-    llm = src.TrackedLLM(stored, src.RECORDED, Proposal, purpose="strategist")
-    step = AiStep(llm, record.llm_outputs[0].model_id)
+    llm = src.TrackedLLM(stored, src.RECORDED, schema_of(version), purpose="strategist")
+    step = AiStep(llm, record.llm_outputs[0].model_id, version=version)
     step.bind(snapshot)
     return step.step

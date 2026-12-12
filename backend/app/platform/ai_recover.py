@@ -43,9 +43,12 @@ from app.recovery.scoring import Evaluated, rank
 log = logging.getLogger("trace.ai")
 
 PROMPT_VERSION = "strategist/1"
-STRATEGY = "llm:" + PROMPT_VERSION
+"""The default strategy (AI-04, the strategy AI-08 evaluates)."""
+VERSIONS = ("strategist/1", "strategist/2")
+"""strategist/2 (menu of engine-evaluated actions, evidence, refinement): opt-in via
+TRACE_AI_STRATEGIST until its pre-registered evaluation (AI-09) has run."""
 MAX_ROUNDS = 2
-"""First proposal plus one revision when no AI plan was feasible (as V1 hybrid mode)."""
+"""strategist/1: first proposal plus one revision when no AI plan was feasible (V1 hybrid)."""
 
 
 class StoredOutputsLLM:
@@ -66,8 +69,9 @@ class AiStep:
 
     llm: src.TrackedLLM | None
     model_id: str
+    version: str = PROMPT_VERSION
     proposer: object = None
-    """`propose(llm, tools, baseline_result, feedback)`; default: the AI-04 strategist."""
+    """strategist/1 only: `propose(llm, tools, baseline_result, feedback)` (test seam)."""
     outputs: list[LLMOutput] = field(default_factory=list)
     failure: str | None = None
     world: object = None
@@ -83,14 +87,48 @@ class AiStep:
     def step(self):
         return None if self.llm is None else self._step
 
+    def _record(self, schema, ideas: list[Evaluated], before: int) -> None:
+        """Store every validated reply since `before` (for replay), in call order."""
+        for raw in self.llm.valid_replies[before:]:
+            self.outputs.append(
+                LLMOutput(
+                    seq=len(self.outputs),
+                    purpose="strategist",
+                    model_id=self.model_id,
+                    prompt_version=self.version,
+                    raw_text=raw,
+                    proposal=schema.model_validate_json(raw).model_dump(mode="json"),
+                    plan_ids=tuple(i.plan.id for i in ideas),
+                )
+            )
+
     def _step(self, port, inc, baseline: Evaluated, deterministic: list[Evaluated]):
-        from app.agents.strategist import Proposal, propose
         from app.recovery.tools import Toolbox
 
-        proposer = self.proposer or propose
         if self.world is None:
             raise RuntimeError("AiStep.bind(snapshot) must run before the step")
         tools = Toolbox(port, self.world, inc)
+        if self.version == "strategist/2":
+            return self._v2(tools, baseline, deterministic)
+        return self._v1(tools, baseline)
+
+    def _v2(self, tools, baseline: Evaluated, deterministic: list[Evaluated]):
+        from app.agents import strategist_v2
+
+        best = rank([c for c in deterministic if c.result.feasible])
+        best_eur = best[0].result.metrics.objective_eur if best else None
+        ideas: list[Evaluated] = []
+        try:
+            ideas = asyncio.run(strategist_v2.propose(self.llm, tools, baseline.result, best_eur))
+        except ProviderUnavailable as exc:
+            self.failure = exc.kind.value
+        self._record(strategist_v2.Selection, ideas, 0)
+        return ExtraCandidates(tuple(ideas), tuple(self.outputs), "llm:" + self.version)
+
+    def _v1(self, tools, baseline: Evaluated):
+        from app.agents.strategist import Proposal, propose
+
+        proposer = self.proposer or propose
         found: list[Evaluated] = []
         feedback = None
         for attempt in range(MAX_ROUNDS):
@@ -100,24 +138,12 @@ class AiStep:
             except ProviderUnavailable as exc:
                 self.failure = exc.kind.value
                 break
-            if len(self.llm.valid_replies) > before:
-                raw = self.llm.valid_replies[-1]
-                self.outputs.append(
-                    LLMOutput(
-                        seq=len(self.outputs),
-                        purpose="strategist",
-                        model_id=self.model_id,
-                        prompt_version=PROMPT_VERSION,
-                        raw_text=raw,
-                        proposal=Proposal.model_validate_json(raw).model_dump(mode="json"),
-                        plan_ids=tuple(i.plan.id for i in ideas),
-                    )
-                )
+            self._record(Proposal, ideas, before)
             found += ideas
             if any(i.result.feasible for i in ideas) or attempt:
                 break
             feedback = [[v.message for v in i.result.violations] for i in ideas]
-        return ExtraCandidates(tuple(found), tuple(self.outputs), STRATEGY)
+        return ExtraCandidates(tuple(found), tuple(self.outputs), "llm:" + self.version)
 
     def annotate(self, run: RecoverRun) -> dict:
         ai_plans = [c for c in run.unique if c.plan.source == PlanSource.LLM]
@@ -145,7 +171,7 @@ class AiStep:
             "mode": "ai_assisted",
             "source": source,
             "model": self.model_id if self.llm is not None else None,
-            "prompt_version": PROMPT_VERSION,
+            "prompt_version": self.version,
             "requests": 0 if self.llm is None else self.llm.calls,
             "failure": self.failure,
             "plans_proposed": len(ai_plans),
@@ -162,12 +188,22 @@ def _key(item: Evaluated) -> tuple:
     return (m.critical_breaches, m.objective_eur)
 
 
-def client_for(settings, engine) -> src.TrackedLLM | None:
+def schema_of(version: str):
+    if version == "strategist/2":
+        from app.agents.strategist_v2 import Selection
+
+        return Selection
     from app.agents.strategist import Proposal
+
+    return Proposal
+
+
+def client_for(settings, engine) -> src.TrackedLLM | None:
     from app.platform.llm_budget import model_client, shared_daily_limit
 
     daily = shared_daily_limit(settings, engine) if settings.llm_enabled else None
-    return model_client(settings, purpose="strategist", validator=Proposal, daily=daily)
+    validator = schema_of(settings.trace_ai_strategist)
+    return model_client(settings, purpose="strategist", validator=validator, daily=daily)
 
 
 def recover_ai(ctx: JobContext, p: RecoverJob) -> Finalize:
@@ -178,7 +214,7 @@ def recover_ai(ctx: JobContext, p: RecoverJob) -> Finalize:
     model = settings.gemini_model if settings.llm_enabled else "recorded"
     if llm is None:
         ctx.progress(0.0, "AI-assisted analysis: no model configured, deterministic plans only")
-    return recover(ctx, p, ai=AiStep(llm, model))
+    return recover(ctx, p, ai=AiStep(llm, model, version=settings.trace_ai_strategist))
 
 
 register(

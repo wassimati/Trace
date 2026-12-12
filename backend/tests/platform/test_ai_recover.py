@@ -218,3 +218,20 @@ def test_an_ai_plan_can_be_explained_and_approved_like_any_plan(ai, demo, engine
     # approval stays a human decision with the usual checks (limit, freshness, exact plan)
     assert approved.status_code == 201, approved.text
     assert approved.json()["plan_id"] == ai_plan["plan_id"]
+
+
+def test_strategist_2_is_opt_in_versioned_and_replays(ai, demo, engines):  # noqa: F811
+    from app.platform.replay import replay_analysis
+
+    pick = json.dumps({"plans": [{"ids": ["M1", "M2"], "rationale": "menu choice"}]})
+    c, fake = ai(pick, pick, trace_ai_strategist="strategist/2")
+    view = run(c, demo, "an-ai-v2-0001", engines)
+    result = view["job"]["result"]
+    assert result["ai"]["prompt_version"] == "strategist/2"
+    assert result["search"]["strategy"].endswith("+llm:strategist/2")
+    assert len(fake.prompts) == 2  # choice + one refinement with engine feedback
+    assert "Engine results of your plans" in fake.prompts[1]
+    assert [o["prompt_version"] for o in result["replay"]["llm_outputs"]] == ["strategist/2"] * 2
+    out = replay_analysis(engines[0], UUID(str(demo["tenant"])), UUID(view["analysis_id"]))
+    assert out.outcome.status == "IDENTICAL", out.outcome
+    assert len(fake.prompts) == 2
