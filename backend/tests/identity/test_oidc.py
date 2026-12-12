@@ -248,3 +248,24 @@ def test_an_admin_without_an_approval_right_cannot_grant_one():
     for amount in (1, 100_000, 10**12):
         with pytest.raises(Forbidden, match="do not hold"):
             check_grant(caller, upsert(approval_limit=Money(amount_minor=amount, currency="EUR")))
+
+
+def test_the_creator_limit_setting_is_validated_and_absent_by_default():
+    from pydantic import ValidationError
+
+    from app.config import Settings
+
+    assert Settings(_env_file=None).trace_org_creator_approval_limit_minor is None  # default deny
+    assert (
+        Settings(
+            _env_file=None, trace_org_creator_approval_limit_minor=500_000
+        ).trace_org_creator_approval_limit_minor
+        == 500_000
+    )
+    for bad in (
+        {"trace_org_creator_approval_limit_minor": -1},
+        {"trace_org_creator_approval_currency": "eur"},
+        {"trace_org_creator_approval_currency": "EURO"},
+    ):
+        with pytest.raises(ValidationError):
+            Settings(_env_file=None, **bad)
