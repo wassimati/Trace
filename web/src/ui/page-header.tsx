@@ -15,8 +15,8 @@ export function PageHeader({ title, lead, actions, className }: PageHeaderProps)
   return (
     <header className={cn('flex flex-wrap items-end justify-between gap-4', className)}>
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-        {lead && <p className="mt-1 text-muted-foreground">{lead}</p>}
+        <h1 className="text-[22px] leading-tight font-semibold tracking-tight">{title}</h1>
+        {lead && <p className="mt-1 text-[13px] text-muted-foreground">{lead}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>

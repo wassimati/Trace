@@ -11,6 +11,7 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
 import { ME_KEY } from './keys'
 import { ROLE_PRESETS } from './roles'
+import { qk } from '@/api/queryKeys'
 
 const INPUT = 'h-9 rounded-md border border-input bg-background px-3 text-sm font-normal'
 
@@ -44,7 +45,7 @@ export function PracticeSignIn() {
   const signedInAs = practiceUserId()
 
   const enter = () => {
-    void queryClient.resetQueries({ queryKey: ['v2'] })
+    void queryClient.resetQueries({ queryKey: qk.v2.all })
     const next = sessionStorage.getItem(NEXT_KEY)
     sessionStorage.removeItem(NEXT_KEY)
     navigate(next ?? nav?.back ?? '/overview')

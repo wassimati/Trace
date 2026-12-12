@@ -13,6 +13,7 @@ import { ME_KEY, ORGS_KEY } from './keys'
 import { PracticeBanner } from './PracticeBanner'
 import { reachText } from './access'
 import { roleName } from './roles'
+import { qk } from '@/api/queryKeys'
 
 /**
  * "Your team" (TEN-01, TEN-03, Aya 1): sign in, see who you are, your organizations, create one.
@@ -104,7 +105,7 @@ function SignedIn({ me }: { me: Me }) {
     mutationFn: logout,
     onSuccess: () => {
       navigate('/') // leave the signed-in area first, so nothing asks to sign in again
-      queryClient.removeQueries({ queryKey: ['v2'] })
+      queryClient.removeQueries({ queryKey: qk.v2.all })
     },
   })
   const [copied, setCopied] = useState(false)
@@ -259,7 +260,7 @@ function CreateOrg() {
     mutationFn: createOrg,
     onSuccess: () => {
       setName('')
-      void queryClient.invalidateQueries({ queryKey: ['v2'] })
+      void queryClient.invalidateQueries({ queryKey: qk.v2.all })
     },
   })
   const submit = (e: FormEvent) => {

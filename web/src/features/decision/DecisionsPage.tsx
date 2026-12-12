@@ -33,6 +33,7 @@ import { AckLinks } from './AckLinks'
 import { JobProgress } from './JobProgress'
 import { SafetyEnvelopePanel } from '@/features/evidence/SafetyEnvelopePanel'
 import { aiErrorText, describeDraft, describeIncident } from './describeIncident'
+import { qk } from '@/api/queryKeys'
 
 const eur = (minor: number, currency = 'EUR') =>
   new Intl.NumberFormat('en-IE', { style: 'currency', currency }).format(minor / 100)
@@ -56,7 +57,7 @@ export function DecisionsPage() {
   const me = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false })
   const orgs = useQuery({ queryKey: ORGS_KEY, queryFn: ({ signal }) => listOrgs({ signal }), retry: false })
   const snapshots = useQuery({
-    queryKey: ['v2', 'snapshots', orgId],
+    queryKey: qk.v2.snapshots(orgId),
     queryFn: ({ signal }) => listSnapshots(orgId, { signal }),
     retry: false,
     enabled: !isPractice(),
@@ -143,7 +144,7 @@ function ReportForm({ orgId, active }: { orgId: string; active: SnapshotSummary 
   const [kind, setKind] = useState<IncidentKind>('VEHICLE_BREAKDOWN')
   const spec = KINDS.find((k) => k.kind === kind) ?? KINDS[0]!
   const subjects = useQuery({
-    queryKey: ['v2', 'network', orgId, spec.entity],
+    queryKey: qk.v2.networkEntity(orgId, spec.entity),
     queryFn: ({ signal }) => listNetwork(orgId, spec.entity, { signal }),
     retry: false,
   })
@@ -165,7 +166,7 @@ function ReportForm({ orgId, active }: { orgId: string; active: SnapshotSummary 
         missing_fields: [],
         ...(sourceText ? { source_text: sourceText } : {}),
       }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['v2', 'incidents', orgId] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.v2.incidents(orgId) }),
   })
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -328,7 +329,7 @@ function Incidents({
   canRun: boolean
 }) {
   const incidents = useQuery({
-    queryKey: ['v2', 'incidents', orgId],
+    queryKey: qk.v2.incidents(orgId),
     queryFn: ({ signal }) => listIncidents(orgId, { signal }),
     retry: false,
   })
@@ -449,7 +450,7 @@ function Analysis({
 }) {
   const queryClient = useQueryClient()
   const analysis = useQuery({
-    queryKey: ['v2', 'analysis', orgId, analysisId],
+    queryKey: qk.v2.analysis(orgId, analysisId),
     queryFn: ({ signal }) => getAnalysis(orgId, analysisId, { signal }),
     retry: false,
     refetchInterval: (q) =>
@@ -468,10 +469,10 @@ function Analysis({
       if (e instanceof ApiRequestError && e.code === 'STALE_SNAPSHOT') {
         const changed = e.details.changed
         setStaleFromServer(Array.isArray(changed) ? changed.map(changeLabel) : [])
-        void queryClient.invalidateQueries({ queryKey: ['v2', 'snapshots', orgId] })
+        void queryClient.invalidateQueries({ queryKey: qk.v2.snapshots(orgId) })
       }
     },
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['v2', 'decisions', orgId] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.v2.decisions(orgId) }),
   })
 
   const a: AnalysisView | undefined = analysis.data
@@ -587,7 +588,7 @@ function Analysis({
 
 function DecisionLog({ orgId, canManage }: { orgId: string; canManage: boolean }) {
   const [open, setOpen] = useState<string | null>(null)
-  const log = useQuery({ queryKey: ['v2', 'decisions', orgId], queryFn: ({ signal }) => listDecisions(orgId, { signal }), retry: false })
+  const log = useQuery({ queryKey: qk.v2.decisions(orgId), queryFn: ({ signal }) => listDecisions(orgId, { signal }), retry: false })
   if (log.isPending) return <LoadingState label="Loading approved plans…" />
   if (log.isError)
     return <ErrorState title="Approved plans could not be loaded" message={aiErrorText(log.error)} onRetry={() => void log.refetch()} />

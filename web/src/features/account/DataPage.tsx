@@ -22,6 +22,7 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
 import { ME_KEY, ORGS_KEY } from './keys'
 import { PracticeBanner } from './PracticeBanner'
+import { qk } from '@/api/queryKeys'
 
 /** Plain words for the validator's stable codes (backend/app/domain/v2/validation.py). */
 const PROBLEM: Record<string, string> = {
@@ -95,8 +96,8 @@ function ImportBox({
   const [entity, setEntity] = useState<NetworkEntity>('vehicles')
   const done = (r: ImportValidationReport) => {
     onReport(r, false)
-    void queryClient.invalidateQueries({ queryKey: ['v2', 'snapshots', orgId] })
-    void queryClient.invalidateQueries({ queryKey: ['v2', 'network', orgId] })
+    void queryClient.invalidateQueries({ queryKey: qk.v2.snapshots(orgId) })
+    void queryClient.invalidateQueries({ queryKey: qk.v2.network(orgId) })
   }
   const run = useMutation({
     mutationFn: async () => waitForImport(orgId, await uploadImport(orgId, file!, entity)),

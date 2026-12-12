@@ -29,7 +29,7 @@ export function StatusLabel({ status, children, className }: StatusLabelProps) {
     <span
       data-status={status}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1 rounded-full border border-current/15 px-2 py-0.5 text-xs font-medium',
         tone,
         className,
       )}

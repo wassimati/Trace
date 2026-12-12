@@ -12,6 +12,7 @@ import { cn } from '@/ui/utils'
 import { ME_KEY, ORGS_KEY } from './keys'
 import { PracticeBanner } from './PracticeBanner'
 import { PERMISSIONS, ROLE_PRESETS, VIEWER, permissionLabel, roleName } from './roles'
+import { qk } from '@/api/queryKeys'
 
 function presetOf(role: string | undefined): readonly string[] | undefined {
   return ROLE_PRESETS.find((r) => r.name === role)?.permissions
@@ -30,7 +31,7 @@ export function MembersPage() {
   const me = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false })
   const orgs = useQuery({ queryKey: ORGS_KEY, queryFn: ({ signal }) => listOrgs({ signal }), retry: false })
   const members = useQuery({
-    queryKey: ['v2', 'members', orgId],
+    queryKey: qk.v2.members(orgId),
     queryFn: ({ signal }) => listMembers(orgId, { signal }),
     retry: false,
   })
@@ -202,7 +203,7 @@ function MemberForm({
     onMutate: onEdit,
     onSuccess: (view) => {
       onSaved(view)
-      void queryClient.invalidateQueries({ queryKey: ['v2', 'members', orgId] })
+      void queryClient.invalidateQueries({ queryKey: qk.v2.members(orgId) })
     },
   })
 

@@ -11,6 +11,7 @@ import {
 import { Button } from '@/ui/primitives/button'
 import { cn } from '@/ui/utils'
 import { ackUrl } from './ackUrl'
+import { qk } from '@/api/queryKeys'
 
 const STATE: Record<AcknowledgementLinkStatus['state'], { label: string; className: string }> = {
   PENDING: { label: 'Waiting', className: 'text-warning' },
@@ -30,7 +31,7 @@ export function AckLinks({ orgId, decisionId, canManage }: { orgId: string; deci
   const key = ['v2', 'ack-links', orgId, decisionId]
   const links = useQuery({ queryKey: key, queryFn: ({ signal }) => listAckLinks(orgId, decisionId, { signal }), retry: false })
   const drivers = useQuery({
-    queryKey: ['v2', 'network', orgId, 'drivers'],
+    queryKey: qk.v2.networkEntity(orgId, 'drivers'),
     queryFn: ({ signal }) => listNetwork(orgId, 'drivers', { signal }),
     retry: false,
     enabled: canManage,

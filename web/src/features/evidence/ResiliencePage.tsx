@@ -22,6 +22,7 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { RobustnessView } from './RobustnessView'
 import { SafetyEnvelopeView } from './SafetyEnvelopeView'
 import { VulnerabilityView } from './VulnerabilityView'
+import { qk } from '@/api/queryKeys'
 
 const DONE = ['succeeded', 'failed', 'cancelled']
 const notFound = (e: unknown) => e instanceof ApiRequestError && e.status === 404
@@ -30,7 +31,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 /** Polls one analysis job until it ends; returns its status and error text. */
 function useJob(orgId: string, analysisId: string | null) {
   return useQuery({
-    queryKey: ['v2', 'analysis', orgId, analysisId],
+    queryKey: qk.v2.analysis(orgId, analysisId),
     queryFn: ({ signal }) => getAnalysis(orgId, analysisId!, { signal }),
     enabled: analysisId !== null,
     retry: false,
@@ -53,7 +54,7 @@ export function ResiliencePage() {
   const canRun = (me.data?.memberships.find((m) => m.org_id === orgId)?.permissions ?? []).includes('analysis:run')
 
   const snapshots = useQuery({
-    queryKey: ['v2', 'snapshots', orgId],
+    queryKey: qk.v2.snapshots(orgId),
     queryFn: ({ signal }) => listSnapshots(orgId, { signal }),
     retry: false,
     enabled: !practice,
@@ -61,13 +62,13 @@ export function ResiliencePage() {
   const active = snapshots.data?.find((s) => s.active)
 
   const vulns = useQuery({
-    queryKey: ['v2', 'vulnerabilities', orgId],
+    queryKey: qk.v2.vulnerabilities(orgId),
     queryFn: ({ signal }) => getVulnerabilities(orgId, { signal }),
     retry: false,
     enabled: !practice,
   })
   const envelope = useQuery({
-    queryKey: ['v2', 'safety-envelope', orgId],
+    queryKey: qk.v2.safetyEnvelope(orgId),
     queryFn: ({ signal }) => getSafetyEnvelope(orgId, { signal }),
     retry: false,
     enabled: !practice,
@@ -81,11 +82,11 @@ export function ResiliencePage() {
   })
   const scanStatus = scanJob.data?.job.status
   useEffect(() => {
-    if (scanStatus === 'succeeded') void qc.invalidateQueries({ queryKey: ['v2', 'vulnerabilities', orgId] })
+    if (scanStatus === 'succeeded') void qc.invalidateQueries({ queryKey: qk.v2.vulnerabilities(orgId) })
   }, [scanStatus, qc, orgId])
 
   const incidents = useQuery({
-    queryKey: ['v2', 'incidents', orgId],
+    queryKey: qk.v2.incidents(orgId),
     queryFn: ({ signal }) => listIncidents(orgId, { signal }),
     retry: false,
     enabled: !practice,
@@ -98,7 +99,7 @@ export function ResiliencePage() {
     onSuccess: (a) => setRobustId(a.analysis_id),
   })
   const robustReport = useQuery({
-    queryKey: ['v2', 'robustness', orgId, robustId],
+    queryKey: qk.v2.robustness(orgId, robustId),
     queryFn: ({ signal }) => getRobustness(orgId, robustId!, { signal }),
     enabled: robustJob.data?.job.status === 'succeeded',
     retry: false,

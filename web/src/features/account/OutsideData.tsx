@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { getFuelPrices, getIntegrationStatus, type FuelPriceObservation, type ProviderStatus } from '@/api/v2'
 import { Button } from '@/ui/primitives/button'
 import { cn } from '@/ui/utils'
+import { qk } from '@/api/queryKeys'
 
 const STATE: Record<ProviderStatus['state'], { label: string; className: string }> = {
   OK: { label: 'Working', className: 'text-success' },
@@ -38,7 +39,7 @@ export function OutsideData({
   canSeePrices: boolean
 }) {
   const providers = useQuery({
-    queryKey: ['v2', 'integrations', orgId],
+    queryKey: qk.v2.integrations(orgId),
     queryFn: ({ signal }) => getIntegrationStatus(orgId, { signal }),
     retry: false,
     enabled: canSeeProviders,
@@ -46,7 +47,7 @@ export function OutsideData({
   const [country, setCountry] = useState<string | null>(null)
   const [pick, setPick] = useState('FR')
   const prices = useQuery({
-    queryKey: ['v2', 'fuel', orgId, country],
+    queryKey: qk.v2.fuel(orgId, country),
     queryFn: ({ signal }) => getFuelPrices(orgId, country!, { signal }),
     retry: false,
     enabled: country !== null,

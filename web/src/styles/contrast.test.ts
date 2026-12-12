@@ -57,6 +57,15 @@ const PAIRS: [string, string, string][] = [
   ['incident red text on white card', token('incident'), token('surface')],
   ['incident red text on incident soft', token('incident'), token('incident-soft')],
   ['body text on light sage fill', token('text'), token('sage-light')],
+  // 2026-12-12 redesign (Horizon green)
+  ['primary link on card', token('primary'), token('surface')],
+  ['primary link on canvas', token('primary'), token('background')],
+  ['muted text on secondary surface', token('text-muted'), token('surface-2')],
+  ['info on info soft', token('info'), token('info-soft')],
+  ['danger text on card', token('danger'), token('surface')],
+  ['warning text on card', token('warning'), token('surface')],
+  ['success text on card', token('success'), token('surface')],
+  ['white on primary hover', WHITE, token('primary-hover')],
 ]
 
 /** Non-text graphics (illustration strokes and nodes) need 3:1 (WCAG 1.4.11). */
