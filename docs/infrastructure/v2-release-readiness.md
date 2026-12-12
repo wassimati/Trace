@@ -23,7 +23,7 @@ choice, and creating the free accounts. Steps: `staging-checklist.md` → `v2-st
 - [x] Web vitest 396/396, typecheck, build, `make contracts-check`, `make lint`
 - [x] V2 journey 56/56 on the full stack (Keycloak, PostgreSQL 16, cpu/io workers, Vite)
 - [x] Two-tenant isolation in the journey and in every PG suite; app role NOBYPASSRLS, not owner
-- [x] Migrations 0001 → 0011 applied with the migration role on a copy of the local database
+- [x] Migrations up to 0011 applied to the local stack's database by the compose `migrate` service (migration role); every PG test run migrates a fresh database from 0001
 - [x] Product audit: 0 errors / failed calls on 27 routes × 2 widths; 3 defects fixed
 - [x] AI: fallback labelled, never "live" without a model; budget refusal before provider contact
 - [x] Replay of a stored analysis IDENTICAL (`scripts/replay_analysis.py`)
