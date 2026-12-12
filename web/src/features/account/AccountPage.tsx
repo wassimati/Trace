@@ -7,6 +7,7 @@ import { addedBy, isPractice, practiceUserId, SAMPLE, sampleName } from '@/api/p
 import type { Me, Organization } from '@/api/types'
 import { createOrg, getMe, listOrgs, LOGIN_URL, logout } from '@/api/v2'
 import { Button, buttonVariants } from '@/ui/primitives/button'
+import { Page, PageHeader } from '@/ui/page-header'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { ME_KEY, ORGS_KEY } from './keys'
@@ -22,19 +23,24 @@ import { qk } from '@/api/queryKeys'
  * visitor) is always shown with a banner.
  */
 export function AccountPage() {
-  useDocumentTitle('Your team')
-  const me = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false })
+  useDocumentTitle('Team & roles')
+  const me = useQuery({
+    queryKey: ME_KEY,
+    queryFn: ({ signal }) => getMe({ signal }),
+    retry: false,
+  })
   const signInFirst = (useLocation().state as { signInFirst?: boolean } | null)?.signInFirst === true
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-6 py-8">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Your team</h1>
-        <p className="mt-2 max-w-3xl text-lg text-muted-foreground">
-          Sign in, create your team and choose what each person can do. Without an account you can watch the demo.
-        </p>
-      </div>
+    <Page narrow>
+      <PageHeader
+        title="Team & roles"
+        lead="Sign in, create your team and choose what each person can do. Without an account you can watch the demo."
+      />
       {signInFirst && me.isError && (
-        <p role="status" className="rounded-md border border-warning/40 bg-warning-soft px-4 py-3 text-warning">
+        <p
+          role="status"
+          className="rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-[13px] text-warning"
+        >
           Sign in first to use TRACE. No account? Try it with sample data, or watch the demo.
         </p>
       )}
@@ -48,7 +54,7 @@ export function AccountPage() {
       {me.isPending && <LoadingState label="Checking whether you are signed in…" />}
       {me.isError && <SignedOut error={me.error} onRetry={() => void me.refetch()} />}
       {me.data && <SignedIn me={me.data} />}
-    </div>
+    </Page>
   )
 }
 
@@ -62,11 +68,13 @@ function SignedOut({ error, onRetry }: { error: Error; onRetry: () => void }) {
   const status = error instanceof ApiRequestError ? error.status : 0
   if (status === 401) {
     return (
-      <section aria-labelledby="signin-h" className="rounded-md border border-border-strong bg-card p-6">
-        <h2 id="signin-h" className="text-xl font-semibold">
+      <section aria-labelledby="signin-h" className="rounded-card border border-border bg-card p-5 shadow-card sm:p-6">
+        <h2 id="signin-h" className="text-[17px] font-semibold">
           You are not signed in
         </h2>
-        <p className="mt-2 text-muted-foreground">Sign in with your account, or try it first with sample data.</p>
+        <p className="mt-1.5 text-[13px] text-muted-foreground">
+          Sign in with your account, or try it first with sample data.
+        </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <a href={LOGIN_URL} className={buttonVariants()}>
             <LogIn aria-hidden /> Sign in
@@ -78,13 +86,12 @@ function SignedOut({ error, onRetry }: { error: Error; onRetry: () => void }) {
   }
   if (status === 503) {
     return (
-      <section aria-labelledby="off-h" className="rounded-md border border-border-strong bg-card p-6">
-        <h2 id="off-h" className="text-xl font-semibold">
+      <section aria-labelledby="off-h" className="rounded-card border border-border bg-card p-5 shadow-card sm:p-6">
+        <h2 id="off-h" className="text-[17px] font-semibold">
           Real accounts are not switched on here yet
         </h2>
-        <p className="mt-2 text-muted-foreground">
-          You can still see how it works: sign in, create a team and add people, all with sample data. Nothing is
-          saved.
+        <p className="mt-1.5 text-[13px] text-muted-foreground">
+          You can still see how it works: sign in, create a team and add people, all with sample data. Nothing is saved.
         </p>
         <div className="mt-4">{TRY_LINK}</div>
       </section>
@@ -114,16 +121,23 @@ function SignedIn({ me }: { me: Me }) {
   }
   return (
     <>
-      <section aria-labelledby="me-h" className="rounded-md border border-border-strong bg-card p-6">
+      <section aria-labelledby="me-h" className="rounded-card border border-border bg-card p-5 shadow-card sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 id="me-h" className="flex items-center gap-2 text-xl font-semibold">
-              <UserRound className="size-5" aria-hidden />
+            <h2 id="me-h" className="flex items-center gap-3 text-[17px] font-semibold">
+              <span className="flex size-10 items-center justify-center rounded-full bg-primary-soft text-primary">
+                <UserRound className="size-5" aria-hidden />
+              </span>
               Signed in as {me.display_name || 'you'}
             </h2>
-            <p className="mt-3 text-sm text-muted-foreground">Your user ID (an admin needs it to add you to a team):</p>
+            <p className="mt-4 text-[13px] text-muted-foreground">
+              Your user ID (an admin needs it to add you to a team):
+            </p>
             <p className="mt-1 flex flex-wrap items-center gap-2">
-              <code className="rounded bg-muted px-2 py-1 text-sm" data-testid="my-user-id">
+              <code
+                className="rounded-md border border-border bg-surface-2 px-2 py-1 font-mono text-[12px]"
+                data-testid="my-user-id"
+              >
                 {me.user_id}
               </code>
               <Button variant="outline" size="sm" onClick={copy}>
@@ -142,7 +156,9 @@ function SignedIn({ me }: { me: Me }) {
             </Button>
           </div>
         </div>
-        {signOut.isError && <p className="mt-3 text-sm text-destructive">Signing out failed: {signOut.error.message}</p>}
+        {signOut.isError && (
+          <p className="mt-3 text-sm text-destructive">Signing out failed: {signOut.error.message}</p>
+        )}
       </section>
       <Organizations me={me} />
     </>
@@ -150,7 +166,11 @@ function SignedIn({ me }: { me: Me }) {
 }
 
 function Organizations({ me }: { me: Me }) {
-  const orgs = useQuery({ queryKey: ORGS_KEY, queryFn: ({ signal }) => listOrgs({ signal }), retry: false })
+  const orgs = useQuery({
+    queryKey: ORGS_KEY,
+    queryFn: ({ signal }) => listOrgs({ signal }),
+    retry: false,
+  })
   const byOrg = new Map(me.memberships.map((m) => [m.org_id, m]))
   // Practice: who added this person, and where (the real API does not share names).
   const welcomes = isPractice()
@@ -162,18 +182,20 @@ function Organizations({ me }: { me: Me }) {
     : []
   const canCreate = !isPractice() || practiceUserId() === SAMPLE.me.user_id
   return (
-    <section aria-labelledby="orgs-h" className="rounded-md border border-border-strong bg-card">
-      <h2 id="orgs-h" className="border-b border-border-strong bg-panel-header px-6 py-3 text-lg font-semibold">
+    <section aria-labelledby="orgs-h" className="rounded-card border border-border bg-card shadow-card">
+      <h2 id="orgs-h" className="px-5 pt-5 text-[15px] font-semibold sm:px-6">
         Your organizations
       </h2>
-      <div className="space-y-5 p-6">
+      <div className="space-y-5 p-5 text-[13px] sm:p-6">
         {orgs.isPending && <LoadingState label="Loading your organizations…" />}
-        {orgs.isError && <p className="text-destructive">Your organizations could not be loaded: {orgs.error.message}</p>}
+        {orgs.isError && (
+          <p className="text-destructive">Your organizations could not be loaded: {orgs.error.message}</p>
+        )}
         {welcomes.map(({ m, org, by }) => (
           <p
             key={m.membership_id}
             role="status"
-            className="flex items-start gap-2 rounded-lg border border-primary/30 bg-sage-light/40 px-4 py-3 text-sm"
+            className="flex items-start gap-2 rounded-lg border border-primary-border bg-primary-soft px-4 py-3 text-[13px]"
           >
             <UserPlus aria-hidden className="mt-0.5 size-4 shrink-0" />
             <span>
@@ -193,7 +215,7 @@ function Organizations({ me }: { me: Me }) {
           </p>
         )}
         {orgs.data && orgs.data.length > 0 && (
-          <ul className="divide-y divide-border rounded-md border border-border">
+          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
             {orgs.data.map((org) => (
               <OrgRow key={org.org_id} org={org} membership={byOrg.get(org.org_id)} />
             ))}
@@ -202,7 +224,9 @@ function Organizations({ me }: { me: Me }) {
         {canCreate ? (
           <CreateOrg />
         ) : (
-          <p className="border-t border-border pt-5 text-sm text-muted-foreground">Only an admin creates an organization.</p>
+          <p className="border-t border-border pt-5 text-sm text-muted-foreground">
+            Only an admin creates an organization.
+          </p>
         )}
       </div>
     </section>
@@ -213,36 +237,59 @@ function OrgRow({ org, membership }: { org: Organization; membership?: Me['membe
   const permissions = membership?.permissions ?? []
   const admin = permissions.includes('member:admin')
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-      <span className="flex items-center gap-2">
-        <Building2 className="size-4 text-muted-foreground" aria-hidden />
-        <span className="font-medium">{org.name}</span>
-        <span className="rounded bg-muted px-2 py-0.5 text-xs">Your role: {roleName(permissions)}</span>
-        {membership && <span className="text-xs text-muted-foreground">{reachText(membership)}</span>}
+    <li className="grid gap-x-6 gap-y-2 px-4 py-3 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-graphite text-on-graphite">
+          <Building2 className="size-4" aria-hidden />
+        </span>
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">{org.name}</span>
+            <span className="rounded-full border border-primary-border bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">
+              Your role: {roleName(permissions)}
+            </span>
+          </span>
+          {membership && <span className="block text-[12px] text-muted-foreground">{reachText(membership)}</span>}
+        </span>
       </span>
-      <span className="flex flex-wrap gap-4 text-sm">
+      <span className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
         {permissions.includes('network:read') && (
-          <Link to={`/account/orgs/${encodeURIComponent(org.org_id)}/network`} className="font-medium text-primary hover:underline">
+          <Link
+            to={`/account/orgs/${encodeURIComponent(org.org_id)}/network`}
+            className="font-medium text-primary hover:underline"
+          >
             Network
           </Link>
         )}
         {(permissions.includes('import:run') || permissions.includes('snapshot:read')) && (
-          <Link to={`/account/orgs/${encodeURIComponent(org.org_id)}/data`} className="font-medium text-primary hover:underline">
+          <Link
+            to={`/account/orgs/${encodeURIComponent(org.org_id)}/data`}
+            className="font-medium text-primary hover:underline"
+          >
             Data
           </Link>
         )}
         {(permissions.includes('decision:read') || permissions.includes('incident:report')) && (
-          <Link to={`/account/orgs/${encodeURIComponent(org.org_id)}/decisions`} className="font-medium text-primary hover:underline">
+          <Link
+            to={`/account/orgs/${encodeURIComponent(org.org_id)}/decisions`}
+            className="font-medium text-primary hover:underline"
+          >
             Decisions
           </Link>
         )}
         {permissions.includes('analysis:read') && (
-          <Link to={`/account/orgs/${encodeURIComponent(org.org_id)}/resilience`} className="font-medium text-primary hover:underline">
+          <Link
+            to={`/account/orgs/${encodeURIComponent(org.org_id)}/resilience`}
+            className="font-medium text-primary hover:underline"
+          >
             Resilience
           </Link>
         )}
         {admin ? (
-          <Link to={`/account/orgs/${encodeURIComponent(org.org_id)}`} className="font-medium text-primary hover:underline">
+          <Link
+            to={`/account/orgs/${encodeURIComponent(org.org_id)}`}
+            className="font-medium text-primary hover:underline"
+          >
             Manage members
           </Link>
         ) : (
@@ -269,14 +316,14 @@ function CreateOrg() {
   }
   return (
     <form onSubmit={submit} className="flex flex-wrap items-end gap-3 border-t border-border pt-5">
-      <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm font-medium">
+      <label className="flex min-w-56 flex-1 flex-col gap-1 text-[13px] font-medium">
         New organization
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={120}
           placeholder="e.g. Semicolon Logistics"
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal"
+          className="h-9 rounded-lg border border-input bg-card px-3 text-[13px] font-normal focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         />
       </label>
       <Button type="submit" disabled={!name.trim() || create.isPending}>

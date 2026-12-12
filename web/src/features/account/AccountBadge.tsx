@@ -15,7 +15,11 @@ import { SCOPE_KEY } from './useCurrentOrg'
 export function AccountBadge() {
   const routeOrg = useMatch('/account/orgs/:orgId/*')?.params.orgId
   const here = useLocation().pathname
-  const me = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false })
+  const me = useQuery({
+    queryKey: ME_KEY,
+    queryFn: ({ signal }) => getMe({ signal }),
+    retry: false,
+  })
   const orgs = useQuery({
     queryKey: ORGS_KEY,
     queryFn: ({ signal }) => listOrgs({ signal }),
@@ -36,10 +40,12 @@ export function AccountBadge() {
     <span className="flex items-center gap-1">
       <Link
         to={org ? `/account/orgs/${org.org_id}` : '/account'}
-        className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="flex items-center gap-2 rounded-lg px-2 py-1 text-xs text-muted-foreground hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
-        <UserRound aria-hidden className="size-4" />
-        <span className="sr-only md:not-sr-only">
+        <span aria-hidden className="flex size-7 items-center justify-center rounded-full border border-border bg-card">
+          <UserRound className="size-3.5" />
+        </span>
+        <span className="sr-only whitespace-nowrap xl:not-sr-only">
           <span className="font-medium text-foreground">{me.data.display_name}</span>
           {org && <span> · {org.name}</span>}
           {role && <span> · {role}</span>}
@@ -52,7 +58,7 @@ export function AccountBadge() {
           state={{ back: here }}
           aria-label="Switch person"
           title="Switch person"
-          className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="rounded-lg p-1.5 text-muted-foreground hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <Users aria-hidden className="size-4" />
         </Link>
