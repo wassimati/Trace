@@ -256,16 +256,50 @@ export function reportIncident(orgId: string, draft: IncidentDraft): Promise<Inc
  * is derived from both, so asking again returns the same analysis, and a new active snapshot
  * gives a new analysis: that is how a stale plan gets re-evaluated.
  */
-export function analyzeIncident(orgId: string, incidentUuid: string, snapshotHash: string): Promise<AnalysisView> {
+export type AnalysisMode = 'deterministic' | 'ai_assisted'
+
+export function analyzeIncident(
+  orgId: string,
+  incidentUuid: string,
+  snapshotHash: string,
+  mode: AnalysisMode = 'deterministic',
+): Promise<AnalysisView> {
+  const prefix = mode === 'ai_assisted' ? 'ai' : 'an'
   return v2<AnalysisView>(orgPath(orgId, 'analyses'), {
     method: 'POST',
     body: JSON.stringify({
       kind: 'recover',
       incident_uuid: incidentUuid,
       snapshot_hash: snapshotHash,
-      idempotency_key: `an-${incidentUuid.slice(0, 18)}-${snapshotHash.replace(/^sha256:/, '').slice(0, 24)}`,
+      ...(mode === 'ai_assisted' ? { mode } : {}),
+      idempotency_key: `${prefix}-${incidentUuid.slice(0, 18)}-${snapshotHash.replace(/^sha256:/, '').slice(0, 24)}`,
     }),
   })
+}
+
+/** The `ai` section of an AI-assisted analysis result (D-91); null for deterministic ones. */
+export interface AnalysisAi {
+  source: AiSource
+  model: string | null
+  requests: number
+  plans_proposed: number
+  plans_feasible: number
+  effect: string
+  recommended_is_ai: boolean
+}
+
+export function analysisAi(a: AnalysisView): AnalysisAi | null {
+  const ai = (a.job.result as { ai?: Partial<AnalysisAi> & { source?: string } } | null | undefined)?.ai
+  if (!ai) return null
+  return {
+    source: aiSource(ai.source ?? null),
+    model: ai.model ?? null,
+    requests: ai.requests ?? 0,
+    plans_proposed: ai.plans_proposed ?? 0,
+    plans_feasible: ai.plans_feasible ?? 0,
+    effect: ai.effect ?? 'unknown',
+    recommended_is_ai: ai.recommended_is_ai ?? false,
+  }
 }
 
 export function getAnalysis(orgId: string, analysisId: string, opts: { signal?: AbortSignal } = {}): Promise<AnalysisView> {
