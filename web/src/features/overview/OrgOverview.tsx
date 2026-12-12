@@ -7,6 +7,7 @@ import { getVulnerabilities, listDecisions, listIncidents, listNetwork, listSnap
 import { describeIncident } from '@/features/decision/describeIncident'
 import { eur, FAILURE_LABEL, showsNumbers } from '@/features/evidence/resilience'
 import { CardSkeleton } from '@/ui/skeleton'
+import { OrgNetworkMap } from './OrgNetworkMap'
 
 const ENTITIES: { entity: NetworkEntity; label: string; tab: string }[] = [
   { entity: 'sites', label: 'Depots', tab: 'sites' },
@@ -74,9 +75,26 @@ export function OrgOverview({ org }: { org: Organization }) {
 
   const active = snapshots.data?.find((s) => s.active)
   const networkError = network.find((q) => q.isError)?.error
+  const records = (entity: NetworkEntity) => network[ENTITIES.findIndex((e) => e.entity === entity)]?.data
+  const [sites, lanes, vehicles] = [records('sites'), records('lanes'), records('vehicles')]
 
   return (
     <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+      <div className="md:col-span-2 xl:col-span-3">
+        <Card title="Your network map" link={{ to: `${base}/network`, label: 'Open network' }}>
+          {networkError ? (
+            <Failed error={networkError} retry={() => network.forEach((q) => q.isError && void q.refetch())} />
+          ) : sites && lanes && vehicles ? (
+            <OrgNetworkMap sites={sites} lanes={lanes} vehicles={vehicles} />
+          ) : (
+            <CardSkeleton label="Loading the network…" className="h-48" />
+          )}
+          <p className="mt-2 text-xs text-muted-foreground">
+            Schematic, not to scale: hubs in the middle, other places around them, trucks at their home site. Drawn from
+            your network records (the next snapshot you build uses the same records).
+          </p>
+        </Card>
+      </div>
       <Card title="Active snapshot" link={{ to: `${base}/data`, label: 'Data' }}>
         {snapshots.isPending ? (
           <CardSkeleton label="Loading snapshots…" className="h-16" />

@@ -1,28 +1,29 @@
 import {
+  Activity,
   Bot,
+  Database,
+  Gavel,
   LayoutDashboard,
   Menu,
   Package,
   PlayCircle,
   Route,
-  ShieldCheck,
-  SquareStack,
   TriangleAlert,
   Truck,
   Users,
   Warehouse,
-  Waypoints,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, Outlet, useLocation } from 'react-router'
 import { setDemoMode, useDemoMode } from '@/api/demoMode'
 import { getDataMode } from '@/api/mode'
 import { AccountBadge } from '@/features/account/AccountBadge'
 import { Button } from '@/ui/primitives/button'
 import { cn } from '@/ui/utils'
+import { DEMO_WORLD_PAGES, DemoWorldNotice } from './DemoWorldNotice'
 import { flowStepOf } from './flow'
 import { Stepper } from './Stepper'
 
@@ -31,32 +32,48 @@ import { Stepper } from './Stepper'
  * the one primary action ("Report incident"), and the incident stepper while a step of the
  * flow is open. Every page is in the menu: no hidden screens.
  */
-type NavEntry = { to: string; label: string; icon: LucideIcon; end?: boolean }
+/**
+ * `active` says which pages an entry stands for. Most entries are shortcuts (/fleet, /data…)
+ * that open a page of the user's organization (/account/orgs/<id>/…), so the highlight follows
+ * the organization page that is open, not the shortcut's own path.
+ */
+type NavEntry = { to: string; label: string; icon: LucideIcon; active: (path: string, tab: string | null) => boolean }
+
+const ORG = /^\/account\/orgs\/[^/]+/
+const orgPage = (rest: string) => (path: string) => ORG.test(path) && path.replace(ORG, '') === rest
+const networkTab = (tab: string) => (path: string, t: string | null) => orgPage('/network')(path) && t === tab
 
 const SECTIONS: { title?: string; items: NavEntry[] }[] = [
   {
     items: [
-      { to: '/overview', label: 'Overview', icon: LayoutDashboard, end: true },
-      { to: '/report', label: 'Report incident', icon: TriangleAlert },
-      { to: '/impact', label: 'Impact', icon: Waypoints },
-      { to: '/plans', label: 'Plans', icon: SquareStack },
-      { to: '/proof', label: 'Proof', icon: ShieldCheck },
+      { to: '/overview', label: 'Overview', icon: LayoutDashboard, active: (p) => p === '/overview' },
+      { to: '/report', label: 'Report incident', icon: TriangleAlert, active: (p) => p === '/report' },
+      { to: '/decisions', label: 'Decisions', icon: Gavel, active: (p) => orgPage('/decisions')(p) },
+      { to: '/resilience', label: 'Resilience', icon: Activity, active: (p) => orgPage('/resilience')(p) },
     ],
   },
   {
     title: 'Network',
     items: [
-      { to: '/fleet', label: 'Fleet', icon: Truck },
-      { to: '/shipments', label: 'Shipments', icon: Package },
-      { to: '/hubs', label: 'Hubs', icon: Warehouse },
+      { to: '/fleet', label: 'Fleet', icon: Truck, active: networkTab('vehicles') },
+      { to: '/shipments', label: 'Shipments', icon: Package, active: networkTab('shipments') },
+      { to: '/hubs', label: 'Hubs', icon: Warehouse, active: (p, t) => networkTab('sites')(p, t) || (orgPage('/network')(p) && t === null) },
+      { to: '/data', label: 'Data', icon: Database, active: (p) => orgPage('/data')(p) },
     ],
   },
   {
     title: 'More',
     items: [
-      { to: '/ai', label: 'The AI, honestly', icon: Bot },
-      { to: '/account', label: 'Your team', icon: Users },
-      { to: '/demo', label: '1-minute demo', icon: PlayCircle },
+      { to: '/ai', label: 'The AI, honestly', icon: Bot, active: (p) => p === '/ai' || p.startsWith('/ai/') },
+      {
+        to: '/account',
+        label: 'Your team',
+        icon: Users,
+        // the account page, a team's members, and the network page's other tabs
+        active: (p, t) =>
+          p === '/account' || orgPage('')(p) || (orgPage('/network')(p) && !['vehicles', 'shipments', 'sites'].includes(t ?? '')),
+      },
+      { to: '/demo', label: '1-minute demo', icon: PlayCircle, active: (p) => p === '/demo' },
     ],
   },
 ]
@@ -75,22 +92,22 @@ function Brand() {
   )
 }
 
-function NavItem({ to, label, icon: Icon, end, onNavigate }: NavEntry & { onNavigate?: () => void }) {
+function NavItem({ to, label, icon: Icon, active, onNavigate }: NavEntry & { onNavigate?: () => void }) {
+  const { pathname, search } = useLocation()
+  const isActive = active(pathname, new URLSearchParams(search).get('tab'))
   return (
-    <NavLink
+    <Link
       to={to}
-      end={end}
       onClick={onNavigate}
-      className={({ isActive }) =>
-        cn(
+      aria-current={isActive ? 'page' : undefined}
+      className={cn(
           'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-          isActive ? 'bg-sage-light font-medium text-graphite' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-        )
-      }
+        isActive ? 'bg-sage-light font-medium text-graphite' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+      )}
     >
       <Icon aria-hidden className="size-4 shrink-0" />
       {label}
-    </NavLink>
+    </Link>
   )
 }
 
@@ -246,6 +263,7 @@ export function AppShell() {
           </div>
         )}
         <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-auto focus:outline-none">
+          {DEMO_WORLD_PAGES.test(pathname) && <DemoWorldNotice />}
           <Outlet />
         </main>
       </div>
