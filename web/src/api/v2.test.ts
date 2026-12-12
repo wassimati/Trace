@@ -91,8 +91,15 @@ describe('v2 client: explanations and AI (AI-10, AI-11, AI-12, AI-14)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ error: clarify }, 422)))
     expect(await intakeIncident(ORG, 'x', 'snap')).toEqual({
       kind: 'clarify',
+      source: 'unknown', // the server named no source: never assumed to be the model
       request: { question: 'Which?', missing_fields: [], candidate_ids: ['T-1'] },
     })
+    const fromModel = { ...clarify, details: { ...clarify.details, answer_source: 'live_model' } }
+    vi.stubGlobal('fetch', vi.fn(async () => json({ error: fromModel }, 422)))
+    expect(await intakeIncident(ORG, 'x', 'snap')).toMatchObject({ kind: 'clarify', source: 'live_model' })
+    const bogus = { ...clarify, details: { ...clarify.details, answer_source: 'magic' } }
+    vi.stubGlobal('fetch', vi.fn(async () => json({ error: bogus }, 422)))
+    expect(await intakeIncident(ORG, 'x', 'snap')).toMatchObject({ source: 'unknown' })
 
     vi.stubGlobal('fetch', vi.fn(async () => json({ error: { code: 'AI_DISABLED', message: 'off' } }, 503)))
     await expect(intakeIncident(ORG, 'x', 'snap')).rejects.toMatchObject({ status: 503 })

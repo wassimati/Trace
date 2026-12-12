@@ -15,6 +15,10 @@ function renderAt(path: string) {
   )
 }
 
+const liveJson = (body: unknown) =>
+  new Response(JSON.stringify(body), {
+    headers: { 'Content-Type': 'application/json', 'X-TRACE-AI-Source': 'live_model' },
+  })
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const apiError = (status: number, code: string, message: string, details: Record<string, unknown> = {}) =>
@@ -197,7 +201,10 @@ describe('Decisions: explanations and AI (AI-10, AI-11, AI-14)', () => {
 
   it('the copilot answers from the engine and says where the answer comes from', async () => {
     const fetch = server((url) => {
-      if (url === `${BASE}/copilot/messages`) return json({ text: 'P-1 costs €65.00 and nothing is late.', evidence_ids: ['ev-1'] })
+      if (url === `${BASE}/copilot/messages`)
+        return new Response(JSON.stringify({ text: 'P-1 costs €65.00 and nothing is late.', evidence_ids: ['ev-1'] }), {
+          headers: { 'Content-Type': 'application/json', 'X-TRACE-AI-Source': 'rules_after_model_failure' },
+        })
       return undefined
     })
     vi.stubGlobal('fetch', fetch)
@@ -207,6 +214,9 @@ describe('Decisions: explanations and AI (AI-10, AI-11, AI-14)', () => {
     await userEvent.type(screen.getByLabelText(/Ask about this result/), 'Why P-1?')
     await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
     expect(await screen.findByText('P-1 costs €65.00 and nothing is late.')).toBeInTheDocument()
+    // a fallback is said to be one, never shown as the live model
+    expect(screen.getByText('The AI model was unavailable, so fixed rules read it.')).toBeInTheDocument()
+    expect(screen.queryByText(/Gemini, live/)).not.toBeInTheDocument()
     expect(screen.getByText('Evidence: ev-1')).toBeInTheDocument()
     const post = fetch.mock.calls.find(([u]) => String(u).endsWith('/copilot/messages'))!
     expect(JSON.parse(post[1]!.body as string)).toEqual({ analysis_id: 'an-9', text: 'Why P-1?' })
@@ -253,7 +263,7 @@ describe('Decisions: describe an incident in words (AI-12)', () => {
     const fetch = server((url, init) => {
       if (url === `${BASE}/incidents:intake`) {
         expect(JSON.parse(init.body as string)).toEqual({ text: 'T-09 broke down at 9:15, 45 min', snapshot_id: 'demo' })
-        return json({
+        return liveJson({
           kind: 'VEHICLE_BREAKDOWN',
           subject_id: 'T-09',
           snapshot_id: 'demo',
@@ -271,6 +281,7 @@ describe('Decisions: describe an incident in words (AI-12)', () => {
     await userEvent.type(await screen.findByLabelText('Describe it in words'), 'T-09 broke down at 9:15, 45 min')
     await userEvent.click(screen.getByRole('button', { name: 'Fill in the form' }))
     expect(await screen.findByText(/Filled in: Truck T-09 breaks down at 09:15, repair 45 min/)).toBeInTheDocument()
+    expect(screen.getByText('Read by the AI model (Gemini, live).')).toBeInTheDocument()
     expect(screen.getByLabelText('Truck')).toHaveValue('T-09')
     expect(screen.getByLabelText('Starts at')).toHaveValue('09:15')
     expect(screen.getByLabelText('Repair takes (min)')).toHaveValue(45)

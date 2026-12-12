@@ -34,6 +34,10 @@ class Settings(BaseSettings):
 
     trace_max_llm_calls: int = Field(default=4, ge=0, le=10)
     trace_daily_llm_call_limit: int = Field(default=0, ge=0)
+    trace_llm_record_path: Path | None = None
+    """Opt-in: append each live model reply (synthetic data only) to this JSONL file for replay."""
+    trace_llm_replay_path: Path | None = None
+    """When live use is off: answer model requests from this recording (no provider contact)."""
     trace_org_creator_approval_limit_minor: int | None = Field(default=None, ge=0)
     """Issue #40, option (b): the approval limit (minor units, in
     `trace_org_creator_approval_currency`) of the member who creates an organization. Unset

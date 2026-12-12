@@ -1,3 +1,4 @@
+import { AiSourceNote } from './AiSourceNote'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -294,12 +295,14 @@ function DescribeInWords({
       {result?.kind === 'draft' && (
         <p role="status" className="text-sm text-success">
           Filled in: {describeDraft(result.draft)}. Check it below.
+          <AiSourceNote source={result.source} />
         </p>
       )}
       {result?.kind === 'clarify' && (
         <div role="status" className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning">
           <p>{result.request.question}</p>
           {result.request.candidate_ids.length > 0 && <p className="mt-1">Did you mean: {result.request.candidate_ids.join(', ')}?</p>}
+          <AiSourceNote source={result.source} />
         </div>
       )}
     </form>

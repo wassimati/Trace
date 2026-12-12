@@ -253,3 +253,138 @@ def test_llm_daily_quota_is_global_atomic_and_reachable_only_through_its_functio
         PgDailyLimit(0, app_engine).take()  # 0 = no calls
     with pytest.raises(ProgrammingError), app_engine.connect() as c:
         c.execute(text("SELECT * FROM llm_daily_usage")).all()  # no grant for the app role
+
+
+# ------------------------------------------------------------------ where an answer came from
+# A scripted fake stands in for the Gemini adapter (no key, no network). The point is the label:
+# a deterministic fallback is never reported as a live model answer.
+
+INTAKE_TEXT = "T-07 stopped working at 08:20, mechanic says 90 minutes"
+MODEL_DRAFT = (
+    '{"kind": "VEHICLE_BREAKDOWN", "subject_id": "T-07", "time_hhmm": "08:20", "duration_min": 90}'
+)
+QUESTION = "Could the broken truck be fixed sooner, say thirty minutes?"
+
+
+@pytest.fixture()
+def live(make_client, monkeypatch, tmp_path):
+    """A client with live AI 'enabled' whose provider is a scripted fake."""
+    from app.agents import gemini_adapter
+    from app.agents.fake_llm import FakeLLM
+
+    state = {"fake": FakeLLM()}
+    monkeypatch.setattr(gemini_adapter, "GeminiAdapter", lambda api_key, model: state["fake"])
+
+    def build(*replies, daily=20, **over):
+        state["fake"] = FakeLLM(*replies)
+        c = make_client(
+            trace_llm_enabled=True,
+            gemini_api_key="test-only-not-a-key",
+            gemini_model="fake-model",
+            trace_daily_llm_call_limit=daily,
+            **over,
+        )
+        return c, state["fake"]
+
+    return build
+
+
+def intake(c, d, text=INTAKE_TEXT):
+    return c.post(
+        url(d["tenant"], "incidents:intake"),
+        json={"text": text, "snapshot_id": d["doc"]["snapshot_id"]},
+        headers=d["cookies"],
+    )
+
+
+def ask_copilot(c, d, text=QUESTION):
+    return c.post(
+        url(d["tenant"], "copilot/messages"),
+        json={"analysis_id": d["aid"], "text": text},
+        headers=d["cookies"],
+    )
+
+
+def test_without_a_model_the_rules_answer_and_say_so(client, done):
+    r = intake(client, done, "Truck T-07 broke down at 08:20, repair about 90 minutes")
+    assert r.status_code == 200 and r.headers["X-TRACE-AI-Source"] == "rules"
+    assert r.json()["proposed_by"] == "HUMAN"
+
+
+def test_a_live_model_reply_is_labelled_live(live, done):
+    c, fake = live(MODEL_DRAFT)
+    r = intake(c, done)
+    assert r.status_code == 200, r.text
+    assert r.headers["X-TRACE-AI-Source"] == "live_model"
+    assert r.json()["proposed_by"] == "AI_INTAKE" and r.json()["subject_id"] == "T-07"
+    assert len(fake.prompts) == 1
+
+
+def test_a_failed_model_is_never_labelled_live(live, done):
+    from app.agents.llm_port import FailureKind, ProviderUnavailable
+
+    c, _ = live(ProviderUnavailable(FailureKind.TIMEOUT))
+    r = intake(c, done, "Truck T-07 broke down at 08:20, repair about 90 minutes")
+    assert r.status_code == 200
+    assert r.headers["X-TRACE-AI-Source"] == "rules_after_model_failure"
+    assert r.json()["proposed_by"] == "HUMAN"
+
+
+def test_the_daily_quota_stops_calls_before_the_provider(live, done):
+    c, fake = live(MODEL_DRAFT, daily=0)
+    r = intake(c, done, "Truck T-07 broke down at 08:20, repair about 90 minutes")
+    assert r.headers["X-TRACE-AI-Source"] == "rules_after_model_failure"
+    assert fake.prompts == []  # quota refused before any provider call
+
+
+def test_copilot_live_rejected_and_failed_are_distinguished(live, done):
+    from app.agents.llm_port import FailureKind, ProviderUnavailable
+
+    c, _ = live('{"kind": "what_if_repair", "repair_min": 30}')
+    r = ask_copilot(c, done)
+    assert r.status_code == 200, r.text
+    assert r.headers["X-TRACE-AI-Source"] == "live_model"
+    assert r.json()["proposed_what_if"]["read_by"] == "live_model"
+    assert "With a repair of 30 minutes" in r.json()["text"]
+
+    c, _ = live("not json", '{"kind": "teleport"}')  # invalid twice
+    r = ask_copilot(c, done)
+    assert r.headers["X-TRACE-AI-Source"] == "model_output_rejected"
+    assert r.json()["proposed_what_if"] is None
+
+    c, _ = live(ProviderUnavailable(FailureKind.PROVIDER))
+    r = ask_copilot(c, done)
+    assert r.headers["X-TRACE-AI-Source"] == "rules_after_model_failure"
+
+    # the rules understood it: no model call at all
+    c, fake = live('{"kind": "what_if_repair", "repair_min": 30}')
+    r = ask_copilot(c, done, "What if the repair takes 30 minutes?")
+    assert r.headers["X-TRACE-AI-Source"] == "rules" and fake.prompts == []
+
+
+def test_recorded_replies_replay_without_a_provider_and_are_labelled(
+    live, make_client, done, tmp_path
+):
+    recording = tmp_path / "replies.jsonl"
+    c, _ = live(MODEL_DRAFT, trace_llm_record_path=recording)
+    assert intake(c, done).headers["X-TRACE-AI-Source"] == "live_model"
+    assert recording.read_text().count("\n") == 1 and "test-only" not in recording.read_text()
+
+    replay = make_client(trace_llm_replay_path=recording)  # live use off
+    r = replay.post(
+        url(done["tenant"], "incidents:intake"),
+        json={"text": INTAKE_TEXT, "snapshot_id": done["doc"]["snapshot_id"]},
+        headers=done["cookies"],
+    )
+    assert r.status_code == 200 and r.headers["X-TRACE-AI-Source"] == "recorded_model"
+    assert r.json()["proposed_by"] == "AI_INTAKE"
+    # a request that was never recorded falls back to the rules and says so
+    r = replay.post(
+        url(done["tenant"], "incidents:intake"),
+        json={
+            "text": "Truck T-07 broke down at 08:20, repair about 90 minutes",
+            "snapshot_id": done["doc"]["snapshot_id"],
+        },
+        headers=done["cookies"],
+    )
+    assert r.headers["X-TRACE-AI-Source"] == "rules_after_model_failure"

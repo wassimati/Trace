@@ -45,7 +45,7 @@ interface Page<T> {
   next_cursor?: string | null
 }
 
-async function v2<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function v2<T>(path: string, init: RequestInit = {}, onResponse?: (res: Response) => void): Promise<T> {
   if (getDataMode() === 'mock') {
     throw new ApiRequestError(503, 'DISABLED', 'Sign-in needs the real API: mock mode has no users or organizations')
   }
@@ -66,6 +66,7 @@ async function v2<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (init.signal?.aborted) throw e
     throw new ApiRequestError(0, 'NETWORK_ERROR', 'Backend unreachable')
   }
+  onResponse?.(res)
   if (res.status === 204) return undefined as T
   const body: unknown = await res.json().catch(() => null)
   if (!res.ok) {
@@ -385,21 +386,41 @@ export function evaluateMyPlan(orgId: string, analysisId: string, actions: Actio
   })
 }
 
+/**
+ * Who read the operator's words (header X-TRACE-AI-Source, app/platform/llm_sources.py). A
+ * deterministic fallback is never reported as the live model; `unknown` if the server sent none.
+ */
+export type AiSource =
+  | 'live_model'
+  | 'recorded_model'
+  | 'rules'
+  | 'rules_after_model_failure'
+  | 'model_output_rejected'
+  | 'unknown'
+const AI_SOURCES: readonly string[] = ['live_model', 'recorded_model', 'rules', 'rules_after_model_failure', 'model_output_rejected']
+export const aiSource = (value: unknown): AiSource =>
+  typeof value === 'string' && AI_SOURCES.includes(value) ? (value as AiSource) : 'unknown'
+
 /** Result of reading a free-text report: a draft to check, or a question back. Never submitted. */
-export type IntakeResult = { kind: 'draft'; draft: IncidentDraft } | { kind: 'clarify'; request: ClarificationRequest }
+export type IntakeResult =
+  | { kind: 'draft'; draft: IncidentDraft; source: AiSource }
+  | { kind: 'clarify'; request: ClarificationRequest; source: AiSource }
 
 export async function intakeIncident(orgId: string, text: string, snapshotId: string): Promise<IntakeResult> {
+  let source: AiSource = 'unknown'
   try {
-    const draft = await v2<IncidentDraft>(orgPath(orgId, 'incidents:intake'), {
-      method: 'POST',
-      body: JSON.stringify({ text, snapshot_id: snapshotId }),
-    })
-    return { kind: 'draft', draft }
+    const draft = await v2<IncidentDraft>(
+      orgPath(orgId, 'incidents:intake'),
+      { method: 'POST', body: JSON.stringify({ text, snapshot_id: snapshotId }) },
+      (res) => (source = aiSource(res.headers.get('X-TRACE-AI-Source'))),
+    )
+    return { kind: 'draft', draft, source }
   } catch (e) {
     if (e instanceof ApiRequestError && e.status === 422 && e.code === 'CLARIFICATION_NEEDED') {
-      const d = e.details as Partial<ClarificationRequest>
+      const d = e.details as Partial<ClarificationRequest> & { answer_source?: unknown }
       return {
         kind: 'clarify',
+        source: aiSource(d.answer_source),
         request: {
           question: d.question ?? e.message,
           missing_fields: d.missing_fields ?? [],
@@ -412,9 +433,16 @@ export async function intakeIncident(orgId: string, text: string, snapshotId: st
 }
 
 /** A question about an analysed incident; the answer's statements come from the engine. */
-export function askCopilot(orgId: string, analysisId: string, text: string): Promise<CopilotReply> {
-  return v2<CopilotReply>(orgPath(orgId, 'copilot/messages'), {
-    method: 'POST',
-    body: JSON.stringify({ analysis_id: analysisId, text }),
-  })
+export async function askCopilot(
+  orgId: string,
+  analysisId: string,
+  text: string,
+): Promise<CopilotReply & { source: AiSource }> {
+  let source: AiSource = 'unknown'
+  const reply = await v2<CopilotReply>(
+    orgPath(orgId, 'copilot/messages'),
+    { method: 'POST', body: JSON.stringify({ analysis_id: analysisId, text }) },
+    (res) => (source = aiSource(res.headers.get('X-TRACE-AI-Source'))),
+  )
+  return { ...reply, source }
 }

@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { MessageSquare, TriangleAlert } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import type { Action, AnalysisView, ScenarioDetail } from '@/api/types'
+import { AiSourceNote } from './AiSourceNote'
 import { askCopilot, evaluateMyPlan, getAttribution, getScenarioDetail, getWhyNot, listNetwork } from '@/api/v2'
 import { describeAction } from '@/features/scenarios/scenarioDisplay'
 import { Button } from '@/ui/primitives/button'
@@ -368,6 +369,7 @@ function Copilot({ orgId, analysisId }: { orgId: string; analysisId: string }) {
           {ask.data.evidence_ids.length > 0 && (
             <p className="mt-1 text-xs text-muted-foreground">Evidence: {ask.data.evidence_ids.join(', ')}</p>
           )}
+          <AiSourceNote source={ask.data.source} />
         </div>
       )}
     </section>

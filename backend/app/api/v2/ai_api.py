@@ -21,10 +21,11 @@ handlers, another organization's resources are 404.
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
 from app.api.ratelimit import SlidingWindow
 from app.api.v2 import catalog
@@ -39,6 +40,8 @@ from app.platform.errors import TraceDomainError
 
 if TYPE_CHECKING:
     from app.platform.analysis_context import AnalysisContext
+
+log = logging.getLogger("trace.ai")
 
 AI_REQUESTS_PER_MINUTE = 20
 """Per user, per API process: a guard against loops. The spend cap is the durable daily quota."""
@@ -56,15 +59,43 @@ class AiUnprocessable(TraceDomainError):
         self.code = code
 
 
-def _llm(ctx: RequestContext):
-    """A budgeted Gemini client for one request, or None (deterministic rules only)."""
-    if not ctx.settings.llm_enabled:
-        return None
-    from app.agents.gemini_adapter import build_llm
-    from app.platform.llm_quota import PgDailyLimit
+def _llm(ctx: RequestContext, validator):
+    """The model client for one request, wrapped so the answer's source is known; or None
+    (deterministic rules only). Live: Gemini through the budget and the durable daily quota
+    (optionally recording replies). Replay: recorded replies only, no provider, no quota."""
+    from app.agents.budget import BudgetedLLM
+    from app.platform import llm_sources as src
 
-    daily = PgDailyLimit(ctx.settings.trace_daily_llm_call_limit, ctx.engine)
-    return build_llm(ctx.settings, daily)
+    s = ctx.settings
+    if s.llm_enabled:
+        from app.agents.gemini_adapter import GeminiAdapter
+        from app.platform.llm_quota import PgDailyLimit
+
+        inner = GeminiAdapter(s.gemini_api_key.get_secret_value(), s.gemini_model)
+        if s.trace_llm_record_path is not None:
+            inner = src.RecordingLLM(inner, s.trace_llm_record_path)
+        daily = PgDailyLimit(s.trace_daily_llm_call_limit, ctx.engine)
+        budgeted = BudgetedLLM(
+            inner,
+            max_calls=s.trace_max_llm_calls,
+            timeout_s=s.trace_llm_timeout_seconds,
+            daily=daily,
+        )
+        return src.TrackedLLM(budgeted, src.LIVE, validator)
+    if s.trace_llm_replay_path is not None:
+        recorded = src.ReplayLLM(s.trace_llm_replay_path)
+        replay = BudgetedLLM(recorded, max_calls=s.trace_max_llm_calls)
+        return src.TrackedLLM(replay, src.RECORDED, validator)
+    return None
+
+
+AI_SOURCE_HEADER = "X-TRACE-AI-Source"
+
+
+def _label(response: Response, endpoint: str, source: str) -> str:
+    response.headers[AI_SOURCE_HEADER] = source
+    log.info("ai answer endpoint=%s source=%s", endpoint, source)  # no content, no ids
+    return source
 
 
 def _context(ctx: RequestContext, analysis_id: str) -> AnalysisContext:
@@ -193,12 +224,14 @@ def build_ai_router() -> APIRouter:
     )
     def intake_incident(
         body: IntakeRequest,
+        response: Response,
         ctx: Annotated[RequestContext, Depends(requires("incident:report"))],
     ) -> IncidentDraft:
-        from app.agents.intake_v2 import draft_incident
+        from app.agents.intake_v2 import RawDraft, draft_incident
         from app.domain.incident import ClarificationRequest
         from app.domain.v2.adapter import snapshot_to_world
         from app.domain.v2.snapshot import WorldSnapshotV2
+        from app.platform.llm_sources import source_of
         from app.platform.snapshot_store import SnapshotStore
 
         limit(ctx)
@@ -213,15 +246,18 @@ def build_ai_router() -> APIRouter:
                 "the snapshot is not the active one",
                 active_snapshot_id=snapshot.snapshot_id,
             )
+        llm = _llm(ctx, RawDraft)
         out = asyncio.run(
             draft_incident(
                 snapshot_to_world(snapshot).world,
                 body.text,
                 snapshot_id=snapshot.snapshot_id,
                 reported_at=datetime.now(UTC),
-                llm=_llm(ctx),
+                llm=llm,
             )
         )
+        # draft_incident uses the first valid model reply and the rules only without one
+        source = _label(response, "intake", source_of(llm, model_output_used=True))
         if isinstance(out, ClarificationRequest):
             raise AiUnprocessable(
                 "CLARIFICATION_NEEDED",
@@ -229,6 +265,7 @@ def build_ai_router() -> APIRouter:
                 question=out.question,
                 missing_fields=list(out.missing_fields),
                 candidate_ids=list(out.candidate_ids),
+                answer_source=source,
             )
         return out
 
@@ -248,10 +285,12 @@ def build_ai_router() -> APIRouter:
     )
     def copilot_message(
         body: CopilotMessage,
+        response: Response,
         ctx: Annotated[RequestContext, Depends(requires("analysis:read"))],
     ) -> CopilotReply:
-        from app.agents.copilot import answer
+        from app.agents.copilot import Intent, answer
         from app.domain.incident import VehicleBreakdownIncident
+        from app.platform.llm_sources import source_of
         from app.recovery.explain import CITATION
 
         limit(ctx)
@@ -260,8 +299,19 @@ def build_ai_router() -> APIRouter:
             raise AiUnprocessable(
                 "COPILOT_BREAKDOWN_ONLY", "the assistant answers about vehicle breakdowns only"
             )
-        reply = asyncio.run(
-            answer(c.port, c.world, c.incident, body.text, c.candidates(), llm=_llm(ctx))
+        llm = _llm(ctx, Intent)
+        reply = asyncio.run(answer(c.port, c.world, c.incident, body.text, c.candidates(), llm=llm))
+        # The copilot reports parser="llm" even when the model failed; what counts is whether a
+        # valid model reply became the answer: a model "unsupported" is used as such, any other
+        # intent that ended unsupported was refused by the copilot's own checks.
+        used = False
+        if reply.parser == "llm" and llm is not None and llm.valid_reply is not None:
+            intent_kind = Intent.model_validate_json(llm.valid_reply).kind
+            used = reply.kind != "unsupported" or intent_kind == "unsupported"
+        source = _label(
+            response,
+            "copilot",
+            source_of(llm if reply.parser == "llm" else None, model_output_used=used),
         )
         evidence = [
             x.strip() for s in reply.statements for g in CITATION.findall(s) for x in g.split(",")
@@ -272,7 +322,7 @@ def build_ai_router() -> APIRouter:
                 "kind": reply.kind,
                 "actions": [a.model_dump(mode="json") for a in reply.actions],
                 "grounded": reply.grounded,
-                "read_by": reply.parser,
+                "read_by": source,
                 "applied": False,
             }
         return CopilotReply(
