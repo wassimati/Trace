@@ -334,7 +334,7 @@ export function AppShell() {
         </header>
         <DataBanner />
         {step && (
-          <div className="shrink-0 overflow-x-auto border-b border-border bg-card px-4 py-2 lg:px-6">
+          <div className="relative shrink-0 overflow-x-auto border-b border-border bg-card px-4 py-2 lg:px-6">
             <Stepper current={step.key} runId={step.runId} />
           </div>
         )}

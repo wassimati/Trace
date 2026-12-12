@@ -24,7 +24,7 @@ export function RobustnessView({ report }: { report: RobustnessReport }) {
           This report is not an engine result, so its figures are not shown.
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-[13px]">
             <caption className="mb-2 text-left text-[12px] text-muted-foreground">
               Cost of the day per plan, for each {param.toLowerCase()} (minutes). ★ = cheapest in that column.

@@ -76,7 +76,7 @@ export function NetworkPage() {
         <div
           role="tablist"
           aria-label="Kind of record"
-          className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border border-border bg-surface-2 p-0.5"
+          className="relative inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border border-border bg-surface-2 p-0.5"
         >
           {KINDS.map((k) => (
             <button

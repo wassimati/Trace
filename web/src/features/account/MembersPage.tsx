@@ -126,7 +126,7 @@ function MembersTable({
       <h2 id="list-h" className="px-5 pt-4 text-[15px] font-semibold">
         {members.length} {members.length === 1 ? 'member' : 'members'}
       </h2>
-      <div className="overflow-x-auto p-3 [contain:inline-size] sm:p-4">
+      <div className="relative overflow-x-auto p-3 sm:p-4">
         <table className="w-full min-w-[640px] text-[13px]">
           <thead className="text-left text-[12px] text-muted-foreground">
             <tr>
