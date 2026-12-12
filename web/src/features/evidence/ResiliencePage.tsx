@@ -137,6 +137,15 @@ export function ResiliencePage() {
                 <Button onClick={() => scan.mutate()} disabled={scan.isPending || (scanId !== null && !DONE.includes(scanStatus ?? ''))}>
                   Scan for weak spots
                 </Button>
+              ) : me.isPending ? null : me.isError ? (
+                // RES-05 review: without /me the page cannot know the permissions; it must not
+                // claim the user lacks one
+                <p role="alert" className="text-sm text-danger">
+                  Your permissions could not be loaded: {message(me.error)}{' '}
+                  <Button variant="outline" size="sm" onClick={() => void me.refetch()}>
+                    Try again
+                  </Button>
+                </p>
               ) : (
                 <p role="note" className="text-sm text-muted-foreground">
                   You can read the reports. Running a scan or a duration check needs the "run analyses" permission

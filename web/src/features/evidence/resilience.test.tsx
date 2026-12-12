@@ -91,6 +91,9 @@ describe('RobustnessView', () => {
     expect(within(rows[1]!).getByText('safest if unsure')).toBeInTheDocument()
     expect(within(rows[0]!).getByText('Do nothing')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: '90 min' })).toBeInTheDocument()
+    // RES-05 review: the cheapest cell is announced, not only bold (both columns: plan 2)
+    expect(within(rows[1]!).getAllByText('(cheapest for this duration)')).toHaveLength(2)
+    expect(within(rows[0]!).queryByText('(cheapest for this duration)')).toBeNull()
   })
 
   it('withholds figures that are not engine output', () => {
