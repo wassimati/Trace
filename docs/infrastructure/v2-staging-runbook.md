@@ -101,6 +101,15 @@ then `preferred_username`, then `email`. The client secret is sent **in the requ
 (`client_secret_post`); an empty secret means a public PKCE-only client, which also works.
 Redirect URI, exactly: `https://<staging service>.onrender.com/api/v2/auth/callback`.
 
+Comparison against these requirements, with sources:
+[auth-provider-comparison.md](auth-provider-comparison.md). Both providers meet the technical
+requirements. **Recommendation: Zitadel Cloud Free, EU region** (region chosen at creation, DPA
+covers the free plan, no inactivity deletion found). Open points a human must check at signup:
+whether Zitadel asks for a payment card (its pricing detail lists "Payment Method: Credit Card"
+for every tier: if a card is required, stop, and use Auth0 instead); the live discovery document.
+Auth0's main risk: an inactive Free tenant is deleted after 150 days without recovery, and its
+apps may default to HS256 (TRACE accepts only RS256/ES256).
+
 Console labels below are as documented by the providers; they were not clicked through for
 this page (no account was created).
 
@@ -113,7 +122,10 @@ this page (no account was created).
    Leave development mode off (it would allow http redirects).
 5. Copy client id (and secret, shown once) into the password manager. Issuer = the instance
    domain, `https://<instance>.zitadel.cloud`.
-6. Users → create 2–3 synthetic users (no real names or customer addresses).
+6. Users → create 2–3 synthetic users (no real names or customer addresses). Login settings:
+   switch off "Register allowed" and "External IDP allowed" (only these users may sign in).
+7. The ID token carries `preferred_username`, which TRACE uses when `name` is absent; to get
+   `name`, enable "User Info inside ID Token" on the application.
 
 **Option B, Auth0 (Free):**
 1. https://auth0.com → sign up → tenant in region **EU**.
