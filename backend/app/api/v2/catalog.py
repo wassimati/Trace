@@ -438,7 +438,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "analysis:run",
         "AI-11",
         "Soultane",
-        ScenarioDetail,
+        s.MyPlanDetail,
         RecoveryPlan,
         200,
         (*AUTH, 404, 409, 422),

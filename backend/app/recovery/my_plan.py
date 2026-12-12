@@ -30,10 +30,13 @@ def evaluate_my_plan(
     incident: Incident,
     actions: Sequence[RecoveryAction],
     candidates: Sequence[Evaluated],
+    *,
+    recommended: Evaluated | None = None,
 ) -> MyPlan:
     """Read-only: nothing is applied. A plan that breaks a rule comes back infeasible with
-    the engine's typed violations."""
-    ranked = rank(candidates)
+    the engine's typed violations. `recommended`: the analysis's own stored recommendation
+    (AI-11 review M-2); without it the best-ranked candidate is used, as before."""
+    ranked = [recommended] if recommended is not None else rank(candidates)
     if not ranked:
         raise ValueError("no feasible candidate to compare with")
     key = signature(actions)

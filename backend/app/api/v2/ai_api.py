@@ -31,9 +31,8 @@ from app.api.ratelimit import SlidingWindow
 from app.api.v2 import catalog
 from app.api.v2.context import RequestContext, requires
 from app.api.v2.jobs_api import _endpoint, _route_args, _uuid
-from app.api.v2.schemas import CopilotMessage, CopilotReply, IntakeRequest
+from app.api.v2.schemas import CopilotMessage, CopilotReply, IntakeRequest, MyPlanDetail
 from app.domain.actions import RecoveryPlan
-from app.domain.results import ScenarioDetail
 from app.domain.v2.analysis import ActionAttribution, ContrastiveExplanation
 from app.domain.v2.incident import IncidentDraft
 from app.platform.errors import TraceDomainError
@@ -176,25 +175,38 @@ def build_ai_router() -> APIRouter:
         analysis_id: str,
         body: RecoveryPlan,
         ctx: Annotated[RequestContext, Depends(requires("analysis:run"))],
-    ) -> ScenarioDetail:
+    ) -> MyPlanDetail:
         from app.engine.graph import world_graph
         from app.engine.recover_run import LABELS
         from app.engine.scenario_detail import scenario_detail
         from app.recovery.my_plan import evaluate_my_plan
+        from app.recovery.scoring import signature
 
         limit(ctx)
         c = _context(ctx, analysis_id)
+        # The analysis's own stored recommendation (review M-2), and only the stored plan with
+        # the operator's actions, if any, re-checked: not every plan of the analysis (M-3).
+        recommended = c.recommended()  # 422 NO_RECOMMENDATION when the analysis found none
+        key = signature(body.actions)
+        same = next((pid for pid, p in c.plans.items() if signature(p.plan.actions) == key), None)
+        candidates = [c.evaluated(same)] if same is not None else []
         try:
-            out = evaluate_my_plan(c.port, c.world, c.incident, body.actions, c.candidates())
-        except ValueError as exc:
-            raise AiUnprocessable("NO_RECOMMENDATION", str(exc)) from None
+            out = evaluate_my_plan(
+                c.port, c.world, c.incident, body.actions, candidates, recommended=recommended
+            )
+        except ValueError as exc:  # the actions do not make a plan (e.g. NO_ACTION mixed in)
+            raise AiUnprocessable("INVALID_PLAN", str(exc)) from None
         item = out.item
-        result = item.result
         summary = _summary(item, LABELS, rank=None)
         baseline = c.port.impact(c.prepared.world, c.incident)
         world = c.prepared.world
-        return scenario_detail(
-            world, world_graph(world), c.incident, item.plan, result, summary, baseline
+        detail = scenario_detail(
+            world, world_graph(world), c.incident, item.plan, item.result, summary, baseline
+        )
+        return MyPlanDetail(
+            **detail.model_dump(),
+            comparison=out.comparison.model_copy(update={"provenance": c.provenance()}),
+            matches_plan_id=item.plan.id if out.already_evaluated else None,
         )
 
     # ---------------------------------------------------------------- AI-12 intake

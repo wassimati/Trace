@@ -2301,6 +2301,50 @@ export interface components {
             currency: string;
         };
         /**
+         * MyPlanDetail
+         * @description POST /analyses/{id}/my-plan (AI-11, D-94): the operator plan's ScenarioDetail, unchanged,
+         *     plus the comparison with the analysis's recommended plan. A superset of ScenarioDetail: a
+         *     client that reads only ScenarioDetail fields is unaffected (additive).
+         */
+        MyPlanDetail: {
+            /**
+             * Added Edges
+             * @description Edges that exist only in this scenario (e.g. a new TRANSFER after a transfer action).
+             * @default []
+             */
+            added_edges: components["schemas"]["GraphEdge"][];
+            /**
+             * Added Nodes
+             * @description Nodes that exist only in this scenario (e.g. an inserted DEADHEAD leg).
+             * @default []
+             */
+            added_nodes: components["schemas"]["GraphNode"][];
+            /**
+             * @description Why the recommended plan (`chosen_plan_id`) rather than the operator's
+             *     (`alternative_plan_id`): engine metrics of both and grounded statements.
+             */
+            comparison: components["schemas"]["ContrastiveExplanation"];
+            /**
+             * Edge Overlay
+             * @default []
+             */
+            edge_overlay: components["schemas"]["EdgeOverlay"][];
+            /**
+             * Matches Plan Id
+             * @description When the operator's actions equal a plan the analysis already evaluated: that plan's
+             *     id (its stored scenario is returned). Null for a new plan (id and source OPERATOR).
+             */
+            matches_plan_id?: string | null;
+            /**
+             * Node Overlay
+             * @default []
+             */
+            node_overlay: components["schemas"]["NodeOverlay"][];
+            plan: components["schemas"]["RecoveryPlan"];
+            result: components["schemas"]["SimulationResult"];
+            summary: components["schemas"]["ScenarioSummary"];
+        };
+        /**
          * NetworkEntity
          * @enum {string}
          */
@@ -4334,7 +4378,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ScenarioDetail"];
+                    "application/json": components["schemas"]["MyPlanDetail"];
                 };
             };
             /** @description Not authenticated (UNAUTHORIZED) */

@@ -164,6 +164,12 @@ def test_my_plan_is_evaluated_read_only(client, done, engines):
     assert r.status_code == 200, r.text
     # same actions as the recommendation: its stored scenario comes back unchanged
     assert r.json()["summary"]["plan_id"] == done["rec"]
+    # D-94: compared with the analysis's stored recommendation (here: itself)
+    cmp = r.json()["comparison"]
+    assert cmp["chosen_plan_id"] == done["rec"] and cmp["alternative_plan_id"] == done["rec"]
+    assert r.json()["matches_plan_id"] == done["rec"]
+    assert cmp["provenance"]["origin"] == "ENGINE"
+    assert cmp["provenance"]["snapshot_hash"].startswith("sha256:")
     assert r.json()["summary"]["metrics"]["objective_eur"] * 100 == pytest.approx(
         done["by_plan"][done["rec"]]["metrics"]["objective"]["amount_minor"]
     )
@@ -185,6 +191,22 @@ def test_my_plan_is_evaluated_read_only(client, done, engines):
     assert r.status_code == 200, r.text
     out = r.json()["summary"]
     assert out["source"] == "OPERATOR" and out["feasible"] is False and out["rejection_reason"]
+    # D-94: the comparison says why the recommendation rather than the operator's plan
+    cmp = r.json()["comparison"]
+    assert cmp["chosen_plan_id"] == done["rec"] and cmp["alternative_plan_id"] == out["plan_id"]
+    assert any("not allowed" in s for s in cmp["decisive_differences"])
+    assert r.json()["matches_plan_id"] is None
+    objective = next(d for d in cmp["deltas"] if d["metric"] == "objective_minor")
+    assert (
+        objective["chosen"] == done["by_plan"][done["rec"]]["metrics"]["objective"]["amount_minor"]
+    )
+
+    # a plan that cannot be built (NO_ACTION mixed with an action) is INVALID_PLAN, not
+    # NO_RECOMMENDATION (review L-1)
+    mixed = {"id": "P-M", "source": "OPERATOR", "actions": [{"type": "NO_ACTION"}, *bad["actions"]]}
+    r = client.post(mine, json=mixed, headers=done["cookies"])
+    assert r.status_code == 422, r.text
+    assert r.json()["error"]["code"] in {"INVALID_PLAN", "VALIDATION_ERROR"}
 
     with engines[1].connect() as c:  # nothing was stored
         n = c.execute(

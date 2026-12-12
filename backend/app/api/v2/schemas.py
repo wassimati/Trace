@@ -8,7 +8,13 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domain.v2.analysis import ParetoResult, ScenarioMetricsV2, SearchCoverage
+from app.domain.results import ScenarioDetail
+from app.domain.v2.analysis import (
+    ContrastiveExplanation,
+    ParetoResult,
+    ScenarioMetricsV2,
+    SearchCoverage,
+)
 from app.domain.v2.common import EntityId, Money, Permission, UtcDatetime
 from app.domain.v2.jobs import JobView
 
@@ -270,3 +276,16 @@ class AcknowledgementLinkStatus(V2Api):
 
 
 Me.model_rebuild()
+
+
+class MyPlanDetail(ScenarioDetail):
+    """POST /analyses/{id}/my-plan (AI-11, D-94): the operator plan's ScenarioDetail, unchanged,
+    plus the comparison with the analysis's recommended plan. A superset of ScenarioDetail: a
+    client that reads only ScenarioDetail fields is unaffected (additive)."""
+
+    comparison: ContrastiveExplanation
+    """Why the recommended plan (`chosen_plan_id`) rather than the operator's
+    (`alternative_plan_id`): engine metrics of both and grounded statements."""
+    matches_plan_id: EntityId | None = None
+    """When the operator's actions equal a plan the analysis already evaluated: that plan's
+    id (its stored scenario is returned). Null for a new plan (id and source OPERATOR)."""

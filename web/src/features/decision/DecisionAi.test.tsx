@@ -167,7 +167,24 @@ describe('Decisions: explanations and AI (AI-10, AI-11, AI-14)', () => {
 
   it('tests the operator plan with the engine and shows its result without approving it', async () => {
     const fetch = server((url) => {
-      if (url === `${BASE}/analyses/an-9/my-plan`) return json(detail([], 142.5, false))
+      if (url === `${BASE}/analyses/an-9/my-plan`)
+        // D-94: the operator plan's detail plus its comparison with the recommendation
+        return json({
+          ...detail([], 142.5, false),
+          matches_plan_id: null,
+          comparison: {
+            provenance: { origin: 'ENGINE', snapshot_hash: 'sha256:x', engine_version: 'v' },
+            chosen_plan_id: 'P-1',
+            alternative_plan_id: 'P-OPERATOR-x',
+            deltas: [
+              { metric: 'objective_minor', chosen: 6_500, alternative: 14_250 },
+              { metric: 'critical_breaches', chosen: 0, alternative: 1 },
+            ],
+            decisive_differences: ['The alternative is not allowed: driving time [S-2]'],
+            evidence_ids: ['S-2'],
+            grounded: true,
+          },
+        })
       return undefined
     })
     vi.stubGlobal('fetch', fetch)
@@ -181,6 +198,11 @@ describe('Decisions: explanations and AI (AI-10, AI-11, AI-14)', () => {
     expect(await screen.findByText('€142.50')).toBeInTheDocument()
     expect(screen.getByText('Driver D-2 exceeds driving time')).toBeInTheDocument()
     expect(screen.getByText(/not saved or approved/)).toBeInTheDocument()
+    const cmp = screen.getByTestId('my-plan-comparison')
+    expect(cmp).toHaveTextContent('Against the recommendation (€65.00): €77.50 more')
+    expect(cmp).toHaveTextContent('critical deliveries missed: yours 1, recommended 0')
+    expect(cmp).toHaveTextContent('The alternative is not allowed: driving time')
+    expect(cmp).not.toHaveTextContent('[S-2]') // citations stay in the API, not on screen
 
     const post = fetch.mock.calls.find(([u]) => String(u).endsWith('/my-plan'))!
     expect(JSON.parse(post[1]!.body as string)).toMatchObject({

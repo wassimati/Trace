@@ -1,9 +1,17 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { MessageSquare, TriangleAlert } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import type { Action, AnalysisView, ScenarioDetail } from '@/api/types'
+import type { Action, AnalysisView } from '@/api/types'
 import { AiSourceNote } from './AiSourceNote'
-import { askCopilot, evaluateMyPlan, getAttribution, getScenarioDetail, getWhyNot, listNetwork } from '@/api/v2'
+import {
+  askCopilot,
+  evaluateMyPlan,
+  getAttribution,
+  getScenarioDetail,
+  getWhyNot,
+  listNetwork,
+  type MyPlanDetail,
+} from '@/api/v2'
 import { describeAction } from '@/features/scenarios/scenarioDisplay'
 import { Button } from '@/ui/primitives/button'
 import { LoadingState } from '@/ui/states'
@@ -311,8 +319,12 @@ function MyPlan({ orgId, analysisId }: { orgId: string; analysisId: string }) {
   )
 }
 
-function MyPlanResult({ detail }: { detail: ScenarioDetail }) {
+function MyPlanResult({ detail }: { detail: MyPlanDetail }) {
   const m = detail.result.metrics
+  const cmp = detail.comparison
+  const delta = (metric: string) => cmp.deltas.find((d) => d.metric === metric)
+  const cost = delta('objective_minor')
+  const same = detail.matches_plan_id !== null && detail.matches_plan_id === cmp.chosen_plan_id
   return (
     <div role="status" className="space-y-1 rounded-md border border-border px-3 py-2 text-sm">
       <p>
@@ -329,6 +341,35 @@ function MyPlanResult({ detail }: { detail: ScenarioDetail }) {
           ))}
         </ul>
       )}
+      <div data-testid="my-plan-comparison" className="border-t border-border pt-1">
+        {same ? (
+          <p>This is the recommended plan.</p>
+        ) : cost ? (
+          <p>
+            Against the recommendation ({eur(cost.chosen)}):{' '}
+            <span className="font-medium">
+              {cost.alternative === cost.chosen
+                ? 'same cost'
+                : cost.alternative > cost.chosen
+                  ? `${eur(cost.alternative - cost.chosen)} more`
+                  : `${eur(cost.chosen - cost.alternative)} less`}
+            </span>
+            {(() => {
+              const b = delta('critical_breaches')
+              return b && b.alternative !== b.chosen
+                ? ` · critical deliveries missed: yours ${b.alternative}, recommended ${b.chosen}`
+                : ''
+            })()}
+          </p>
+        ) : null}
+        {!same && cmp.decisive_differences.length > 0 && (
+          <ul className="list-disc pl-5 text-muted-foreground">
+            {cmp.decisive_differences.slice(0, 4).map((t, i) => (
+              <li key={i}>{t.replace(/\s*\[[^\]]*\]/g, '')}</li>
+            ))}
+          </ul>
+        )}
+      </div>
       <p className="text-xs text-muted-foreground">Tested only: your plan is not saved or approved. Origin: {detail.result.origin}.</p>
     </div>
   )

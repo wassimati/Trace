@@ -416,8 +416,11 @@ export function getAttribution(
 }
 
 /** The operator's own plan, evaluated by the same engine. Read-only: nothing is applied. */
-export function evaluateMyPlan(orgId: string, analysisId: string, actions: Action[]): Promise<ScenarioDetail> {
-  return v2<ScenarioDetail>(analysisPath(orgId, analysisId, 'my-plan'), {
+/** The operator's plan, evaluated, plus its comparison with the recommendation (D-94). */
+export type MyPlanDetail = components['schemas']['MyPlanDetail']
+
+export function evaluateMyPlan(orgId: string, analysisId: string, actions: Action[]): Promise<MyPlanDetail> {
+  return v2<MyPlanDetail>(analysisPath(orgId, analysisId, 'my-plan'), {
     method: 'POST',
     body: JSON.stringify({ id: 'P-OPERATOR-draft', source: 'OPERATOR', actions, rationale: 'Operator plan' }),
   })
