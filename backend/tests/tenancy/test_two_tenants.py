@@ -41,6 +41,7 @@ from tests.platform.test_analyses import activate, analyse, demo_doc, draft, rep
 EVERYTHING = sorted(PERMISSIONS)
 DRIVER = demo_doc()["drivers"][0]["id"]  # a driver of the demo network (both tenants)
 SECRET = "ALPHA-ONLY network name"  # appears only in tenant A's snapshot
+SITE_SECRET = "ALPHA-ONLY site name"  # a site renamed by A's import: in A's network records only
 
 
 # ------------------------------------------------------------------ tenant A's world
@@ -61,6 +62,8 @@ class TenantA:
     job_id: str
     decision_id: str
     robustness_id: str = ""
+    n1_scan_id: str = ""  # behind GET /vulnerabilities (RES-06 review)
+    envelope_id: str = ""  # behind GET /safety-envelope (RES-06 review)
     link_id: str = ""
     ack_token: str = ""  # shown once to A; must never reach B
     objective: dict[str, Any] = field(default_factory=dict)
@@ -90,6 +93,11 @@ class TenantA:
             self.incident_uuid,
             self.analysis_id,
             self.robustness_id,
+            self.n1_scan_id,
+            self.envelope_id,
+            self.snapshot_uuid,
+            self.snapshot_hash,  # A's network differs from B's (name), so does its hash
+            SITE_SECRET,
             self.import_id,
             self.link_id,
             self.ack_token,
@@ -195,6 +203,8 @@ def world(client, engines, tenants, member):
         job_id=view["job"]["job_id"],
         decision_id=approved.json()["decision_id"],
         robustness_id=reports["robustness"],
+        n1_scan_id=reports["n1_scan"],
+        envelope_id=reports["safety_envelope"],
         link_id=link["link_id"],
         ack_token=link["token"],
         objective=best["metrics"]["objective"],
@@ -203,9 +213,13 @@ def world(client, engines, tenants, member):
 
 
 def demo_doc_bytes() -> bytes:
+    """A's import: the demo network with one site renamed, so A's network records carry a
+    value B's never do (RES-06 review: the network lists had no marker of their own)."""
     import json
 
-    return json.dumps(demo_doc()).encode()
+    doc = demo_doc()
+    doc["sites"][0] = {**doc["sites"][0], "name": SITE_SECRET}
+    return json.dumps(doc).encode()
 
 
 # ------------------------------------------------------------------ requests per route
@@ -275,7 +289,15 @@ def body_for(method: str, path: str, a: TenantA) -> tuple[dict | None, bytes | N
 
 
 ORG_ROUTES = [e for e in ENDPOINTS if e.status == IMPLEMENTED and e.path.startswith(ORG)]
-LISTS = {"/memberships", "/network/{entity}", "/snapshots", "/incidents", "/decisions"}
+LISTS = {
+    "/memberships",
+    "/network/{entity}",
+    "/snapshots",
+    "/incidents",
+    "/decisions",
+    "/vulnerabilities",  # the org's latest report: B's must never be A's
+    "/safety-envelope",
+}
 PATH_IDS = {
     "user_id",
     "record_id",
@@ -364,6 +386,25 @@ def test_tenant_b_never_reaches_tenant_a(client, world, member, tenants):
         if e.method == "GET" and not e.path.endswith("/events"):
             r = call(client, e.method, e.path, a.org, a, a.cookies)
             assert r.status_code == 200, f"control {e.method} {e.path}: {r.status_code} {r.text}"
+
+    # RES-06 review: the markers of the "latest"/list reads must really be in A's own answers
+    # (else the negative checks below prove nothing), and never in B's. Checked before B's
+    # attempts: one of them (PUT /memberships/{A's user} under B) legitimately makes A's user,
+    # a global identity, a member of B, so the user id is not a marker after that.
+    own = {
+        ("network", "sites"): SITE_SECRET,
+        ("vulnerabilities",): a.snapshot_hash,  # the report carries its snapshot, not its id
+        ("memberships",): a.user_id,
+        ("snapshots",): a.snapshot_uuid,
+    }
+    for path, marker in own.items():
+        mine = client.get(url(a.org, *path), headers=a.cookies)
+        assert mine.status_code == 200 and marker in mine.text, f"control {path}: no marker"
+        theirs = client.get(url(b, *path), headers=attacker)
+        if marker in theirs.text:
+            problems.append(f"GET {'/'.join(path)} under B's org shows A's {marker}")
+    envelope = call(client, "GET", ORG + "/safety-envelope", a.org, a, a.cookies)
+    assert envelope.status_code == 200 and a.snapshot_hash in envelope.text, "control envelope"
 
     for e in ORG_ROUTES:
         sub = e.path.removeprefix(ORG)
