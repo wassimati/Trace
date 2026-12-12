@@ -59,7 +59,7 @@ function linesGeoJSON(lines: MapLineSpec[]) {
 }
 
 /** Room for the truck chips drawn above a site (ring offsets) and the overlays at the edges. */
-const FIT_PADDING = { top: 120, bottom: 64, left: 80, right: 80 }
+const FIT_PADDING = { top: 140, bottom: 64, left: 80, right: 80 }
 
 function boundsOf(points: LngLat[]): LngLatBounds | null {
   if (!points.length) return null

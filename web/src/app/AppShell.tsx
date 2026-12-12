@@ -194,7 +194,7 @@ function DemoSwitch({ compact = false }: { compact?: boolean }) {
       role="switch"
       aria-checked={on}
       onClick={() => setDemoMode(!on)}
-      title={compact ? `Demo mode ${on ? 'on' : 'off'}` : undefined}
+      title={`Demo mode ${on ? 'on' : 'off'}`}
       className={cn(
         'flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
         compact && 'justify-center px-0',
@@ -210,7 +210,7 @@ function DemoSwitch({ compact = false }: { compact?: boolean }) {
         <span className={cn('size-4 rounded-full bg-card shadow-card transition-transform', on ? 'translate-x-4.5' : 'translate-x-0.5')} />
       </span>
       {/* text only for screen readers on phones: the header must fit 360 px */}
-      <span className={cn('sr-only md:not-sr-only', compact && 'md:sr-only')}>
+      <span className={cn('sr-only whitespace-nowrap xl:not-sr-only', compact && 'xl:sr-only')}>
         Demo mode <span className="font-medium text-foreground">{on ? 'on' : 'off'}</span>
       </span>
     </button>
@@ -338,7 +338,7 @@ export function AppShell() {
             <Stepper current={step.key} runId={step.runId} />
           </div>
         )}
-        <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-auto focus:outline-none">
+        <main id="main" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-auto focus:outline-none">
           {DEMO_WORLD_PAGES.test(pathname) && <DemoWorldNotice />}
           <Outlet />
         </main>

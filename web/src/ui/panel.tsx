@@ -14,7 +14,7 @@ interface PanelProps {
   className?: string
 }
 
-/** Workspace region with a labelled header band. Solid surfaces, outlines, no shadow. */
+/** Workspace region with a labelled header (card language of the design system). */
 export function Panel({ title, icon: Icon, id, actions, children, className }: PanelProps) {
   const headingId = useId()
   return (
@@ -22,10 +22,10 @@ export function Panel({ title, icon: Icon, id, actions, children, className }: P
       id={id}
       tabIndex={id ? -1 : undefined}
       aria-labelledby={headingId}
-      className={cn('flex min-h-0 flex-col overflow-hidden rounded-md border border-border-strong bg-card', className)}
+      className={cn('flex min-h-0 flex-col overflow-hidden rounded-card border border-border bg-card shadow-card', className)}
     >
-      <header className="flex h-10 shrink-0 items-center justify-between border-b border-border-strong bg-panel-header px-3">
-        <h2 id={headingId} className="flex items-center gap-2 text-xs font-semibold tracking-wider uppercase">
+      <header className="flex h-11 shrink-0 items-center justify-between border-b border-border px-4">
+        <h2 id={headingId} className="flex items-center gap-2 text-[14px] font-semibold">
           {Icon && <Icon className="size-4 text-muted-foreground" aria-hidden />}
           {title}
         </h2>
