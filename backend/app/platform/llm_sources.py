@@ -26,6 +26,7 @@ from __future__ import annotations
 import hashlib
 import json
 import threading
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -40,6 +41,14 @@ SOURCES = (LIVE, RECORDED, RULES, FAILED, REJECTED)
 _write_lock = threading.Lock()
 
 
+_FAILURE_OUTCOME = {
+    FailureKind.BUDGET: "budget_refused",
+    FailureKind.TIMEOUT: "timeout",
+    FailureKind.PROVIDER: "provider_error",
+    FailureKind.INVALID: "invalid_output",
+}
+
+
 def request_key(system: str, prompt: str, schema: dict) -> str:
     body = json.dumps([system, prompt, schema], sort_keys=True, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(body.encode()).hexdigest()
@@ -52,15 +61,27 @@ class TrackedLLM:
     validator: type[BaseModel] | None = None
     """The model the agent parses the reply with (as `app.agents.structured.ask` does): a reply
     counts as usable only if it validates, exactly as the agent decides."""
+    purpose: str = "intake"
+    """Closed metric label (app.platform.ai_metrics.PURPOSES)."""
     outcomes: list[str] = field(default_factory=list)
     valid_reply: str | None = None
+    valid_replies: list[str] = field(default_factory=list)
+    """Every reply that validated, in call order (stored as LLM outputs for replay)."""
 
     async def generate(self, *, system: str, prompt: str, schema: dict) -> Reply:
+        from app.platform.ai_metrics import AI
+
+        started = time.monotonic()
         try:
             reply = await self.inner.generate(system=system, prompt=prompt, schema=schema)
         except ProviderUnavailable as exc:
             self.outcomes.append(f"failed:{exc.kind.value}")
+            outcome = _FAILURE_OUTCOME.get(exc.kind, "provider_error")
+            AI.requests.inc(purpose=self.purpose, outcome=outcome)
+            if outcome != "budget_refused":
+                AI.latency.observe(time.monotonic() - started, purpose=self.purpose)
             raise
+        AI.latency.observe(time.monotonic() - started, purpose=self.purpose)
         valid = True
         if self.validator is not None:
             try:
@@ -68,9 +89,17 @@ class TrackedLLM:
             except ValidationError:
                 valid = False
         self.outcomes.append("reply" if valid else "invalid_reply")
-        if valid and self.valid_reply is None:
-            self.valid_reply = reply.text
+        AI.requests.inc(purpose=self.purpose, outcome="reply" if valid else "invalid_reply")
+        if valid:
+            self.valid_replies.append(reply.text)
+            if self.valid_reply is None:
+                self.valid_reply = reply.text
         return reply
+
+    @property
+    def calls(self) -> int:
+        """Requests that reached the provider or the recording (budget refusals excluded)."""
+        return sum(1 for o in self.outcomes if o != f"failed:{FailureKind.BUDGET.value}")
 
     @property
     def replied(self) -> bool:
