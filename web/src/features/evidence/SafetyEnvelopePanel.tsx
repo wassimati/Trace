@@ -47,7 +47,7 @@ export function SafetyEnvelopePanel({
 
   if (!canRun && !envId) return null
   return (
-    <div className="space-y-3 rounded-md border border-border p-4">
+    <div className="space-y-3 rounded-card border border-border bg-card p-4 shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm">
           <span className="font-medium">How much delay can the recommended plan take?</span>{' '}

@@ -14,30 +14,30 @@ export function RobustnessView({ report }: { report: RobustnessReport }) {
   return (
     <section aria-labelledby="robust-grid" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 id="robust-grid" className="text-lg font-semibold">
+        <h2 id="robust-grid" className="text-[15px] leading-6 font-semibold">
           What if it lasts longer or shorter?
         </h2>
         <OriginBadge origin={report.provenance.origin} />
       </div>
       {!numbers ? (
-        <p role="alert" className="rounded border border-warning bg-warning-soft p-3 text-sm text-warning">
+        <p role="alert" className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-[13px] text-warning">
           This report is not an engine result, so its figures are not shown.
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <caption className="mb-2 text-left text-muted-foreground">
+          <table className="w-full text-[13px]">
+            <caption className="mb-2 text-left text-[12px] text-muted-foreground">
               Cost of the day per plan, for each {param.toLowerCase()} (minutes). ★ = cheapest in that column.
             </caption>
             <thead>
-              <tr className="border-b border-border text-left">
-                <th scope="col" className="py-1 pr-3">Plan</th>
+              <tr className="bg-surface-2 text-left text-[12px] text-muted-foreground">
+                <th scope="col" className="rounded-l-md px-3 py-2 font-medium">Plan</th>
                 {report.grid_values.map((g) => (
-                  <th key={g} scope="col" className="py-1 pr-3 text-right">
+                  <th key={g} scope="col" className="px-3 py-2 text-right font-medium">
                     {g} min
                   </th>
                 ))}
-                <th scope="col" className="py-1 text-right">Worst gap</th>
+                <th scope="col" className="rounded-r-md px-3 py-2 text-right font-medium">Worst gap</th>
               </tr>
             </thead>
             <tbody>
@@ -47,14 +47,14 @@ export function RobustnessView({ report }: { report: RobustnessReport }) {
                   <tr
                     key={r.plan_id}
                     data-testid="robust-row"
-                    className={cn('border-b border-border', safest && 'bg-recovery-soft')}
+                    className={cn('border-b border-border last:border-0', safest && 'bg-primary-soft')}
                   >
-                    <th scope="row" className="py-1 pr-3 text-left font-medium" title={r.plan_id}>
+                    <th scope="row" className="px-3 py-2 text-left font-medium" title={r.plan_id}>
                       {planLabel(r.plan_id)}
-                      {safest && <span className="ml-2 text-xs text-primary">safest if unsure</span>}
+                      {safest && <span className="ml-2 rounded-full bg-card px-1.5 py-0.5 text-[11px] text-primary">safest if unsure</span>}
                     </th>
                     {r.costs.map((c, col) => (
-                      <td key={col} className={cn('py-1 pr-3 text-right', best[col] === i && 'font-bold')}>
+                      <td key={col} className={cn('figure px-3 py-2 text-right', best[col] === i && 'font-semibold')}>
                         {eur(c)}
                         {/* RES-05 review: not by weight alone */}
                         {best[col] === i && (
@@ -67,7 +67,7 @@ export function RobustnessView({ report }: { report: RobustnessReport }) {
                         )}
                       </td>
                     ))}
-                    <td className="py-1 text-right">{eur(r.max_regret)}</td>
+                    <td className="figure px-3 py-2 text-right">{eur(r.max_regret)}</td>
                   </tr>
                 )
               })}
