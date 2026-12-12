@@ -60,12 +60,30 @@ def build(name: str):
     return world, incident
 
 
-async def one_run(engine, world, incident, llm, budget: int) -> dict:
+AI_RESERVE = 20
+"""Evaluations set aside for the AI rounds (D-88). The guided arm's deterministic search gets
+`budget - AI_RESERVE`; each of the (at most 2) AI rounds extends the model's plans with
+`AI_RESERVE // 2` evaluations, plus the model's own plans (at most 3 per round). The control
+always gets exactly the guided arm's total, so both arms spend the same number of evaluations."""
+
+
+def split(budget: int, ai_reserve: int | None) -> tuple[int, int]:
+    """(search budget, round budget). `None` = the split of the 2026-12-05 run (budget // 2 for the
+    search, budget // 4 per round), kept only to reproduce that run."""
+    if ai_reserve is None:
+        return budget // 2, budget // 4
+    if not 0 < ai_reserve < budget:
+        raise ValueError("ai_reserve must be between 0 and the budget")
+    return budget - ai_reserve, max(1, ai_reserve // 2)
+
+
+async def one_run(engine, world, incident, llm, budget: int, ai_reserve: int | None) -> dict:
     """Guided arm within about `budget` evaluations; the control gets exactly as many."""
     calls = record_calls(llm)
     started = time.monotonic()
+    search_budget, round_budget = split(budget, ai_reserve)
     out = await guided_recovery(
-        engine, world, incident, llm, search_budget=budget // 2, round_budget=budget // 4
+        engine, world, incident, llm, search_budget=search_budget, round_budget=round_budget
     )
     seconds = round(time.monotonic() - started, 2)
     control, used = search_plans(engine, world, incident, out.evaluations)
@@ -114,7 +132,14 @@ def gate(cases: dict, share: float) -> dict:
     return result
 
 
-def matrix(new_llm, budget: int, repeats: int, share: float, pause: float = 0.0) -> dict:
+def matrix(
+    new_llm,
+    budget: int,
+    repeats: int,
+    share: float,
+    pause: float = 0.0,
+    ai_reserve: int | None = AI_RESERVE,
+) -> dict:
     cases = {}
     for name in HELD_OUT:
         world, incident = build(name)
@@ -123,7 +148,9 @@ def matrix(new_llm, budget: int, repeats: int, share: float, pause: float = 0.0)
         runs = []
         for _ in range(repeats):
             time.sleep(pause)
-            runs.append(asyncio.run(one_run(engine, world, incident, new_llm(), budget)))
+            runs.append(
+                asyncio.run(one_run(engine, world, incident, new_llm(), budget, ai_reserve))
+            )
         known = [certificate.found[0].result.metrics.objective_eur] if certificate.found else []
         known += [r[k] for r in runs for k in ("guided_eur", "control_eur")]
         best = min(known)
@@ -150,16 +177,29 @@ def main() -> int:
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--share", type=float, default=0.9)
     parser.add_argument("--fake", action="store_true")
+    parser.add_argument("--ai-reserve", type=int, default=AI_RESERVE)
+    parser.add_argument(
+        "--legacy-split", action="store_true", help="reproduce the 2026-12-05 split (budget // 2)"
+    )
     args = parser.parse_args()
+    ai_reserve = None if args.legacy_split else args.ai_reserve
+    search_budget, round_budget = split(args.budget, ai_reserve)
     if args.fake:
         model, new_llm, pause = "fake", lambda: BudgetedLLM(FakeLLM('{"plans": []}')), 0.0
     else:
         model, new_llm = llm_factory()
         pause = 10.0
-    report = matrix(new_llm, args.budget, args.repeats, args.share, pause)
+    report = matrix(new_llm, args.budget, args.repeats, args.share, pause, ai_reserve)
     report["meta"] = {
         "model": model,
         "budget": args.budget,
+        "split": {
+            "rule": "legacy budget//2" if ai_reserve is None else "budget - ai_reserve (D-88)",
+            "ai_reserve": ai_reserve,
+            "guided_search_budget": search_budget,
+            "round_budget": round_budget,
+            "control": "exactly the guided arm's total evaluations",
+        },
         "repeats": args.repeats,
         "held_out_hash": case_hash(),
         "engine_version": ENGINE_VERSION,
