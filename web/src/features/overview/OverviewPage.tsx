@@ -6,6 +6,8 @@ import { ApiRequestError, getHealth } from '@/api/client'
 import { useDemoMode } from '@/api/demoMode'
 import { isPractice } from '@/api/practice'
 import { useCurrentOrg } from '@/features/account/useCurrentOrg'
+import { Page, PageHeader } from '@/ui/page-header'
+import { Button } from '@/ui/primitives/button'
 import { CardSkeleton } from '@/ui/skeleton'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
@@ -32,14 +34,19 @@ export function OverviewPage() {
   if (!isPractice() && pending) return <LoadingState label="Loading your organization…" />
   if (real && org) {
     return (
-      <div className="mx-auto max-w-[1400px] space-y-6 px-4 py-6 lg:px-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{org.name} · your delivery network</p>
-        </div>
+      <Page>
+        <PageHeader
+          title="Operations overview"
+          lead={`${org.name} · your delivery network`}
+          actions={
+            <Button asChild variant="outline" size="sm" className="h-9">
+              <Link to={`/account/orgs/${org.org_id}/network`}>Network & fleet</Link>
+            </Button>
+          }
+        />
         <OrgOverview org={org} />
         <SystemStatus />
-      </div>
+      </Page>
     )
   }
   const orgError = real ? orgs.error : null
