@@ -139,9 +139,10 @@ def matrix(
     share: float,
     pause: float = 0.0,
     ai_reserve: int | None = AI_RESERVE,
+    only: tuple[str, ...] | None = None,
 ) -> dict:
     cases = {}
-    for name in HELD_OUT:
+    for name in only or tuple(HELD_OUT):
         world, incident = build(name)
         engine = DeterministicEngine()
         certificate = enumerate_plans(engine, world, incident, 20_000)
@@ -179,17 +180,26 @@ def main() -> int:
     parser.add_argument("--fake", action="store_true")
     parser.add_argument("--ai-reserve", type=int, default=AI_RESERVE)
     parser.add_argument(
+        "--cases",
+        default="",
+        help="comma-separated HELD_OUT names (default all); for completing a matrix over several "
+        "days within the free-tier daily limit: merge the files with matrix_combine.py",
+    )
+    parser.add_argument(
         "--legacy-split", action="store_true", help="reproduce the 2026-12-05 split (budget // 2)"
     )
     args = parser.parse_args()
     ai_reserve = None if args.legacy_split else args.ai_reserve
+    only = tuple(c for c in args.cases.split(",") if c) or None
+    if only and set(only) - set(HELD_OUT):
+        parser.error(f"unknown cases: {sorted(set(only) - set(HELD_OUT))}")
     search_budget, round_budget = split(args.budget, ai_reserve)
     if args.fake:
         model, new_llm, pause = "fake", lambda: BudgetedLLM(FakeLLM('{"plans": []}')), 0.0
     else:
         model, new_llm = llm_factory()
         pause = 10.0
-    report = matrix(new_llm, args.budget, args.repeats, args.share, pause, ai_reserve)
+    report = matrix(new_llm, args.budget, args.repeats, args.share, pause, ai_reserve, only)
     report["meta"] = {
         "model": model,
         "budget": args.budget,
@@ -202,6 +212,7 @@ def main() -> int:
         },
         "repeats": args.repeats,
         "held_out_hash": case_hash(),
+        "cases_run": list(only or HELD_OUT),
         "engine_version": ENGINE_VERSION,
         "timestamp": datetime.now(UTC).isoformat(),
         "data": "synthetic",
