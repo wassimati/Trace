@@ -1,0 +1,72 @@
+# Prometheus alert rules (RES-07). Loaded by prometheus.yml (rule_files); checked by
+# `promtool check rules` and by backend/tests/resilience/test_alerts.py (every metric used is
+# documented in docs/observability/METRICS.md §3). No Alertmanager is configured: firing alerts
+# are visible on Prometheus /alerts and in Grafana. Thresholds are starting values for a small
+# staging deployment, not measured SLOs.
+groups:
+  - name: trace-availability
+    rules:
+      - alert: TraceApiDown
+        expr: up{job="trace-api"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: The TRACE API is not answering /metrics.
+      - alert: TraceQueueStateUnreadable
+        expr: trace_job_metrics_up == 0
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: The API cannot read job state from PostgreSQL (database unreachable?).
+      - alert: TraceWorkerStalled
+        expr: time() - trace_worker_last_poll_timestamp_seconds > 120
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "Worker {{ $labels.instance }} ({{ $labels.queue }}) has not polled for 2 minutes."
+      - alert: TraceHttpServerErrors
+        expr: |
+          sum(rate(trace_http_requests_total{status=~"5.."}[5m]))
+            / sum(rate(trace_http_requests_total[5m])) > 0.05
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: More than 5% of API requests answer 5xx.
+
+  - name: trace-jobs
+    rules:
+      - alert: TraceQueueBacklog
+        expr: trace_job_oldest_queued_seconds > 300
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "The oldest queued {{ $labels.queue }} job has waited over 5 minutes."
+      - alert: TraceExpiredLeases
+        expr: trace_job_expired_leases > 0
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.queue }} jobs hold expired leases that no reaper recovered."
+      - alert: TraceWorkerDatabaseErrors
+        expr: increase(trace_worker_db_errors_total[10m]) > 5
+        labels: {severity: warning}
+        annotations:
+          summary: "Worker {{ $labels.instance }} failed more than 5 polls on the database in 10 minutes."
+      - alert: TraceJobsFailing
+        expr: sum by (queue) (increase(trace_worker_jobs_finished_total{outcome="failed"}[30m])) > 3
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 3 {{ $labels.queue }} jobs failed in 30 minutes."
+
+  - name: trace-ai
+    rules:
+      - alert: TraceLlmBudgetExhausted
+        expr: trace_llm_budget_used_today >= trace_llm_budget_limit and trace_llm_budget_limit > 0
+        labels: {severity: info}
+        annotations:
+          summary: "The free-tier model budget for today (UTC) is used up; AI features fall back to rules."
+      - alert: TraceLlmProviderErrors
+        expr: sum(increase(trace_llm_requests_total{outcome=~"timeout|provider_error"}[1h])) > 3
+        labels: {severity: warning}
+        annotations:
+          summary: More than 3 model requests timed out or failed at the provider in the last hour.

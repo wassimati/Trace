@@ -73,7 +73,9 @@ services:
   prometheus:
     profiles: [observability]
     image: prom/prometheus:v3.5.0
-    volumes: ["./ops/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    volumes:
+      - ./ops/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
     ports: ["127.0.0.1:${TRACE_PROMETHEUS_PORT:-9090}:9090"]
     extra_hosts: ["host.docker.internal:host-gateway"]
 
