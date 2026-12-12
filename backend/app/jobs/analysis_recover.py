@@ -168,13 +168,19 @@ def _recover(ctx: JobContext, p: RecoverJob, ai=None) -> Finalize:
     return Finalize(result, write)
 
 
-register(
-    JobSpec(
-        JobKind.ANALYSIS_RECOVER,
-        RecoverJob,
-        recover,
-        permission="analysis:run",
-        timeout_s=600,
-        direct=False,
+def recover_ai(ctx: JobContext, p: RecoverJob) -> Finalize:
+    """analysis.recover_ai (D-91): the AI wiring lives in app.platform.ai_recover and is
+    imported only when such a job runs, so deterministic jobs and replays never load the AI
+    package (and app.jobs never imports app.agents)."""
+    from app.platform.ai_recover import recover_ai as run
+
+    return run(ctx, p)
+
+
+for _kind, _handler in (
+    (JobKind.ANALYSIS_RECOVER, recover),
+    (JobKind.ANALYSIS_RECOVER_AI, recover_ai),
+):
+    register(
+        JobSpec(_kind, RecoverJob, _handler, permission="analysis:run", timeout_s=600, direct=False)
     )
-)

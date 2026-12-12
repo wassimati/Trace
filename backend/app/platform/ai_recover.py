@@ -19,8 +19,8 @@ with the engine's violations as feedback.
 * **Replay:** the validated model replies are stored as `replay.llm_outputs`; `replay()` re-runs
   the analysis with them (no provider) and must reproduce the same plans and scenarios.
 
-`app.jobs` may not import `app.agents`; this platform module wires them together and registers
-the job (imported by `app.jobs.handlers`).
+`app.jobs` may not import `app.agents`; `app.jobs.analysis_recover` registers the job and
+imports this module only when an AI job runs (deterministic jobs never load the AI package).
 """
 
 from __future__ import annotations
@@ -31,11 +31,9 @@ from dataclasses import dataclass, field
 
 from app.agents.llm_port import FailureKind, ProviderUnavailable, Reply
 from app.domain.actions import PlanSource
-from app.domain.v2.jobs import JobKind
 from app.engine.recover_run import ExtraCandidates, RecoverRun
 from app.engine.replay import LLMOutput
-from app.jobs.analysis_recover import RecoverJob, recover
-from app.jobs.handlers import Finalize, JobContext, JobSpec, register
+from app.jobs.handlers import Finalize, JobContext
 from app.platform import llm_sources as src
 from app.platform.ai_metrics import AI
 from app.recovery.scoring import Evaluated, rank
@@ -206,8 +204,10 @@ def client_for(settings, engine) -> src.TrackedLLM | None:
     return model_client(settings, purpose="strategist", validator=validator, daily=daily)
 
 
-def recover_ai(ctx: JobContext, p: RecoverJob) -> Finalize:
+def recover_ai(ctx: JobContext, p) -> Finalize:
+    """Run by app.jobs.analysis_recover.recover_ai (the registered handler)."""
     from app.config import get_settings
+    from app.jobs.analysis_recover import recover
 
     settings = get_settings()
     llm = client_for(settings, ctx.engine)
@@ -215,15 +215,3 @@ def recover_ai(ctx: JobContext, p: RecoverJob) -> Finalize:
     if llm is None:
         ctx.progress(0.0, "AI-assisted analysis: no model configured, deterministic plans only")
     return recover(ctx, p, ai=AiStep(llm, model, version=settings.trace_ai_strategist))
-
-
-register(
-    JobSpec(
-        JobKind.ANALYSIS_RECOVER_AI,
-        RecoverJob,
-        recover_ai,
-        permission="analysis:run",
-        timeout_s=600,
-        direct=False,
-    )
-)
