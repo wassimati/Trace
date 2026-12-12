@@ -92,7 +92,7 @@ function MembersError({ error, onRetry }: { error: Error; onRetry: () => void })
 }
 
 function money(m: MembershipView['approval_limit']): string {
-  if (!m) return 'No limit'
+  if (!m) return 'Cannot approve' // D-85: no limit set = may not approve (server-enforced)
   return new Intl.NumberFormat('en-IE', { style: 'currency', currency: m.currency ?? 'EUR' }).format(
     m.amount_minor / 100,
   )
@@ -335,7 +335,7 @@ function MemberForm({
               value={limit}
               onChange={(e) => setLimit(e.target.value)}
               inputMode="decimal"
-              placeholder="Empty = no limit"
+              placeholder="Empty = cannot approve plans"
               aria-invalid={!validLimit}
               className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal"
             />

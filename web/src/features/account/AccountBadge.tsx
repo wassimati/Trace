@@ -39,7 +39,7 @@ export function AccountBadge() {
         className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <UserRound aria-hidden className="size-4" />
-        <span>
+        <span className="sr-only md:not-sr-only">
           <span className="font-medium text-foreground">{me.data.display_name}</span>
           {org && <span> · {org.name}</span>}
           {role && <span> · {role}</span>}

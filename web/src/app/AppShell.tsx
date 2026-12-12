@@ -166,7 +166,8 @@ function DemoSwitch() {
       >
         <span className={cn('size-4 rounded-full bg-card shadow-sm transition-transform', on ? 'translate-x-4.5' : 'translate-x-0.5')} />
       </span>
-      <span className="text-muted-foreground">
+      {/* text only for screen readers on phones: the header must fit 360 px */}
+      <span className="sr-only text-muted-foreground sm:not-sr-only">
         Demo mode <span className="font-medium text-foreground">{on ? 'on' : 'off'}</span>
       </span>
     </button>
@@ -228,12 +229,12 @@ export function AppShell() {
             <Brand />
           </span>
           <p className="hidden text-sm text-muted-foreground sm:block">{today.format(new Date())}</p>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-3">
             <DemoSwitch />
             <AccountBadge />
             <Button asChild>
               <Link to="/report">
-                <TriangleAlert aria-hidden /> Report incident
+                <TriangleAlert aria-hidden /> <span className="sr-only sm:not-sr-only">Report incident</span>
               </Link>
             </Button>
           </div>
