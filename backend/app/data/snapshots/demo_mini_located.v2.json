@@ -1,0 +1,339 @@
+{
+ "costs": {
+  "critical_late_base": 50000,
+  "critical_late_per_min": 2000,
+  "critical_unfulfilled": 300000,
+  "currency": "EUR",
+  "deadhead_per_km": 120,
+  "hold": 0,
+  "reassign": 4000,
+  "standard_late_base": 5000,
+  "standard_late_per_min": 200,
+  "standard_unfulfilled": 40000,
+  "transfer": 2500
+ },
+ "drivers": [
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "HUB-N",
+   "id": "D-02",
+   "max_overtime_min": 0,
+   "name": "Driver D-02",
+   "shift_end": 1080,
+   "shift_start": 480
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "HUB-N",
+   "id": "D-03",
+   "max_overtime_min": 0,
+   "name": "Driver D-03",
+   "shift_end": 975,
+   "shift_start": 360
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "HUB-N",
+   "id": "D-04",
+   "max_overtime_min": 0,
+   "name": "Driver D-04",
+   "shift_end": 1020,
+   "shift_start": 420
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "HUB-S",
+   "id": "D-05",
+   "max_overtime_min": 0,
+   "name": "Driver D-05",
+   "shift_end": 1080,
+   "shift_start": 600
+  }
+ ],
+ "epoch": "2026-12-06T23:00:00Z",
+ "horizon_min": 1440,
+ "lanes": [
+  {
+   "destination": "HUB-S",
+   "distance_km": 100.0,
+   "origin": "HUB-N",
+   "travel_min": 120
+  },
+  {
+   "destination": "HUB-N",
+   "distance_km": 100.0,
+   "origin": "HUB-S",
+   "travel_min": 120
+  },
+  {
+   "destination": "CLINIC-E",
+   "distance_km": 65.0,
+   "origin": "HUB-S",
+   "travel_min": 80
+  },
+  {
+   "destination": "CLINIC-E",
+   "distance_km": 75.0,
+   "origin": "HUB-N",
+   "travel_min": 90
+  }
+ ],
+ "legs": [
+  {
+   "destination": "HUB-S",
+   "driver_id": "D-03",
+   "id": "L-12",
+   "kind": "SERVICE",
+   "load_min": 10,
+   "origin": "HUB-N",
+   "planned_dep": 510,
+   "shipment_ids": [
+    "SH-21",
+    "SH-22",
+    "SH-23"
+   ],
+   "travel_min": 120,
+   "unload_min": 20,
+   "vehicle_id": "T-07"
+  },
+  {
+   "destination": "HUB-S",
+   "driver_id": "D-04",
+   "id": "L-14",
+   "kind": "SERVICE",
+   "load_min": 10,
+   "origin": "HUB-N",
+   "planned_dep": 530,
+   "shipment_ids": [],
+   "travel_min": 120,
+   "unload_min": 20,
+   "vehicle_id": "T-03"
+  },
+  {
+   "destination": "CLINIC-E",
+   "driver_id": "D-05",
+   "id": "L-30",
+   "kind": "SERVICE",
+   "load_min": 10,
+   "origin": "HUB-S",
+   "planned_dep": 690,
+   "shipment_ids": [
+    "SH-21"
+   ],
+   "travel_min": 80,
+   "unload_min": 10,
+   "vehicle_id": "T-09"
+  },
+  {
+   "destination": "CLINIC-E",
+   "driver_id": "D-02",
+   "id": "L-25",
+   "kind": "SERVICE",
+   "load_min": 10,
+   "origin": "HUB-N",
+   "planned_dep": 720,
+   "shipment_ids": [
+    "SH-50"
+   ],
+   "travel_min": 90,
+   "unload_min": 10,
+   "vehicle_id": "T-02"
+  }
+ ],
+ "name": "Corrected mini fixture (playbook pp. 5-7) - synthetic",
+ "revision": 1,
+ "rules": {
+  "driver_gap_min": 5,
+  "max_hold_min": 60,
+  "transfer_processing_min": 20,
+  "vehicle_turnaround_min": 10
+ },
+ "schema_version": 2,
+ "shipments": [
+  {
+   "customer_ref": "East Clinic (synthetic)",
+   "deadline": 810,
+   "id": "SH-21",
+   "leg_ids": [
+    "L-12",
+    "L-30"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 4,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": true,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 690,
+   "id": "SH-22",
+   "leg_ids": [
+    "L-12"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 6,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 690,
+   "id": "SH-23",
+   "leg_ids": [
+    "L-12"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 6,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": "East Clinic (synthetic)",
+   "deadline": 840,
+   "id": "SH-50",
+   "leg_ids": [
+    "L-25"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 4,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": true,
+   "temperature": null
+  }
+ ],
+ "sites": [
+  {
+   "close_min": 1440,
+   "id": "HUB-N",
+   "kind": "HUB",
+   "location": {
+    "lat": 47.0,
+    "lon": 2.4
+   },
+   "name": "North Hub",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "HUB-S",
+   "kind": "HUB",
+   "location": {
+    "lat": 46.1007,
+    "lon": 2.4
+   },
+   "name": "South Hub",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "CLINIC-E",
+   "kind": "CUSTOMER",
+   "location": {
+    "lat": 46.4874,
+    "lon": 3.036
+   },
+   "name": "East Clinic",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  }
+ ],
+ "snapshot_id": "demo-mini",
+ "synthetic": true,
+ "tenant_id": null,
+ "vehicles": [
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 120,
+   "id": "T-07",
+   "site_id": "HUB-N",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 120,
+   "id": "T-03",
+   "site_id": "HUB-N",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 120,
+   "id": "T-02",
+   "site_id": "HUB-N",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 120,
+   "id": "T-05",
+   "site_id": "HUB-N",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 120,
+   "id": "T-09",
+   "site_id": "HUB-S",
+   "type": "REEFER"
+  }
+ ],
+ "watermarks": [
+  {
+   "name": "v1:demo-mini@1",
+   "observed_at": "2026-12-06T23:00:00Z",
+   "record_count": 13,
+   "source": "SEED"
+  }
+ ]
+}

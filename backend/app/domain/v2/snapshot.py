@@ -45,6 +45,14 @@ MinorUnits = Annotated[int, Field(ge=0, strict=True)]
 SCHEMA_VERSION: Literal[2] = 2
 
 
+class GeoPoint(V2Model):
+    """WGS 84 position of a site, decimal degrees (D-95). For maps only: the engine never reads
+    it (travel comes from lanes)."""
+
+    lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
+
+
 class Site(V2Model):
     id: EntityId
     name: str = Field(min_length=1, max_length=80)
@@ -53,6 +61,10 @@ class Site(V2Model):
     """IANA timezone name, used for display and opening hours; engine time stays UTC-based."""
     open_min: EngineMinute = 0
     close_min: EngineMinute = 1440
+    location: GeoPoint | None = Field(default=None, exclude_if=lambda v: v is None)
+    """Where the site is, for the map (D-95, added after the freeze). Display only: the engine
+    ignores it. When unset it is left out of every serialisation, so the canonical form and the
+    content hash of a snapshot without locations are unchanged (rule of D-47)."""
 
     @field_validator("timezone")
     @classmethod

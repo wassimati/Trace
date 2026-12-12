@@ -1797,6 +1797,30 @@
         "title": "FuelType",
         "type": "string"
       },
+      "GeoPoint": {
+        "additionalProperties": false,
+        "description": "WGS 84 position of a site, decimal degrees (D-95). For maps only: the engine never reads\nit (travel comes from lanes).",
+        "properties": {
+          "lat": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lat",
+          "lon"
+        ],
+        "title": "GeoPoint",
+        "type": "object"
+      },
       "GraphEdge": {
         "additionalProperties": false,
         "properties": {
@@ -5157,6 +5181,17 @@
           },
           "kind": {
             "$ref": "#/components/schemas/LocationKind"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GeoPoint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the site is, for the map (D-95, added after the freeze). Display only: the engine\nignores it. When unset it is left out of every serialisation, so the canonical form and the\ncontent hash of a snapshot without locations are unchanged (rule of D-47)."
           },
           "name": {
             "maxLength": 80,

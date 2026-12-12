@@ -1721,6 +1721,17 @@ export interface components {
          * @enum {string}
          */
         FuelType: "DIESEL" | "HVO" | "LNG" | "ADBLUE";
+        /**
+         * GeoPoint
+         * @description WGS 84 position of a site, decimal degrees (D-95). For maps only: the engine never reads
+         *     it (travel comes from lanes).
+         */
+        GeoPoint: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+        };
         /** GraphEdge */
         GraphEdge: {
             /**
@@ -3125,6 +3136,12 @@ export interface components {
             /** Id */
             id: string;
             kind: components["schemas"]["LocationKind"];
+            /**
+             * @description Where the site is, for the map (D-95, added after the freeze). Display only: the engine
+             *     ignores it. When unset it is left out of every serialisation, so the canonical form and the
+             *     content hash of a snapshot without locations are unchanged (rule of D-47).
+             */
+            location?: components["schemas"]["GeoPoint"] | null;
             /** Name */
             name: string;
             /**
