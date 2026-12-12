@@ -130,6 +130,21 @@ def world(client, engines, tenants, member):
         assert r.status_code == 202, r.text
         assert work(engines) == [True]
         reports[kind] = r.json()["analysis_id"]
+    # The safety envelope (RES-03, D-89) of tenant A's recommended plan.
+    r = client.post(
+        url(a, "analyses"),
+        json={
+            "kind": "safety_envelope",
+            "incident_uuid": incident_uuid,
+            "snapshot_hash": digest,
+            "idempotency_key": "iso-safety-envelope",
+            "plan": {"analysis_id": view["analysis_id"], "plan_id": best["plan_id"]},
+        },
+        headers=cookies,
+    )
+    assert r.status_code == 202, r.text
+    assert work(engines) == [True]
+    reports["safety_envelope"] = r.json()["analysis_id"]
 
     approved = client.post(
         url(a, "decisions"),

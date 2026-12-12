@@ -498,6 +498,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 2",
         SafetyEnvelope,
         tags=("prevent",),
+        status=IMPLEMENTED,
     ),
     # -------------------------------------------------------------- decisions
     E(

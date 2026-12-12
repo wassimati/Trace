@@ -166,8 +166,15 @@ def build_ai_router() -> APIRouter:
         item = c.evaluated(plan_id)
         if not item.result.feasible:
             raise AiUnprocessable("PLAN_INFEASIBLE", "the plan is not allowed", plan_id=plan_id)
-        report = attribute(c.port, c.world, c.incident, item).report
-        return report.model_copy(update={"provenance": c.provenance()})
+        found = attribute(c.port, c.world, c.incident, item)
+        required = set(found.infeasible_without)
+        contributions = tuple(  # D-89: required actions vs. recommendations
+            x.model_copy(update={"required_for_feasibility": x.action_index in required})
+            for x in found.report.contributions
+        )
+        return found.report.model_copy(
+            update={"provenance": c.provenance(), "contributions": contributions}
+        )
 
     # ---------------------------------------------------------------- AI-11 my plan
 
@@ -329,6 +336,8 @@ def build_ai_router() -> APIRouter:
             text="\n".join(reply.statements),
             evidence_ids=list(dict.fromkeys(evidence)),
             proposed_what_if=what_if,
+            grounded=reply.kind != "unsupported" and reply.grounded,
+            answer_source=source,
         )
 
     return router

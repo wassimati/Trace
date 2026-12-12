@@ -20,6 +20,7 @@ class JobKind(StrEnum):
     ANALYSIS_RECOVER = "analysis.recover"
     ANALYSIS_N1_SCAN = "analysis.n1_scan"
     ANALYSIS_ROBUSTNESS = "analysis.robustness"
+    ANALYSIS_SAFETY_ENVELOPE = "analysis.safety_envelope"
     AI_INTAKE = "ai.intake"
 
 
@@ -35,6 +36,7 @@ QUEUE_OF: dict[JobKind, JobQueue] = {
     JobKind.ANALYSIS_RECOVER: JobQueue.CPU,
     JobKind.ANALYSIS_N1_SCAN: JobQueue.CPU,
     JobKind.ANALYSIS_ROBUSTNESS: JobQueue.CPU,
+    JobKind.ANALYSIS_SAFETY_ENVELOPE: JobQueue.CPU,
     JobKind.AI_INTAKE: JobQueue.IO,
 }
 

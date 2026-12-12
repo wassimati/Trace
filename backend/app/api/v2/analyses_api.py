@@ -139,7 +139,9 @@ def build_analyses_router() -> APIRouter:
         "greedy, bounded beam search, ranked: the best evaluated feasible alternative, never "
         "a claimed optimum); it needs `incident_uuid`. `n1_scan` (no `incident_uuid`, else "
         "422) and `robustness` (needs `incident_uuid`) run on the worker and store one typed "
-        "report as `job.result.report` (schema analysis.<kind>/1); each answers 501 "
+        "report as `job.result.report` (schema analysis.<kind>/1). `safety_envelope` (RES-03) "
+        "needs `incident_uuid` and `plan` (a scenario of a succeeded recover analysis of that "
+        "incident and snapshot; 422 UNKNOWN_PLAN otherwise). Each report kind answers 501 "
         "NOT_IMPLEMENTED until its computation is registered (RES-02 / RES-04, Aya 2). "
         "202: new analysis with its queued job; 200: idempotent replay (same key, same "
         "request); 409 IDEMPOTENCY_CONFLICT, SNAPSHOT_NOT_ACTIVE, NO_ACTIVE_SNAPSHOT, "
@@ -159,7 +161,12 @@ def build_analyses_router() -> APIRouter:
         ctx: Annotated[RequestContext, Depends(requires("analysis:run"))],
     ) -> AnalysisView:
         from app.jobs.analysis_reports import REPORT_KINDS, compute_for
-        from app.platform.analysis_store import NEEDS_INCIDENT, AnalysisStore, NewAnalysis
+        from app.platform.analysis_store import (
+            NEEDS_INCIDENT,
+            NEEDS_PLAN,
+            AnalysisStore,
+            NewAnalysis,
+        )
 
         kind = body.kind.value
         if kind in REPORT_KINDS and compute_for(kind) is None:
@@ -178,6 +185,16 @@ def build_analyses_router() -> APIRouter:
                 f"a {kind} analysis takes no incident_uuid",
                 errors=[{"loc": ["incident_uuid"], "msg": f"must be null for kind {kind}"}],
             )
+        if kind in NEEDS_PLAN and body.plan is None:
+            raise InvalidAnalysisRequest(
+                f"a {kind} analysis needs plan",
+                errors=[{"loc": ["plan"], "msg": f"required for kind {kind}"}],
+            )
+        if kind not in NEEDS_PLAN and body.plan is not None:
+            raise InvalidAnalysisRequest(
+                f"a {kind} analysis takes no plan",
+                errors=[{"loc": ["plan"], "msg": f"must be null for kind {kind}"}],
+            )
         _validated(SnapshotHash, body.snapshot_hash, "snapshot_hash")
         _validated(IdempotencyKey, body.idempotency_key, "idempotency_key")
         record, created = AnalysisStore(ctx.engine).create(
@@ -187,6 +204,8 @@ def build_analyses_router() -> APIRouter:
                 incident_uuid=body.incident_uuid,
                 snapshot_hash=body.snapshot_hash,
                 idempotency_key=body.idempotency_key,
+                plan_analysis_id=None if body.plan is None else body.plan.analysis_id,
+                plan_id=None if body.plan is None else body.plan.plan_id,
             ),
             max_simulations=ctx.settings.trace_analysis_max_simulations,
             created_by=ctx.tenant.user_id,

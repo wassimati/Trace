@@ -180,6 +180,18 @@
           },
           "objective_delta": {
             "$ref": "#/components/schemas/Money"
+          },
+          "required_for_feasibility": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True: without this action the plan breaks a hard constraint, so the action is required\nand the deltas describe a plan that is not allowed. False: the plan stays feasible without\nit (the deltas are its value as a recommendation). Null: not computed (servers before D-89).\nThe plan itself is engine-verified feasible: attribution is refused for infeasible plans.",
+            "title": "Required For Feasibility"
           }
         },
         "required": [
@@ -194,7 +206,8 @@
         "enum": [
           "recover",
           "n1_scan",
-          "robustness"
+          "robustness",
+          "safety_envelope"
         ],
         "title": "AnalysisKind",
         "type": "string"
@@ -835,6 +848,24 @@
       "CopilotReply": {
         "additionalProperties": false,
         "properties": {
+          "answer_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "live_model",
+                  "recorded_model",
+                  "rules",
+                  "rules_after_model_failure",
+                  "model_output_rejected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Source"
+          },
           "evidence_ids": {
             "default": [],
             "items": {
@@ -842,6 +873,11 @@
             },
             "title": "Evidence Ids",
             "type": "array"
+          },
+          "grounded": {
+            "default": false,
+            "title": "Grounded",
+            "type": "boolean"
           },
           "proposed_what_if": {
             "anyOf": [
@@ -1048,6 +1084,16 @@
           },
           "kind": {
             "$ref": "#/components/schemas/AnalysisKind"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "snapshot_hash": {
             "title": "Snapshot Hash",
@@ -2281,6 +2327,7 @@
           "analysis.recover",
           "analysis.n1_scan",
           "analysis.robustness",
+          "analysis.safety_envelope",
           "ai.intake"
         ],
         "title": "JobKind",
@@ -3512,6 +3559,28 @@
           "frontier"
         ],
         "title": "ParetoResult",
+        "type": "object"
+      },
+      "PlanRef": {
+        "additionalProperties": false,
+        "description": "A plan already evaluated by a succeeded `recover` analysis (one of its scenarios).",
+        "properties": {
+          "analysis_id": {
+            "format": "uuid",
+            "title": "Analysis Id",
+            "type": "string"
+          },
+          "plan_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Plan Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "analysis_id",
+          "plan_id"
+        ],
+        "title": "PlanRef",
         "type": "object"
       },
       "PlanSource": {
@@ -6665,7 +6734,7 @@
     },
     "/api/v2/orgs/{org_id}/analyses": {
       "post": {
-        "description": "Permission: `analysis:run`. Idempotency: body idempotency_key. Pagination: none. Ticket: ENG-05. kind `recover` runs the deterministic recover analysis on the worker (no action, greedy, bounded beam search, ranked: the best evaluated feasible alternative, never a claimed optimum); it needs `incident_uuid`. `n1_scan` (no `incident_uuid`, else 422) and `robustness` (needs `incident_uuid`) run on the worker and store one typed report as `job.result.report` (schema analysis.<kind>/1); each answers 501 NOT_IMPLEMENTED until its computation is registered (RES-02 / RES-04, Aya 2). 202: new analysis with its queued job; 200: idempotent replay (same key, same request); 409 IDEMPOTENCY_CONFLICT, SNAPSHOT_NOT_ACTIVE, NO_ACTIVE_SNAPSHOT, INCIDENT_SNAPSHOT_MISMATCH; 422 UNKNOWN_INCIDENT; 429 too many active jobs. Follow progress with GET /jobs/{job.job_id}/events (SSE).",
+        "description": "Permission: `analysis:run`. Idempotency: body idempotency_key. Pagination: none. Ticket: ENG-05. kind `recover` runs the deterministic recover analysis on the worker (no action, greedy, bounded beam search, ranked: the best evaluated feasible alternative, never a claimed optimum); it needs `incident_uuid`. `n1_scan` (no `incident_uuid`, else 422) and `robustness` (needs `incident_uuid`) run on the worker and store one typed report as `job.result.report` (schema analysis.<kind>/1). `safety_envelope` (RES-03) needs `incident_uuid` and `plan` (a scenario of a succeeded recover analysis of that incident and snapshot; 422 UNKNOWN_PLAN otherwise). Each report kind answers 501 NOT_IMPLEMENTED until its computation is registered (RES-02 / RES-04, Aya 2). 202: new analysis with its queued job; 200: idempotent replay (same key, same request); 409 IDEMPOTENCY_CONFLICT, SNAPSHOT_NOT_ACTIVE, NO_ACTIVE_SNAPSHOT, INCIDENT_SNAPSHOT_MISMATCH; 422 UNKNOWN_INCIDENT; 429 too many active jobs. Follow progress with GET /jobs/{job.job_id}/events (SSE).",
         "operationId": "create_analysis_api_v2_orgs__org_id__analyses_post",
         "parameters": [
           {
@@ -9929,8 +9998,8 @@
     },
     "/api/v2/orgs/{org_id}/safety-envelope": {
       "get": {
-        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Preconditions: none. Status: answers 501 NOT_IMPLEMENTED until RES-03 lands.",
-        "operationId": "get__orgs__org_id__safety_envelope_api_v2_orgs__org_id__safety_envelope_get",
+        "description": "Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: RES-03. The newest succeeded `safety_envelope` analysis on the active snapshot (404 when none, or when the snapshot changed since). Start one with POST /analyses (kind `safety_envelope`, `incident_uuid` and `plan`); `plan_id` says which plan it describes. Per connection: THRESHOLD (minutes absorbed, to 1 min), LOWER_BOUND (at least the probe limit), NON_MONOTONE (the outcome changes and changes back: the grid, no number) or UNAVAILABLE with a reason.",
+        "operationId": "latest_safety_envelope_api_v2_orgs__org_id__safety_envelope_get",
         "parameters": [
           {
             "in": "path",
@@ -9993,16 +10062,6 @@
             },
             "description": "Validation Error"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Planned, not implemented yet (NOT_IMPLEMENTED)"
-          },
           "503": {
             "content": {
               "application/json": {
@@ -10014,7 +10073,7 @@
             "description": "Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE)"
           }
         },
-        "summary": "[PLANNED RES-03, Aya 2] Absorbable delay per connection (active snapshot)",
+        "summary": "Absorbable delay per connection (active snapshot)",
         "tags": [
           "v2:prevent"
         ]

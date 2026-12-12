@@ -72,6 +72,7 @@ def test_v2_health_lists_every_endpoint_and_is_honest(tmp_path):
         "/api/v2/orgs/{org_id}/network/{entity}",
         "/api/v2/orgs/{org_id}/network/{entity}/{record_id}",
         "/api/v2/orgs/{org_id}/network/{entity}/{record_id}",
+        "/api/v2/orgs/{org_id}/safety-envelope",
         "/api/v2/orgs/{org_id}/snapshots",
         "/api/v2/orgs/{org_id}/snapshots",
         "/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}",

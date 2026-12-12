@@ -98,6 +98,34 @@ def test_attribution_has_one_contribution_per_action(client, done):
     )
     assert body["plan_id"] == done["rec"] and body["method"] == "leave-one-out"
     assert body["provenance"]["snapshot_hash"] == done["hash"]
+
+
+def test_attribution_marks_the_actions_the_plan_cannot_do_without(client, done):
+    """D-89: `required_for_feasibility` agrees with evaluating the plan without that action
+    (through my-plan, i.e. the engine), and the plan itself is engine-verified feasible."""
+    body = get(client, done, "attribution", done["rec"]).json()
+    actions = client.get(
+        url(
+            done["tenant"],
+            "analyses",
+            done["aid"],
+            "scenarios",
+            done["by_plan"][done["rec"]]["scenario_id"],
+        ),
+        headers=done["cookies"],
+    ).json()["plan"]["actions"]
+    assert done["by_plan"][done["rec"]]["feasible"] is True
+    for c in body["contributions"]:
+        rest = [a for i, a in enumerate(actions) if i != c["action_index"]]
+        if not rest:
+            continue  # without its only action the plan is "no action": not a my-plan request
+        mine = client.post(
+            url(done["tenant"], "analyses", done["aid"], "my-plan"),
+            json={"id": "P-LOO", "source": "OPERATOR", "actions": rest},
+            headers=done["cookies"],
+        )
+        assert mine.status_code == 200, mine.text
+        assert c["required_for_feasibility"] is (not mine.json()["summary"]["feasible"])
     infeasible = [p for p, s in done["by_plan"].items() if not s["feasible"]]
     if infeasible:
         bad = get(client, done, "attribution", infeasible[0])
@@ -212,11 +240,14 @@ def test_copilot_answers_with_engine_results_and_never_applies(client, done):
     assert body["proposed_what_if"]["kind"] == "what_if_repair"
     assert body["proposed_what_if"]["applied"] is False
     assert body["proposed_what_if"]["read_by"] == "rules"
+    # D-89: verified against the engine results it cites; who read it is a typed field
+    assert body["grounded"] is True and body["answer_source"] == "rules"
 
     off = client.post(
         msg, json={"analysis_id": done["aid"], "text": "tell me a joke"}, headers=done["cookies"]
     )
     assert off.status_code == 200 and off.json()["proposed_what_if"] is None
+    assert off.json()["grounded"] is False  # a fixed answer is never "verified"
 
 
 def test_other_tenant_and_permissions(client, done, tenants, member):

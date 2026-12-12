@@ -49,11 +49,14 @@ JOB_KIND_OF = {
     "recover": JobKind.ANALYSIS_RECOVER,
     "n1_scan": JobKind.ANALYSIS_N1_SCAN,
     "robustness": JobKind.ANALYSIS_ROBUSTNESS,
+    "safety_envelope": JobKind.ANALYSIS_SAFETY_ENVELOPE,
 }
 """Analysis kind -> the job kind that computes it (one job per analysis)."""
-NEEDS_INCIDENT = frozenset({"recover", "robustness"})
+NEEDS_INCIDENT = frozenset({"recover", "robustness", "safety_envelope"})
 """Kinds analysed for one stored incident; `n1_scan` scans the snapshot's own failures."""
-REPORT_KINDS = frozenset({"n1_scan", "robustness"})
+REPORT_KINDS = frozenset({"n1_scan", "robustness", "safety_envelope"})
+NEEDS_PLAN = frozenset({"safety_envelope"})
+"""Kinds computed for one candidate plan of a succeeded `recover` analysis (D-89)."""
 """Kinds whose result is one typed report stored as the job result (no scenario rows)."""
 
 
@@ -63,6 +66,10 @@ def report_schema(kind: str) -> str:
 
 class UnknownIncident(TraceDomainError):
     status, code = 422, "UNKNOWN_INCIDENT"
+
+
+class UnknownPlan(TraceDomainError):
+    status, code = 422, "UNKNOWN_PLAN"
 
 
 class IncidentSnapshotMismatch(Conflict):
@@ -75,13 +82,18 @@ class NewAnalysis:
     incident_uuid: UUID | None
     snapshot_hash: str
     idempotency_key: str
+    plan_analysis_id: UUID | None = None
+    plan_id: str | None = None
 
     def body(self) -> dict[str, Any]:
-        return {
+        body: dict[str, Any] = {
             "kind": self.kind,
             "incident_uuid": None if self.incident_uuid is None else str(self.incident_uuid),
             "snapshot_hash": self.snapshot_hash,
         }
+        if self.plan_id is not None:  # absent for other kinds: their stored bodies are unchanged
+            body["plan"] = {"analysis_id": str(self.plan_analysis_id), "plan_id": self.plan_id}
+        return body
 
 
 @dataclass(frozen=True)
@@ -141,6 +153,10 @@ class AnalysisStore:
             raise TraceDomainError(f"analysis kind {request.kind} is not handled by this store")
         if (request.incident_uuid is None) == (request.kind in NEEDS_INCIDENT):
             raise TraceDomainError(f"incident_uuid does not match analysis kind {request.kind}")
+        if (request.plan_id is None or request.plan_analysis_id is None) == (
+            request.kind in NEEDS_PLAN
+        ):
+            raise TraceDomainError(f"plan does not match analysis kind {request.kind}")
         body = request.body()
         with tenant_tx(self.engine, tenant_id) as conn:
             conn.execute(
@@ -186,6 +202,8 @@ class AnalysisStore:
                         incident_snapshot_id=incident.draft.snapshot_id,
                         snapshot_id=snapshot.snapshot_id,
                     )
+            if request.plan_id is not None:
+                self._check_plan(conn, request)
 
             analysis_id = new_id()
             payload: dict[str, Any] = {
@@ -195,6 +213,9 @@ class AnalysisStore:
             }
             if request.incident_uuid is not None:
                 payload["incident_uuid"] = str(request.incident_uuid)
+            if request.plan_id is not None:
+                payload["plan_analysis_id"] = str(request.plan_analysis_id)
+                payload["plan_id"] = request.plan_id
             job, _ = JobStore(self.engine).enqueue_in(
                 conn,
                 tenant_id,
@@ -228,6 +249,33 @@ class AnalysisStore:
                 AnalysisRecord(analysis_id, request.kind, job, request.snapshot_hash),
                 True,
             )
+
+    @staticmethod
+    def _check_plan(conn: Connection, request: NewAnalysis) -> None:
+        """The plan must be a scenario of a succeeded `recover` analysis of the same incident on
+        the same snapshot (RLS: another tenant's analysis does not exist here)."""
+        source = conn.execute(
+            text(
+                "SELECT a.kind, a.incident_id, a.snapshot_hash, j.status FROM analyses a"
+                " JOIN jobs j ON j.id = a.job_id WHERE a.id = :a"
+            ),
+            {"a": request.plan_analysis_id},
+        ).first()
+        ref = {"analysis_id": str(request.plan_analysis_id), "plan_id": request.plan_id}
+        if source is None or source.kind != "recover":
+            raise UnknownPlan("plan.analysis_id is not a recover analysis", **ref)
+        if source.status != "succeeded":
+            raise UnknownPlan("the plan's analysis has not succeeded", **ref)
+        if source.incident_id != request.incident_uuid:
+            raise UnknownPlan("the plan's analysis is about another incident", **ref)
+        if source.snapshot_hash != request.snapshot_hash:
+            raise UnknownPlan("the plan's analysis ran on another snapshot", **ref)
+        found = conn.execute(
+            text("SELECT 1 FROM analysis_scenarios WHERE analysis_id = :a AND plan_id = :p"),
+            {"a": request.plan_analysis_id, "p": request.plan_id},
+        ).first()
+        if found is None:
+            raise UnknownPlan("the plan is not a scenario of that analysis", **ref)
 
     # ------------------------------------------------------------------ reads
 
