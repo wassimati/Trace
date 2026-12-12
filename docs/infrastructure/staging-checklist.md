@@ -8,8 +8,9 @@ is required, and `main` and the V1 demo (`trace-demo`) are untouched.
 ## 0. Gate: do not start before these are true
 
 - [ ] #46 approved by Soultane, Aya 1 and Aya 2, CI green, merged into `develop`.
-- [ ] Optional: #48 (D-89 contracts, migration 0010) and #47 (AI-08) approved and merged. Without
-      them staging runs the 41/42 build (`/safety-envelope` answers 501).
+- [ ] Optional, in order: #48 (D-89, migration 0010), #50 (AI-assisted analysis, shared AI
+      budget, migration 0011), #51 (audit fixes, AI-09 harness) approved and merged; #47's
+      commits are inside #50. Without #48 staging runs the 41/42 build (`/safety-envelope` 501).
 - [ ] Aya 1 has chosen the hosted login provider (TEN-02: Zitadel Cloud or Auth0, Free plan).
 - [ ] Release PR `develop` → `main` reviewed (team decision), **or** you accept running the
       database check from your laptop (runbook §2.3) because the manual workflow only appears once
@@ -49,11 +50,13 @@ is required, and `main` and the V1 demo (`trace-demo`) are untouched.
 
 ## 5. Check (about 10 min): runbook §4.6
 
-- [ ] `/api/health` and `/api/v2/health` answer 200; the health page lists 41/42 (or 42/42 with #48).
+- [ ] `/api/health` and `/api/v2/health` answer 200; the health page lists 41/42 (42/42 with #48).
 - [ ] Sign-in redirects to the provider and back.
 - [ ] Import → activate → incident → analysis → approval with a test user. The approval works up
       to €5,000 for the organization's creator and is refused above that.
-- [ ] AI panels show "Read by fixed rules (no AI model involved)": the expected staging state.
+- [ ] AI panels show "Read by fixed rules (no AI model involved)"; with #50, "Find fixes with
+      AI" says no model is set up and shows TRACE's own plans: the expected staging state.
+- [ ] On a phone: the header shows the "Report incident" icon, no sideways scrolling (#51).
 - [ ] Do not post the URL publicly. Share it only with the team.
 
 ## Not part of staging (local only)

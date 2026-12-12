@@ -90,12 +90,45 @@ Render-Free-like limits (512 MB, 0.1 CPU) in `staging-image.md` remain the refer
 ## 3. Login provider for staging (TEN-02, Aya 1's decision) — needed before step 4
 
 Keycloak runs only in the local compose profile. A hosted staging needs a hosted OpenID provider
-on a free plan (candidates in `human-setup-guide.md` §6: Zitadel Cloud or Auth0; Aya 1 decides).
-Without it, every V2 page that needs a user answers 503 DISABLED, which is the safe default.
-Register one confidential web client:
-- redirect URI `https://<staging service>.onrender.com/api/v2/auth/callback`
-- PKCE on, scopes `openid profile email`
-- credentials: issuer URL, client id, client secret → Render environment only (step 4).
+on a free plan; Aya 1 chooses between the two below. Without one, every V2 page that needs a
+user answers 503 DISABLED, which is the safe default.
+
+What TRACE requires (from `backend/app/identity/oidc.py`, valid for any provider):
+authorization-code flow with PKCE S256; discovery at `<issuer>/.well-known/openid-configuration`
+(the issuer it lists must equal `TRACE_OIDC_ISSUER`, trailing slash ignored); ID token signed
+RS256 or ES256 with `aud` = the client id and a `nonce`; the display name is taken from `name`,
+then `preferred_username`, then `email`. The client secret is sent **in the request body**
+(`client_secret_post`); an empty secret means a public PKCE-only client, which also works.
+Redirect URI, exactly: `https://<staging service>.onrender.com/api/v2/auth/callback`.
+
+Console labels below are as documented by the providers; they were not clicked through for
+this page (no account was created).
+
+**Option A, Zitadel Cloud (Free):**
+1. https://zitadel.com → sign up → create an instance (region: EU if offered).
+2. Create a project `trace-staging` → New application → type **Web**.
+3. Authentication method: **CODE** with the client secret sent by **POST** (or **PKCE**, no
+   secret: then leave `TRACE_OIDC_CLIENT_SECRET` empty).
+4. Redirect URI as above; post-logout URI `https://<staging service>.onrender.com/`.
+   Leave development mode off (it would allow http redirects).
+5. Copy client id (and secret, shown once) into the password manager. Issuer = the instance
+   domain, `https://<instance>.zitadel.cloud`.
+6. Users → create 2–3 synthetic users (no real names or customer addresses).
+
+**Option B, Auth0 (Free):**
+1. https://auth0.com → sign up → tenant in region **EU**.
+2. Applications → Create → **Regular Web Application**.
+3. Settings → Allowed Callback URLs = the redirect URI; Allowed Logout URLs = the service root;
+   Credentials → Authentication Method **Client Secret (Post)**.
+4. Advanced settings → OAuth → JSON Web Token signature algorithm **RS256**.
+5. Issuer = `https://<tenant>.eu.auth0.com/` (the Domain in Settings). Copy client id and secret
+   into the password manager.
+6. User Management → Users → 2–3 synthetic users; switch off social connections not needed.
+
+Either way `TRACE_OIDC_ISSUER`, `TRACE_OIDC_CLIENT_ID` and `TRACE_OIDC_CLIENT_SECRET` go only
+into the Render environment (step 4), never into a file, issue or chat. Check before step 4:
+open `<issuer>/.well-known/openid-configuration` in a browser; it must list `S256` under
+`code_challenge_methods_supported` and the same `issuer`.
 
 ## 4. Render staging service — after the gate above
 
@@ -128,9 +161,12 @@ Register one confidential web client:
    Manual Deploy → that commit.
 6. Check after deploy: `/api/health` 200, `/api/v2/health` 200, sign-in redirects to the provider,
    and an import → activate → incident → analysis → approval with test accounts (the local journey
-   in `docs/implementation/SHARED_BASELINE.md`). Migration head must be `0009_llm_daily_quota` (`0010_safety_envelope_analysis` once #48 is approved and merged).
+   in `docs/implementation/SHARED_BASELINE.md`). Migration head must be the merged release's head: `0009_llm_daily_quota` (#46), `0010_safety_envelope_analysis` (with #48), `0011_llm_budget_visibility` (with #50).
    Without `GEMINI_API_KEY` the AI endpoints (why-not, attribution, my-plan, intake, copilot) answer
    from the deterministic rules and the engine only; that is the expected staging state.
+   With #50, "Find fixes with AI" (D-91) still works and says "No AI model is set up, so only
+   TRACE's own search ran": also expected. The combined process runs the `cpu` queue, which
+   handles `analysis.recover_ai`.
 
 ## What stays unchanged
 
