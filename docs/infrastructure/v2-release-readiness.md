@@ -12,16 +12,19 @@ choice, and creating the free accounts. Steps: `staging-checklist.md` → `v2-st
 | #48 contracts D-89 + migration 0010 (stacked on #46) | CI green, **0 reviews**; contract sign-off by Aya 1, Aya 2, Soultane (issue #49) |
 | #47 AI-08 budget split (D-88) | CI green, **0 reviews** (Soultane); its commits are also in #50 |
 | #50 AI-assisted analysis, shared budget (D-90..D-92), migration 0011 | CI green, **0 reviews**; D-91 contract sign-off (issue #49) |
-| #51 audit fixes, AI-09 harness, staging docs | opened with this checklist |
+| #51 audit fixes, AI-09 harness, staging docs, completed V2 screens, SSE/identity fixes | CI on push; **0 reviews**; declares Aya 1, Aya 2 and Soultane files; D-93 contract sign-off (Aya 1) |
 | #14 ENG-07 positioning (FX-06) | CI green, **0 reviews**, needs contract approval + Aya 2's oracle |
 | Release PR `develop` → `main` (only to get `staging-db.yml` on `main`) | not opened; laptop preflight is the documented fallback |
 | Reviews assigned to Wassim (RES-01/02/03/05/06/07/08, TEN-02, AI-11) | Wassim's own review; not done on his behalf |
 
 ## B. Verified locally (this branch, 2026-12-12)
 
-- [x] Backend unit 558 passed; PostgreSQL platform 111 + 108, resilience + contracts 136
-- [x] Web vitest 396/396, typecheck, build, `make contracts-check`, `make lint`
+- [x] Backend unit 566 passed; PostgreSQL platform 111 + 108, resilience + contracts 136 (12-12
+      afternoon); identity + tenancy + jobs 68 after the evening changes
+- [x] Web vitest 410/410, typecheck, build, `make contracts-check`, `make lint`
 - [x] V2 journey 56/56 on the full stack (Keycloak, PostgreSQL 16, cpu/io workers, Vite)
+- [x] Browser workflows 18/18: org map, sidebar, check-only import, outside data, analysis with
+      live progress, safety margins, job cancel, driver link created and confirmed, member names
 - [x] Two-tenant isolation in the journey and in every PG suite; app role NOBYPASSRLS, not owner
 - [x] Migrations up to 0011 applied to the local stack's database by the compose `migrate` service (migration role); every PG test run migrates a fresh database from 0001
 - [x] Product audit: 0 errors / failed calls on 27 routes × 2 widths; 3 defects fixed
@@ -38,8 +41,9 @@ choice, and creating the free accounts. Steps: `staging-checklist.md` → `v2-st
 
 ## D. Accepted gaps for staging (documented, not blockers)
 
-- Frontend for safety envelope, acknowledgement links, job cancel, snapshot validation
-  (`docs/implementation/v2-product-audit-2026-12-12.md`)
+- Inviting a member by e-mail (adding one needs their user id); see the audit's follow-up
+- Review findings not fixed here (owners): RES-03 priced-hold margins, RES-07 alert rules,
+  AI-11 comparison not returned (needs a contract change), TEN-02 provider choice
 - AI-08 incomplete (7/18 valid), AI-09 not run: no AI quality claim anywhere
   (`docs/ai/quota-plan.md`)
 - Backup/restore drill (PLT-08) in review; Neon's own point-in-time restore covers staging

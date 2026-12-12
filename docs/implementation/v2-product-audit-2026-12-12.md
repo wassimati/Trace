@@ -49,3 +49,23 @@ calls of the endpoints that have no UI. Synthetic data; no Gemini request.
   contract addition (identity, Aya 1 + Wassim) if wanted.
 - **Data page:** unstyled native file input; no "validate" step before "Build".
 - **Weak spots card** on Overview wraps driver names onto two lines at 1400 px.
+
+## Follow-up, same day: what #51 now completes
+
+Checked in a real browser (Keycloak login, real API, PostgreSQL, workers; 18/18 checks, no
+failed API call) and by tests (web 410, backend unit 566, PostgreSQL identity/tenancy/jobs 68).
+
+| Finding above | Now |
+|---|---|
+| Safety envelope without UI | "Check safety margins" for the recommended plan on Decisions (progress, cancel); latest envelope on Resilience. Engine figures only. |
+| Acknowledgement links | Per approved decision: create (link shown once, token in the fragment), states, revoke. Browser-checked end to end, including the driver confirming. |
+| Job cancel, live progress | Cancel + Server-Sent Events progress on Decisions and Resilience; a cancelled or failed run no longer blocks the next start (`startLive`). |
+| Snapshot validation, file input | "Check only" on Data (nothing saved); styled file input. |
+| Integrations, fuel prices | "Outside data" on Data: provider states (admins), stored prices per country; synthetic values labelled. |
+| No network map for organizations | Overview draws the organization's own sites, roads and trucks (schematic, deterministic, text fallback). |
+| Legacy demo pages in org mode | A notice on /guided, /incident, /workspace, /ai: fictional company, link to the org's decisions. |
+| Sidebar | Decisions, Resilience, Data entries; Impact/Plans/Proof (one page) removed from the menu, old links still work; the highlight follows the open org page. |
+| Members shown as ids | Names (D-93, proposed contract addition; ids remain as tooltip). Inviting by e-mail is still not possible: adding a member needs their user id. |
+
+Still open (owners decide): invitations by e-mail (identity, Aya 1); the Overview "Weak spots"
+line wrap; the hardcoded "90 minutes" in the weak-spot note (not in the report contract).
