@@ -72,7 +72,7 @@ export function MembersPage() {
             practice={practice}
             onEdit={() => setSaved(null)}
             onSaved={(view) => {
-              setSaved(`Saved. ${sampleName(view.user_id) ?? 'This person'} is now: ${roleName(view.permissions)}.`)
+              setSaved(`Saved. ${sampleName(view.user_id) ?? view.display_name ?? 'This person'} is now: ${roleName(view.permissions)}.`)
               setEditing(null)
             }}
             onDone={() => setEditing(null)}
@@ -128,7 +128,12 @@ function MembersTable({
             return (
               <tr key={m.membership_id}>
                 <td className="px-5 py-2">
-                  {sampleName(m.user_id) ?? <code title={m.user_id}>{m.user_id.slice(0, 8)}…</code>}
+                  {sampleName(m.user_id) ??
+                    (m.display_name ? (
+                      <span title={m.user_id}>{m.display_name}</span>
+                    ) : (
+                      <code title={m.user_id}>{m.user_id.slice(0, 8)}…</code>
+                    ))}
                   {me && <span className="ml-2 text-muted-foreground">(you)</span>}
                 </td>
                 <td className="px-5 py-2">{roleName(m.permissions)}</td>

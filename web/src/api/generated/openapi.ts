@@ -2254,6 +2254,11 @@ export interface components {
         MembershipView: {
             approval_limit?: components["schemas"]["Money"] | null;
             /**
+             * Display Name
+             * @description The member's name as their login provider gave it at their last sign-in (D-93). Null when unknown or empty. Read-only: never part of MembershipUpsert.
+             */
+            display_name?: string | null;
+            /**
              * Membership Id
              * Format: uuid
              */

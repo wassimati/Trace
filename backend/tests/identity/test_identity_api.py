@@ -172,6 +172,8 @@ def test_a_signed_in_user_creates_an_organization_and_becomes_its_full_member(
     assert "member:admin" in me["memberships"][0]["permissions"]
     members = oidc_client.get(f"/api/v2/orgs/{org['org_id']}/memberships", headers=headers)
     assert members.status_code == 200 and len(members.json()["items"]) == 1
+    # D-93: the member list names people as their login provider did (read-only field)
+    assert members.json()["items"][0]["display_name"] == "Dana Dispatcher"
 
 
 def creator_limit(client, provider, subject: str):

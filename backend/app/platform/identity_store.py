@@ -125,6 +125,7 @@ def _view(row) -> MembershipView:
         permissions=sorted(row.permissions),
         site_ids=None if row.site_ids is None else sorted(row.site_ids),
         approval_limit=_money(row.approval_limit_minor, row.currency),
+        display_name=getattr(row, "display_name", None) or None,
     )
 
 
@@ -204,9 +205,10 @@ class OrgStore:
         with tenant_tx(self.engine, tenant_id) as conn:
             rows = conn.execute(
                 text(
-                    "SELECT id AS membership_id, tenant_id, user_id, permissions, site_ids,"
-                    " approval_limit_minor, currency FROM memberships"
-                    " ORDER BY created_at DESC, id DESC LIMIT 500"
+                    "SELECT m.id AS membership_id, m.tenant_id, m.user_id, m.permissions,"
+                    " m.site_ids, m.approval_limit_minor, m.currency, u.display_name"
+                    " FROM memberships m LEFT JOIN users u ON u.id = m.user_id"
+                    " ORDER BY m.created_at DESC, m.id DESC LIMIT 500"
                 )
             ).all()
         return [_view(r) for r in rows]

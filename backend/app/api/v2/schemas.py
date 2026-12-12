@@ -65,6 +65,12 @@ class MembershipView(V2Api):
     permissions: list[Permission]
     site_ids: list[EntityId] | None = None
     approval_limit: Money | None = None
+    display_name: str | None = Field(
+        default=None,
+        max_length=120,
+        description="The member's name as their login provider gave it at their last sign-in "
+        "(D-93). Null when unknown or empty. Read-only: never part of MembershipUpsert.",
+    )
 
 
 class MembershipUpsert(V2Api):

@@ -3069,6 +3069,19 @@
               }
             ]
           },
+          "display_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The member's name as their login provider gave it at their last sign-in (D-93). Null when unknown or empty. Read-only: never part of MembershipUpsert.",
+            "title": "Display Name"
+          },
           "membership_id": {
             "format": "uuid",
             "title": "Membership Id",
