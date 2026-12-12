@@ -346,6 +346,35 @@ def test_an_admin_cannot_demote_a_stronger_member_or_edit_themselves(
     )
 
 
+def test_an_admin_cannot_cut_back_a_member_with_wider_sites_or_a_higher_limit(
+    client, member, tenants, engines
+):
+    """Same permissions, wider access: a site-limited admin, or one with a lower approval
+    limit, must not demote that member (TEN-02 review M-1; app/identity/orgs.py)."""
+    a, _ = tenants
+    perms = ["member:admin", "network:read", "decision:approve"]
+    full = member(a, perms, approval_limit_minor=900_000)
+    site_admin = member(a, perms, site_ids=["HUB-N"], approval_limit_minor=900_000)
+    low_admin = member(a, perms, approval_limit_minor=10_000)
+    eur = lambda minor: {"amount_minor": minor, "currency": "EUR"}  # noqa: E731
+
+    everywhere = new_user(engines)
+    assert put_member(client, a, full, everywhere, ["network:read"]).status_code == 200
+    # every site vs the caller's one site
+    r = put_member(client, a, site_admin, everywhere, ["network:read"], site_ids=["HUB-N"])
+    assert r.status_code == 403, r.text
+
+    big = new_user(engines)
+    ok = put_member(client, a, full, big, ["decision:approve"], approval_limit=eur(500_000))
+    assert ok.status_code == 200, ok.text
+    # 5,000 EUR may approve more than the caller's 100 EUR: no cutting it back
+    r = put_member(client, a, low_admin, big, ["decision:approve"], approval_limit=eur(5_000))
+    assert r.status_code == 403, r.text
+    # an admin whose own scope covers the member may still edit them
+    r = put_member(client, a, full, big, ["decision:approve"], approval_limit=eur(5_000))
+    assert r.status_code == 200, r.text
+
+
 def test_unknown_user_and_path_body_mismatch(client, member, tenants, engines):
     a, _ = tenants
     admin = member(a, ["member:admin", "network:read"])
