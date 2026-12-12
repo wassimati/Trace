@@ -239,6 +239,7 @@ def _register_platform_handlers() -> None:
         analysis_reports,  # noqa: F401  (registers analysis.n1_scan, analysis.robustness)
         snapshot_compile,  # noqa: F401  (registers snapshot.compile)
     )
+    from app.platform import ai_recover  # noqa: F401  (registers analysis.recover_ai, D-91)
 
 
 _register_platform_handlers()

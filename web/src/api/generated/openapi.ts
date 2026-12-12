@@ -999,6 +999,13 @@ export interface components {
          * @enum {string}
          */
         AnalysisKind: "recover" | "n1_scan" | "robustness" | "safety_envelope";
+        /**
+         * AnalysisMode
+         * @description D-91. `ai_assisted` (kind `recover` only): the deterministic plans plus AI-proposed
+         *     plans, every one evaluated and ranked by the deterministic engine.
+         * @enum {string}
+         */
+        AnalysisMode: "deterministic" | "ai_assisted";
         /** AnalysisScenario */
         AnalysisScenario: {
             /** Feasible */
@@ -1008,6 +1015,8 @@ export interface components {
             plan_id: string;
             /** Scenario Id */
             scenario_id: string;
+            /** Source */
+            source?: string | null;
         };
         /** AnalysisView */
         AnalysisView: {
@@ -1019,6 +1028,8 @@ export interface components {
             coverage?: components["schemas"]["SearchCoverage"] | null;
             job: components["schemas"]["JobView"];
             kind: components["schemas"]["AnalysisKind"];
+            /** @default deterministic */
+            mode: components["schemas"]["AnalysisMode"];
             pareto?: components["schemas"]["ParetoResult"] | null;
             /** Recommended Plan Id */
             recommended_plan_id?: string | null;
@@ -1416,6 +1427,8 @@ export interface components {
             /** Incident Uuid */
             incident_uuid?: string | null;
             kind: components["schemas"]["AnalysisKind"];
+            /** @default deterministic */
+            mode: components["schemas"]["AnalysisMode"];
             plan?: components["schemas"]["PlanRef"] | null;
             /** Snapshot Hash */
             snapshot_hash: string;
@@ -1964,7 +1977,7 @@ export interface components {
          * JobKind
          * @enum {string}
          */
-        JobKind: "smoke.echo" | "snapshot.compile" | "import.validate" | "analysis.recover" | "analysis.n1_scan" | "analysis.robustness" | "analysis.safety_envelope" | "ai.intake";
+        JobKind: "smoke.echo" | "snapshot.compile" | "import.validate" | "analysis.recover" | "analysis.recover_ai" | "analysis.n1_scan" | "analysis.robustness" | "analysis.safety_envelope" | "ai.intake";
         /**
          * JobQueue
          * @enum {string}

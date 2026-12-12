@@ -64,11 +64,13 @@ class RecoverJob(V2Model):
     """Engine evaluations the beam search may spend (TRACE_ANALYSIS_MAX_SIMULATIONS)."""
 
 
-def recover(ctx: JobContext, p: RecoverJob) -> Finalize:
-    """The handler, timed for trace_analysis_recover_seconds (PLT-06)."""
+def recover(ctx: JobContext, p: RecoverJob, *, ai=None) -> Finalize:
+    """The handler, timed for trace_analysis_recover_seconds (PLT-06). `ai` (D-91): an object
+    from `app.platform.ai_recover` with `.step` (an ExtraStep) and `.annotate(result, run)`;
+    this module never imports the agents itself (architecture rule)."""
     started = time.monotonic()
     try:
-        out = _recover(ctx, p)
+        out = _recover(ctx, p, ai)
     except Cancelled:
         WORKER.recover_seconds.observe(time.monotonic() - started, result="cancelled")
         raise
@@ -83,7 +85,7 @@ def recover(ctx: JobContext, p: RecoverJob) -> Finalize:
     return out
 
 
-def _recover(ctx: JobContext, p: RecoverJob) -> Finalize:
+def _recover(ctx: JobContext, p: RecoverJob, ai=None) -> Finalize:
     store = AnalysisStore(ctx.engine)
     incident, exists = store.incident_and_request(ctx.tenant_id, p.analysis_id)
     if not exists:
@@ -103,6 +105,8 @@ def _recover(ctx: JobContext, p: RecoverJob) -> Finalize:
     except IncidentNotSupported as exc:
         raise PermanentError(exc.code, str(exc)[:300]) from None
 
+    if ai is not None:
+        ai.bind(snapshot)  # the AI step's prompt context needs the snapshot's v1 view
     budget = p.max_simulations
     stage = ["no action"]
     last_report = [0.0]
@@ -131,6 +135,7 @@ def _recover(ctx: JobContext, p: RecoverJob) -> Finalize:
             on_stage=on_stage,
             checkpoint=ctx.checkpoint,
             cache=evaluation_cache(),
+            extra=None if ai is None else ai.step,
         )
     except DetailUnavailable as exc:
         raise PermanentError("RESULT_CONTRACT_LIMIT", str(exc)[:300]) from None
@@ -148,6 +153,8 @@ def _recover(ctx: JobContext, p: RecoverJob) -> Finalize:
         "incident_uuid": str(p.incident_uuid),
         **summary,
     }
+    if ai is not None:
+        result["ai"] = ai.annotate(run)
 
     def write(conn) -> None:
         AnalysisStore.write_result(

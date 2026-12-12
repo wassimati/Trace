@@ -212,6 +212,15 @@
         "title": "AnalysisKind",
         "type": "string"
       },
+      "AnalysisMode": {
+        "description": "D-91. `ai_assisted` (kind `recover` only): the deterministic plans plus AI-proposed\nplans, every one evaluated and ranked by the deterministic engine.",
+        "enum": [
+          "deterministic",
+          "ai_assisted"
+        ],
+        "title": "AnalysisMode",
+        "type": "string"
+      },
       "AnalysisScenario": {
         "additionalProperties": false,
         "properties": {
@@ -231,6 +240,17 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
             "title": "Scenario Id",
             "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
           }
         },
         "required": [
@@ -265,6 +285,10 @@
           },
           "kind": {
             "$ref": "#/components/schemas/AnalysisKind"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AnalysisMode",
+            "default": "deterministic"
           },
           "pareto": {
             "anyOf": [
@@ -1084,6 +1108,10 @@
           },
           "kind": {
             "$ref": "#/components/schemas/AnalysisKind"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AnalysisMode",
+            "default": "deterministic"
           },
           "plan": {
             "anyOf": [
@@ -2325,6 +2353,7 @@
           "snapshot.compile",
           "import.validate",
           "analysis.recover",
+          "analysis.recover_ai",
           "analysis.n1_scan",
           "analysis.robustness",
           "analysis.safety_envelope",
