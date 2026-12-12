@@ -28,3 +28,9 @@ class PgDailyLimit(DailyLimit):
         if not granted:
             raise ProviderUnavailable(FailureKind.BUDGET, "daily limit")
         self.used += 1
+
+    @property
+    def used_today(self) -> int:
+        """Requests reserved today (UTC) by every process (trace_llm_used, migration 0011)."""
+        with self.engine.connect() as conn:
+            return int(conn.execute(text("SELECT trace_llm_used()")).scalar_one())

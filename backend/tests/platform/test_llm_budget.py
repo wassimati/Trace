@@ -110,6 +110,9 @@ def test_v1_runs_use_the_shared_counter_when_the_platform_database_is_set(pg_url
     )
     alone = TraceService(Settings(_env_file=None, trace_db_path=str(tmp_path / "v1b.db")))
     assert isinstance(shared.daily, PgDailyLimit)
+    _reset_used = shared.daily.used_today  # the demo /metrics gauge reads this (all processes)
+    shared.daily.take()
+    assert shared.daily.used_today == _reset_used + 1
     assert isinstance(alone.daily, PersistentDailyLimit)  # the stand-alone V1 demo only
 
 

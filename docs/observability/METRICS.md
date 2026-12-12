@@ -60,6 +60,13 @@ also has a series cap; overflow is counted in `trace_metrics_series_dropped_tota
 | `trace_demo_runs_active` | gauge | – | Unfinished demo runs (SQLite store; only once the demo service exists in this process) |
 | `trace_llm_calls_reserved_today` | gauge | – | LLM calls reserved today (UTC) against the daily cap, demo store (`app/persistence/quota.py`) |
 | `trace_llm_daily_call_limit` | gauge | – | `TRACE_DAILY_LLM_CALL_LIMIT` (0 = no LLM calls) |
+| `trace_llm_budget_limit` | gauge | – | Model requests allowed per UTC day, all processes (D-90) |
+| `trace_llm_budget_used_today` | gauge | – | Requests reserved today (UTC) by **all** processes: read from PostgreSQL `trace_llm_used()` at scrape time (absent if the database is unreachable) |
+| `trace_llm_requests_total` | counter | purpose (intake, copilot, strategist, benchmark, check), outcome (reply, invalid_reply, budget_refused, timeout, provider_error, invalid_output) | Model requests of this process; `budget_refused` never reached the provider. Also on worker targets |
+| `trace_llm_request_seconds` | histogram | purpose | Provider round trip (not recorded for budget refusals; buckets 0.25–30 s). Also on worker targets |
+| `trace_ai_answers_total` | counter | purpose, source (live_model, recorded_model, rules, rules_after_model_failure, model_output_rejected) | Who produced each AI-assisted answer; a fallback is never counted as live. Also on worker targets |
+| `trace_ai_candidates_total` | counter | verdict (feasible, infeasible) | AI-proposed plans and the deterministic engine's verdict (analysis.recover_ai, worker) |
+| `trace_ai_search_effect_total` | counter | effect (ai_better, ai_tie, ai_worse, no_feasible_ai_plan, no_ai_plan) | Best AI plan vs best deterministic plan per AI-assisted analysis (worker) |
 | `trace_sse_streams` | gauge | – | Open job event streams in this process |
 | `trace_jobs` | gauge | queue, status | Jobs in PostgreSQL, all tenants |
 | `trace_job_oldest_queued_seconds` | gauge | queue | Age since creation of the oldest queued job (includes retry backoff) |
@@ -90,10 +97,9 @@ also has a series cap; overflow is counted in `trace_metrics_series_dropped_tota
 
 ### Not covered
 
-- **AI provider usage per call** (latency, tokens, provider errors): `backend/app/agents/` (AI
-  module, Soultane) exposes no counting interface and was not modified. The only existing
-  interface is the demo store's durable daily reservation counter, reported above. The
-  platform table `llm_usage` (PostgreSQL) is not written by application code yet.
+- **Tokens per call**: not exported (the provider counts are in the V1 run trace only).
+  Requests, outcomes, latency and sources are covered above (D-90/D-91); no label carries a
+  prompt, a reply, a tenant id or a key.
 - Grafana dashboards and alert rules: RES-07 (Aya 2).
 
 ## 4. Queue state, RLS and migration 0006
