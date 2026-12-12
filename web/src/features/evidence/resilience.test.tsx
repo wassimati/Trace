@@ -79,6 +79,7 @@ describe('VulnerabilityView', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('not an engine result')
     expect(screen.queryAllByTestId('weak-spot')).toHaveLength(0)
     expect(screen.queryByText(/€/)).toBeNull()
+    expect(screen.queryByText(/simulations/)).toBeNull() // no engine counts either (RES-05 review)
   })
 })
 
