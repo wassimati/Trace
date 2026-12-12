@@ -9,7 +9,7 @@ import { cn } from '@/ui/utils'
 import type { PlanKey } from './costTimeline'
 import { PLAN_NAME } from './useOverview'
 
-const BAR: Record<PlanKey, string> = { doNothing: 'bg-incident', quickFix: 'bg-amber', trace: 'bg-primary' }
+const BAR: Record<PlanKey, string> = { doNothing: 'bg-danger-fill', quickFix: 'bg-amber', trace: 'bg-primary' }
 
 /**
  * The three plans side by side: cost (a bar scaled to the most expensive plan, with the number
@@ -31,7 +31,7 @@ export function PlanCompare({ story }: { story: DemoStory }) {
               <span className={cn('flex items-center gap-1.5', key === 'trace' && 'font-semibold')}>
                 {PLAN_NAME[key]}
                 {key === 'trace' && (
-                  <span className="flex items-center gap-1 rounded-full bg-sage-light px-2 py-0.5 text-xs font-medium text-graphite">
+                  <span className="flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">
                     <Award aria-hidden className="size-3" /> Recommended
                   </span>
                 )}

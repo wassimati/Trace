@@ -32,18 +32,18 @@ export function StepHappened({ runId, run, world }: { runId: string; run: RunVie
         {done ? (
           <ShortAnswer runId={runId} run={run} world={world} />
         ) : (
-          <section aria-labelledby="incident-h" className="rounded-md border border-danger/40 bg-danger-soft p-4">
-            <h2 id="incident-h" className="flex items-center gap-2 text-sm font-semibold text-danger">
+          <section aria-labelledby="incident-h" className="rounded-lg border border-danger/40 bg-danger-soft p-4">
+            <h2 id="incident-h" className="flex items-center gap-2 text-[13px] font-semibold text-danger">
               <Truck className="size-4" aria-hidden /> Incident
             </h2>
-            <p className="mt-2 text-lg font-medium" data-testid="incident-sentence">
+            <p className="mt-2 text-[15px] font-medium" data-testid="incident-sentence">
               {sentence || 'Your incident description is being read.'}
             </p>
           </section>
         )}
         {/* One RunProgress for the whole life of the run: re-mounting it would restart its log. */}
-        <section aria-labelledby="progress-h" className="rounded-md border border-border-strong bg-card p-4">
-          <h2 id="progress-h" className="text-sm font-semibold">
+        <section aria-labelledby="progress-h" className="rounded-card border border-border bg-card p-4 shadow-card">
+          <h2 id="progress-h" className="text-[13px] font-semibold">
             {done ? (
               <button
                 type="button"
@@ -123,15 +123,15 @@ export function GuidedClarification({
   const error = start.isError ? describeRunError(start.error) : null
 
   return (
-    <section aria-labelledby={ids.heading} className="rounded-md border border-warning/40 bg-warning-soft p-4">
+    <section aria-labelledby={ids.heading} className="rounded-lg border border-warning/40 bg-warning-soft p-4">
       <h2 id={ids.heading} className="flex items-center gap-2 font-semibold">
         <MessageCircleQuestion className="size-5 text-warning" aria-hidden /> TRACE needs one more detail
       </h2>
-      <p className="mt-1 text-sm">{clarification.question}</p>
+      <p className="mt-1 text-[13px]">{clarification.question}</p>
       <form onSubmit={submit} className="mt-4 space-y-4" aria-busy={start.isPending}>
         {askTruck && (
           <fieldset>
-            <legend className="mb-2 text-sm font-medium">Which truck broke down?</legend>
+            <legend className="mb-2 text-[13px] font-medium">Which truck broke down?</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {clarification.candidate_ids.map((id) => {
                 const truck = world?.truck(id)
@@ -142,8 +142,8 @@ export function GuidedClarification({
                     aria-pressed={truckId === id}
                     onClick={() => setTruckId(id)}
                     className={cn(
-                      'flex items-start gap-2 rounded-md border p-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                      truckId === id ? 'border-primary bg-primary-soft' : 'border-border-strong bg-card hover:bg-muted',
+                      'flex items-start gap-2 rounded-lg border p-3 text-left text-[13px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                      truckId === id ? 'border-primary bg-primary-soft' : 'border-border bg-card hover:bg-surface-2',
                     )}
                   >
                     <Truck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -170,7 +170,7 @@ export function GuidedClarification({
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
-                className="h-9 rounded-md border border-input bg-card px-2 font-mono text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="h-9 rounded-lg border border-input bg-card px-2 font-mono text-[13px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               />
             </div>
           )}
@@ -181,7 +181,7 @@ export function GuidedClarification({
                 id={ids.repair}
                 value={repair ?? ''}
                 onChange={(e) => setRepair(Number(e.target.value) || undefined)}
-                className="h-9 rounded-md border border-input bg-card px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="h-9 rounded-lg border border-input bg-card px-2 text-[13px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <option value="">Choose…</option>
                 {REPAIRS.map((m) => (

@@ -15,7 +15,7 @@ export function ChainReaction() {
       viewBox="0 0 440 256"
       role="img"
       aria-label="Illustration: truck T-07 fails at 08:20, the delay spreads along route L-12 to South Hub and along route L-30 to East Clinic, so shipment SH-21 is late; then TRACE's fix sends SH-21 on route L-14 from North Hub to South Hub, and it continues on route L-30 to East Clinic."
-      className="h-auto w-full rounded-md bg-graphite"
+      className="h-auto w-full rounded-lg bg-graphite"
     >
       <g fill="none" strokeWidth="3" strokeLinecap="round">
         {/* disruption path: truck T-07 → route L-12 → South Hub */}

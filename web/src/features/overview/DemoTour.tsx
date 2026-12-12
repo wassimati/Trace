@@ -23,6 +23,7 @@ import { getDemoStory, getDemoWorld, type DemoStory } from '@/api/client'
 import { fleetSummary, indexWorld, labelIdsIn } from '@/features/guided/labels'
 import { impactOf, planLabel, tradeOff } from '@/features/guided/story'
 import { formatEur } from '@/features/trace/eventDisplay'
+import { Page } from '@/ui/page-header'
 import { Button } from '@/ui/primitives/button'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
@@ -67,7 +68,7 @@ export function DemoTour() {
   }, [index])
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-8">
+    <Page narrow>
       <div className="flex items-center justify-between gap-4">
         <ol aria-label="Demo progress" className="flex items-center gap-2">
           {slides.map((s, i) => (
@@ -92,17 +93,17 @@ export function DemoTour() {
         </Button>
       </div>
 
-      <section aria-labelledby="slide-h" className="rounded-md border border-border-strong bg-card">
-        <div className="border-b border-border-strong bg-panel-header px-6 py-3">
-          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+      <section aria-labelledby="slide-h" className="rounded-card border border-border bg-card shadow-card">
+        <div className="border-b border-border px-5 pt-5 pb-4 sm:px-6">
+          <p className="text-[11px] font-semibold tracking-wider text-primary uppercase">
             Demo · {index + 1} of {slides.length}
           </p>
-          <h1 id="slide-h" ref={heading} tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight focus:outline-none">
+          <h1 id="slide-h" ref={heading} tabIndex={-1} className="mt-1 text-[22px] leading-tight font-semibold tracking-tight focus:outline-none">
             {slide.title}
           </h1>
         </div>
-        <div className="space-y-5 p-6">
-          <p className="text-lg text-balance">{slide.lead}</p>
+        <div className="space-y-5 p-5 text-[13px] sm:p-6">
+          <p className="text-[15px] leading-relaxed text-balance">{slide.lead}</p>
           {slide.body}
         </div>
       </section>
@@ -117,7 +118,7 @@ export function DemoTour() {
           </Button>
         )}
       </div>
-    </div>
+    </Page>
   )
 }
 
@@ -197,10 +198,10 @@ function SLIDES(story: DemoStory | null, world: Index): Slide[] {
         <>
           <ol aria-label="The four pages" className="grid gap-2 sm:grid-cols-4">
             {NEXT_PAGES.map((page, i) => (
-              <li key={page.title} className="rounded-md bg-muted p-3">
-                <p className="font-mono text-sm font-semibold text-recovery">{i + 1}</p>
+              <li key={page.title} className="rounded-lg bg-surface-2 p-3">
+                <p className="font-mono text-[13px] font-semibold text-recovery">{i + 1}</p>
                 <p className="mt-1 font-medium">{page.title}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{page.text}</p>
+                <p className="mt-1 text-[13px] text-muted-foreground">{page.text}</p>
               </li>
             ))}
           </ol>
@@ -241,10 +242,10 @@ function Flow({ items }: { items: { icon: LucideIcon; tone: keyof typeof TONE; t
   return (
     <ol className="grid gap-3 md:grid-cols-3">
       {items.map((item) => (
-        <li key={item.title} className="rounded-md border border-border-strong p-4">
+        <li key={item.title} className="rounded-lg border border-border p-4">
           <item.icon className={cn('size-6', TONE[item.tone])} aria-hidden />
           <p className="mt-2 font-semibold">{item.title}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{item.text}</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">{item.text}</p>
         </li>
       ))}
     </ol>
@@ -262,12 +263,12 @@ function Glossary({ world }: { world: Index }) {
   ]
   return (
     <section aria-labelledby="words-h">
-      <h2 id="words-h" className="mb-2 text-sm font-semibold">
+      <h2 id="words-h" className="mb-2 text-[13px] font-semibold">
         Four words you will see
       </h2>
       <dl className="grid gap-2 sm:grid-cols-2">
         {words.map((w) => (
-          <div key={w.word} className="flex gap-3 rounded-md bg-muted p-3">
+          <div key={w.word} className="flex gap-3 rounded-lg bg-surface-2 p-3">
             <w.icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
             <div>
               <dt className="font-medium">{w.word}</dt>
@@ -293,14 +294,14 @@ function Result({ story, world }: { story: DemoStory; world: Index }) {
   return (
     <div className="space-y-4">
       {steps.length > 0 && (
-        <section aria-labelledby="moves-h" className="rounded-md border border-recovery/40 p-4">
+        <section aria-labelledby="moves-h" className="rounded-lg border border-recovery/40 p-4">
           <h2 id="moves-h" className="text-sm font-semibold text-recovery">
             TRACE's fix, move by move
           </h2>
           <ol className="mt-2 space-y-1.5">
             {steps.map((m, i) => (
               <li key={m} className="flex gap-3">
-                <span className="font-mono text-sm font-semibold text-recovery">{i + 1}</span>
+                <span className="font-mono text-[13px] font-semibold text-recovery">{i + 1}</span>
                 <span>{m}</span>
               </li>
             ))}
@@ -313,8 +314,8 @@ function Result({ story, world }: { story: DemoStory; world: Index }) {
         <Money tone="recovery" label="TRACE's fix" eur={recommended.metrics.objective_eur} note={tradeOff(recommended.metrics)} icon={CircleCheck} />
       </div>
       {saved > 0 && (
-        <p className="rounded-md border-2 border-recovery bg-recovery-soft p-4 text-lg font-medium">
-          TRACE saves <span className="font-mono">{formatEur(saved)}</span> compared with doing nothing.
+        <p className="rounded-lg border border-recovery bg-recovery-soft p-4 text-[15px] font-medium">
+          TRACE saves <span className="figure">{formatEur(saved)}</span> compared with doing nothing.
         </p>
       )}
       <OriginNote origin={recommended.origin} />
@@ -344,12 +345,12 @@ function Money({
   icon?: LucideIcon
 }) {
   return (
-    <div className={cn('rounded-md border p-4', MONEY_TONE[tone])}>
-      <p className="flex items-center gap-2 text-sm font-medium">
+    <div className={cn('rounded-lg border p-4', MONEY_TONE[tone])}>
+      <p className="flex items-center gap-2 text-[13px] font-medium">
         {Icon && <Icon className="size-4" aria-hidden />} {label}
       </p>
-      <p className="mt-1 font-mono text-3xl font-semibold text-foreground">{formatEur(eur)}</p>
-      {note && <p className="mt-1 text-sm text-foreground">{note}</p>}
+      <p className="figure mt-1 text-[26px] leading-8 font-semibold text-foreground">{formatEur(eur)}</p>
+      {note && <p className="mt-1 text-[13px] text-foreground">{note}</p>}
       {origin && <OriginNote origin={origin} />}
     </div>
   )

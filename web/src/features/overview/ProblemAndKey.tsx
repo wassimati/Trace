@@ -64,11 +64,11 @@ function SectionHeader({
   title: string;
 }) {
   return (
-    <div className="mb-5 border-b border-border-strong pb-3">
+    <div className="mb-5 border-b border-border pb-3">
       <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
         {eyebrow}
       </p>
-      <h2 id={id} className="mt-1 text-2xl font-semibold tracking-tight">
+      <h2 id={id} className="mt-1 text-[22px] leading-tight font-semibold tracking-tight">
         {title}
       </h2>
     </div>
@@ -87,7 +87,7 @@ export function TheProblem() {
         {PROBLEMS.map((p) => (
           <li
             key={p.title}
-            className="rounded-md border border-border-strong bg-card p-4"
+            className="rounded-lg border border-border bg-card p-4 shadow-card"
           >
             <p className="flex items-center gap-2 font-semibold">
               <p.icon className="size-4 text-danger" aria-hidden />
@@ -97,7 +97,7 @@ export function TheProblem() {
           </li>
         ))}
       </ul>
-      <p className="mt-4 rounded-md border border-recovery/40 bg-recovery-soft px-4 py-3 text-sm">
+      <p className="mt-4 rounded-lg border border-recovery/40 bg-recovery-soft px-4 py-3 text-[13px]">
         <span className="font-semibold text-recovery">
           TRACE&apos;s answer:
         </span>{" "}

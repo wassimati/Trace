@@ -46,8 +46,8 @@ export function StepFixes({ runId, run, world }: { runId: string; run: RunView; 
               key={card.role}
               aria-label={`${card.title}${card.recommended ? ', recommended' : ''}`}
               className={cn(
-                'flex flex-col gap-3 rounded-md border bg-card p-4',
-                card.recommended ? 'border-2 border-recovery bg-recovery-soft' : 'border-border-strong',
+                'flex flex-col gap-3 rounded-lg border bg-card p-4',
+                card.recommended ? 'border border-recovery shadow-card bg-recovery-soft' : 'border-border',
               )}
             >
               <div className="flex items-center justify-between gap-2">
@@ -61,12 +61,12 @@ export function StepFixes({ runId, run, world }: { runId: string; run: RunView; 
                 )}
               </div>
               <p className="font-mono text-4xl font-semibold">{formatEur(card.scenario.metrics.objective_eur)}</p>
-              {plan && <p className="text-sm">{plan}</p>}
-              <p className={cn('text-sm font-medium', card.recommended && 'text-recovery')}>{cardLine(card, run, impact)}</p>
+              {plan && <p className="text-[13px]">{plan}</p>}
+              <p className={cn('text-[13px] font-medium', card.recommended && 'text-recovery')}>{cardLine(card, run, impact)}</p>
               {card.sameAsSearch && (
-                <p className="text-sm text-muted-foreground">TRACE&apos;s search found the same fix.</p>
+                <p className="text-[13px] text-muted-foreground">TRACE&apos;s search found the same fix.</p>
               )}
-              <p className="mt-auto border-t border-border pt-2 text-sm text-muted-foreground">{tradeOff(card.scenario.metrics)}</p>
+              <p className="mt-auto border-t border-border pt-2 text-[13px] text-muted-foreground">{tradeOff(card.scenario.metrics)}</p>
             </li>
           )
         })}
@@ -78,11 +78,11 @@ export function StepFixes({ runId, run, world }: { runId: string; run: RunView; 
 
       {checked.length > 0 && (
         <section aria-labelledby="checked-h" className="space-y-3">
-          <h2 id="checked-h" className="text-sm font-semibold">
+          <h2 id="checked-h" className="text-[13px] font-semibold">
             Ideas the engine checked but did not pick
           </h2>
           {checked.map((c) => (
-            <article key={c.scenario.scenario_id} className="rounded-md border border-border-strong bg-card p-4">
+            <article key={c.scenario.scenario_id} className="rounded-card border border-border bg-card p-4 shadow-card">
               <p className="flex items-start gap-2">
                 <Lightbulb className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <span>
@@ -97,7 +97,7 @@ export function StepFixes({ runId, run, world }: { runId: string; run: RunView; 
                 <Scale className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <span>{c.verdict}</span>
               </p>
-              <p className="mt-1 pl-6 text-sm text-muted-foreground">{tradeOff(c.scenario.metrics)}</p>
+              <p className="mt-1 pl-6 text-[13px] text-muted-foreground">{tradeOff(c.scenario.metrics)}</p>
             </article>
           ))}
         </section>
@@ -105,11 +105,11 @@ export function StepFixes({ runId, run, world }: { runId: string; run: RunView; 
 
       {refused.length > 0 && (
         <section aria-labelledby="refused-h" className="space-y-3">
-          <h2 id="refused-h" className="text-sm font-semibold">
+          <h2 id="refused-h" className="text-[13px] font-semibold">
             Ideas the engine threw out
           </h2>
           {refused.map((r) => (
-            <article key={r.scenario.scenario_id} className="rounded-md border border-danger/40 bg-danger-soft p-4">
+            <article key={r.scenario.scenario_id} className="rounded-lg border border-danger/40 bg-danger-soft p-4">
               <p className="flex items-start gap-2">
                 <Lightbulb className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <span>
@@ -127,7 +127,7 @@ export function StepFixes({ runId, run, world }: { runId: string; run: RunView; 
                 </span>
               </p>
               {r.entityIds.length > 0 && (
-                <ul aria-label="Involved" className="mt-3 flex flex-wrap gap-4 text-sm">
+                <ul aria-label="Involved" className="mt-3 flex flex-wrap gap-4 text-[13px]">
                   {r.entityIds.map((id) => (
                     <li key={id}>
                       <EntityTag id={id} world={world} />

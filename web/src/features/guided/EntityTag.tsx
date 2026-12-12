@@ -30,7 +30,7 @@ export function EntityTag({
       <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
       <span className="min-w-0">
         <span className="block font-medium">{label.title}</span>
-        {showDetail && label.detail && <span className="block text-sm text-muted-foreground">{label.detail}</span>}
+        {showDetail && label.detail && <span className="block text-[13px] text-muted-foreground">{label.detail}</span>}
       </span>
     </span>
   )

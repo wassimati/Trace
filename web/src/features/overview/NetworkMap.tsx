@@ -65,59 +65,63 @@ export function NetworkMap({ index, incidentTruck, decisionTime }: { index: Worl
         </ul>
       }
     >
-      <div className="relative h-80 overflow-hidden rounded-xl border border-border bg-[radial-gradient(var(--trace-border)_1px,transparent_1px)] [background-size:16px_16px]">
-        <svg aria-hidden className="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-          {roads.map((r) => {
-            const a = pos.get(r.origin)
-            const b = pos.get(r.destination)
-            if (!a || !b) return null
+      <div className="relative h-80 overflow-hidden rounded-lg border border-border bg-surface-2 bg-[radial-gradient(var(--trace-border-strong)_1px,transparent_1px)] xl:h-[22rem] [background-size:16px_16px]">
+        {/* the drawing area is inset so labels near the edges stay inside on phones */}
+        <div className="absolute inset-y-0 right-12 left-14 sm:inset-x-6">
+          <svg aria-hidden className="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+            {roads.map((r) => {
+              const a = pos.get(r.origin)
+              const b = pos.get(r.destination)
+              if (!a || !b) return null
+              return (
+                <line
+                  key={`${r.origin}-${r.destination}`}
+                  x1={a[0]}
+                  y1={a[1]}
+                  x2={b[0]}
+                  y2={b[1]}
+                  stroke="var(--trace-chart-neutral)"
+                  strokeWidth={2}
+                  strokeDasharray="6 5"
+                  vectorEffect="non-scaling-stroke"
+                  strokeLinecap="round"
+                />
+              )
+            })}
+          </svg>
+          {world.locations.map((l) => {
+            const [x, y] = pos.get(l.id)!
+            const Icon = l.kind === 'HUB' ? Warehouse : Building2
+            const trucks = trucksAt(l.id)
             return (
-              <line
-                key={`${r.origin}-${r.destination}`}
-                x1={a[0]}
-                y1={a[1]}
-                x2={b[0]}
-                y2={b[1]}
-                stroke="var(--trace-sage-light)"
-                strokeWidth={6}
-                vectorEffect="non-scaling-stroke"
-                strokeLinecap="round"
-              />
+              <div key={l.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
+                <button
+                  type="button"
+                  aria-pressed={selected?.kind === 'place' && selected.id === l.id}
+                  onClick={() => setSelected({ kind: 'place', id: l.id })}
+                  className="flex items-center gap-1.5 rounded-full bg-graphite px-3 py-1.5 text-xs font-medium whitespace-nowrap text-on-graphite shadow-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none aria-pressed:ring-2 aria-pressed:ring-primary"
+                >
+                  <Icon aria-hidden className="size-3.5" />
+                  {l.name}
+                </button>
+                {trucks.length > 0 && (
+                  <ul aria-label={`Trucks at ${l.name}`} className="mx-auto mt-1.5 flex max-w-[9.5rem] flex-wrap justify-center gap-1 sm:max-w-none sm:flex-nowrap">
+                    {trucks.map((v) => (
+                      <li key={v.id}>
+                        <TruckMarker
+                          vehicle={v}
+                          broken={v.id === incidentTruck}
+                          pressed={selected?.kind === 'truck' && selected.id === v.id}
+                          onSelect={() => setSelected({ kind: 'truck', id: v.id })}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             )
           })}
-        </svg>
-        {world.locations.map((l) => {
-          const [x, y] = pos.get(l.id)!
-          const Icon = l.kind === 'HUB' ? Warehouse : Building2
-          const trucks = trucksAt(l.id)
-          return (
-            <div key={l.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
-              <button
-                type="button"
-                aria-pressed={selected?.kind === 'place' && selected.id === l.id}
-                onClick={() => setSelected({ kind: 'place', id: l.id })}
-                className="flex items-center gap-1.5 rounded-full bg-graphite px-3 py-1.5 text-xs font-medium whitespace-nowrap text-on-graphite shadow-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none aria-pressed:ring-2 aria-pressed:ring-primary"
-              >
-                <Icon aria-hidden className="size-3.5" />
-                {l.name}
-              </button>
-              {trucks.length > 0 && (
-                <ul aria-label={`Trucks at ${l.name}`} className="mt-1.5 flex justify-center gap-1">
-                  {trucks.map((v) => (
-                    <li key={v.id}>
-                      <TruckMarker
-                        vehicle={v}
-                        broken={v.id === incidentTruck}
-                        pressed={selected?.kind === 'truck' && selected.id === v.id}
-                        onSelect={() => setSelected({ kind: 'truck', id: v.id })}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )
-        })}
+        </div>
       </div>
       <Details selected={selected} index={index} incidentTruck={incidentTruck} onClose={() => setSelected(null)} />
     </Card>

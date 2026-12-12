@@ -6,6 +6,7 @@ import { isDemoState } from '@/features/overview/demo'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { createRun } from '@/api/client'
 import type { RunMode } from '@/api/types'
+import { Page, PageHeader } from '@/ui/page-header'
 import { Button } from '@/ui/primitives/button'
 import { Label } from '@/ui/primitives/label'
 import { RadioGroup, RadioGroupItem } from '@/ui/primitives/radio-group'
@@ -64,24 +65,21 @@ export function IncidentIntake() {
   const error = run.isError ? describeRunError(run.error) : null
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-10">
-      <div className="border-b border-border-strong pb-4">
-        <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Incident form</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Report an incident</h1>
-        <p className="mt-2 text-muted-foreground">
-          Describe the disruption in plain English. TRACE computes its impact and evaluates recovery plans.
-        </p>
-      </div>
+    <Page narrow className="max-w-2xl">
+      <PageHeader
+        title="Report an incident"
+        lead="Describe the disruption in plain English. TRACE computes its impact and evaluates recovery plans."
+      />
 
       <form
         onSubmit={submit}
-        className="mt-8 overflow-hidden rounded-md border border-border-strong bg-card"
+        className="overflow-hidden rounded-card border border-border bg-card shadow-card"
         aria-busy={run.isPending}
       >
-        <div className="flex items-center gap-2 border-b border-border-strong bg-panel-header px-6 py-2 text-xs font-semibold tracking-wider uppercase">
-          <FileText className="size-4 text-muted-foreground" aria-hidden /> Incident
+        <div className="flex items-center gap-2 px-5 pt-4 text-[15px] font-semibold sm:px-6">
+          <FileText className="size-4 text-primary" aria-hidden /> Incident
         </div>
-        <div className="space-y-6 p-6">
+        <div className="space-y-6 p-5 sm:p-6">
         <div className="space-y-2">
           <div className="flex items-end justify-between gap-4">
             <Label htmlFor={ids.text}>Incident description</Label>
@@ -118,7 +116,7 @@ export function IncidentIntake() {
         </div>
 
         <fieldset className="space-y-3">
-          <legend className="text-sm font-medium">Planning mode</legend>
+          <legend className="text-[13px] font-medium">Planning mode</legend>
           <RadioGroup
             value={mode}
             onValueChange={(v) => setMode(v as RunMode)}
@@ -131,12 +129,12 @@ export function IncidentIntake() {
                 <Label
                   key={m.value}
                   htmlFor={itemId}
-                  className="flex cursor-pointer items-start gap-3 rounded-md border p-3 font-normal leading-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary-soft"
+                  className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal leading-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary-soft"
                 >
                   <RadioGroupItem id={itemId} value={m.value} className="mt-0.5" />
                   <span>
-                    <span className="block text-sm font-medium">{m.label}</span>
-                    <span className="block text-sm text-muted-foreground">{m.description}</span>
+                    <span className="block text-[13px] font-medium">{m.label}</span>
+                    <span className="block text-[13px] text-muted-foreground">{m.description}</span>
                   </span>
                 </Label>
               )
@@ -154,6 +152,6 @@ export function IncidentIntake() {
         </div>
         </div>
       </form>
-    </div>
+    </Page>
   )
 }

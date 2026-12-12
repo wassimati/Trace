@@ -79,13 +79,21 @@ function DemoOverview({ notice }: { notice: ReactNode }) {
   const incident = story.data?.incident
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6 px-4 py-6 lg:px-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {world.data?.synthetic ? 'Demo delivery network · synthetic data, no real company' : 'Your delivery network today'}
-        </p>
-      </div>
+    <Page>
+      <PageHeader
+        title="Overview"
+        lead={world.data?.synthetic ? 'Demo delivery network · synthetic data, no real company' : 'Your delivery network today'}
+        meta={
+          world.data?.synthetic ? (
+            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Demo world</span>
+          ) : undefined
+        }
+        actions={
+          <Button asChild variant="outline" size="sm" className="h-9">
+            <Link to="/demo">Product tour</Link>
+          </Button>
+        }
+      />
 
       {notice}
 
@@ -104,8 +112,8 @@ function DemoOverview({ notice }: { notice: ReactNode }) {
         <ErrorState title="No result to show" message="The demo run finished without a recommended plan." onRetry={() => void story.refetch()} />
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-5">
+      <div className="grid gap-5 xl:grid-cols-12">
+        <div className="min-w-0 xl:col-span-5">
           {story.data && Object.keys(details).length > 0 && !detailsPending ? (
             <CostChart details={details} decisionTime={story.data.incident.decision_time} />
           ) : detailsError ? (
@@ -114,7 +122,7 @@ function DemoOverview({ notice }: { notice: ReactNode }) {
             <CardSkeleton label="Loading the cost chart…" className="h-96" />
           )}
         </div>
-        <div className="min-w-0 lg:col-span-7">
+        <div className="order-first min-w-0 xl:order-none xl:col-span-7">
           {index && incident ? (
             <NetworkMap index={index} incidentTruck={incident.target_vehicle_id} decisionTime={incident.decision_time} />
           ) : world.isError ? (
@@ -125,7 +133,7 @@ function DemoOverview({ notice }: { notice: ReactNode }) {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
         {index && incident ? (
           <FleetList index={index} incidentTruck={incident.target_vehicle_id} />
         ) : world.isError || story.isError ? null : (
@@ -136,7 +144,7 @@ function DemoOverview({ notice }: { notice: ReactNode }) {
       </div>
 
       <SystemStatus />
-    </div>
+    </Page>
   )
 }
 
@@ -152,7 +160,7 @@ function SystemStatus() {
   if (demo) {
     return (
       <section aria-label="System status" className="border-t border-border pt-4">
-        <p className="flex items-center gap-x-5 text-sm text-muted-foreground">
+        <p className="flex items-center gap-x-5 text-[13px] text-muted-foreground">
           <span className="text-xs font-semibold tracking-wider uppercase">System</span>
           Demo mode: no server is used.
         </p>
@@ -161,7 +169,7 @@ function SystemStatus() {
   }
   return (
     <section aria-label="System status" className="border-t border-border pt-4">
-      <p className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground" aria-live="polite">
+      <p className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground" aria-live="polite">
         <span className="text-xs font-semibold tracking-wider uppercase">System</span>
         {health.isPending && <span>Checking…</span>}
         {health.isError && <StatusItem ok={false} label="Backend unreachable" />}

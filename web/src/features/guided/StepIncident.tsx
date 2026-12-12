@@ -68,17 +68,17 @@ export function StepIncident() {
       <div className="space-y-6">
         {!ownWords ? (
           <>
-            <section aria-labelledby="chosen-h" className="rounded-md border border-danger/40 bg-danger-soft p-4">
-              <h2 id="chosen-h" className="flex items-center gap-2 text-sm font-semibold text-danger">
+            <section aria-labelledby="chosen-h" className="rounded-lg border border-danger/40 bg-danger-soft p-4">
+              <h2 id="chosen-h" className="flex items-center gap-2 text-[13px] font-semibold text-danger">
                 <Truck className="size-4" aria-hidden /> Incident to check
               </h2>
-              <p className="mt-2 text-lg font-medium" data-testid="incident-sentence">
+              <p className="mt-2 text-[15px] font-medium" data-testid="incident-sentence">
                 {breakdownSentence(breakdown, world)}
               </p>
             </section>
 
             <fieldset className="space-y-2">
-              <legend className="text-sm font-semibold">Try another incident</legend>
+              <legend className="text-[13px] font-semibold">Try another incident</legend>
               <div className="grid gap-2 sm:grid-cols-2">
                 {[{ breakdown: DEMO_BREAKDOWN, title: 'The demo: a refrigerated truck fails its morning check' }, ...OTHER_EXAMPLES].map(
                   (ex) => {
@@ -93,8 +93,8 @@ export function StepIncident() {
                         aria-pressed={active}
                         onClick={() => setBreakdown(ex.breakdown)}
                         className={cn(
-                          'rounded-md border p-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                          active ? 'border-primary bg-primary-soft' : 'border-border-strong bg-card hover:bg-muted',
+                          'rounded-lg border p-3 text-left text-[13px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                          active ? 'border-primary bg-primary-soft' : 'border-border bg-card hover:bg-surface-2',
                         )}
                       >
                         <span className="block font-medium">{ex.title}</span>
@@ -108,15 +108,15 @@ export function StepIncident() {
               </div>
             </fieldset>
 
-            <fieldset className="grid gap-4 rounded-md border border-border-strong bg-card p-4 sm:grid-cols-3">
-              <legend className="px-1 text-sm font-semibold">Or set it up yourself</legend>
+            <fieldset className="grid gap-4 rounded-card border border-border bg-card p-4 shadow-card sm:grid-cols-3">
+              <legend className="px-1 text-[13px] font-semibold">Or set it up yourself</legend>
               <div className="space-y-1">
                 <Label htmlFor={ids.truck}>Truck</Label>
                 <select
                   id={ids.truck}
                   value={breakdown.truckId}
                   onChange={(e) => setBreakdown({ ...breakdown, truckId: e.target.value })}
-                  className="h-9 w-full rounded-md border border-input bg-card px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="h-9 w-full rounded-lg border border-input bg-card px-2 text-[13px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   {(data?.vehicles ?? [{ id: breakdown.truckId }]).map((v) => {
                     const truck = world?.truck(v.id)
@@ -137,7 +137,7 @@ export function StepIncident() {
                   required
                   value={formatSimTime(breakdown.at)}
                   onChange={(e) => e.target.value && setBreakdown({ ...breakdown, at: parseTime(e.target.value) })}
-                  className="h-9 w-full rounded-md border border-input bg-card px-2 font-mono text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="h-9 w-full rounded-lg border border-input bg-card px-2 font-mono text-[13px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 />
               </div>
               <div className="space-y-1">
@@ -146,7 +146,7 @@ export function StepIncident() {
                   id={ids.repair}
                   value={breakdown.repairMin}
                   onChange={(e) => setBreakdown({ ...breakdown, repairMin: Number(e.target.value) })}
-                  className="h-9 w-full rounded-md border border-input bg-card px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="h-9 w-full rounded-lg border border-input bg-card px-2 text-[13px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   {[...new Set([...REPAIRS, breakdown.repairMin])].sort((a, b) => a - b).map((m) => (
                     <option key={m} value={m}>
@@ -155,7 +155,7 @@ export function StepIncident() {
                   ))}
                 </select>
               </div>
-              <p className="text-sm text-muted-foreground sm:col-span-3">
+              <p className="text-[13px] text-muted-foreground sm:col-span-3">
                 Problem type: <span className="font-medium text-foreground">breakdown</span>. TRACE models truck
                 breakdowns only.
               </p>
@@ -173,12 +173,12 @@ export function StepIncident() {
               placeholder="e.g. T-02 broke down at 10:00, the repair takes 3 hours"
               className="bg-card"
             />
-            <p id={ids.hint} className="text-sm text-muted-foreground">
+            <p id={ids.hint} className="text-[13px] text-muted-foreground">
               Say which truck, when it broke down and how long the repair takes. TRACE handles truck breakdowns
               only; if something is missing, it asks.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-sm text-muted-foreground">Not sure what to write? Try:</span>
+              <span className="text-[13px] text-muted-foreground">Not sure what to write? Try:</span>
               {[DEMO_BREAKDOWN, ...OTHER_EXAMPLES.map((e) => e.breakdown)].slice(0, 3).map((b) => {
                 const example = exampleText(b)
                 return (
@@ -186,7 +186,7 @@ export function StepIncident() {
                     key={example}
                     type="button"
                     onClick={() => setText(example)}
-                    className="rounded-full border border-border-strong bg-card px-3 py-1 text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="rounded-full border border-border bg-card px-3 py-1 text-[13px] hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     {example}
                   </button>
@@ -204,8 +204,8 @@ export function StepIncident() {
         <label
           htmlFor={ids.ai}
           className={cn(
-            'flex cursor-pointer items-start gap-3 rounded-md border-2 p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
-            askAi ? 'border-primary bg-primary-soft' : 'border-border-strong bg-card hover:bg-muted',
+            'flex cursor-pointer items-start gap-3 rounded-lg border p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
+            askAi ? 'border-primary bg-primary-soft' : 'border-border bg-card hover:bg-surface-2',
           )}
         >
           <input
@@ -222,7 +222,7 @@ export function StepIncident() {
             <span id={ids.aiTitle} className="block font-semibold">
               Also ask the AI for ideas
             </span>
-            <span id={ids.aiHint} className="mt-0.5 block text-sm text-muted-foreground">
+            <span id={ids.aiHint} className="mt-0.5 block text-[13px] text-muted-foreground">
               The AI suggests recovery plans; the engine checks every one before you see it.
             </span>
           </span>
