@@ -274,11 +274,25 @@ def build_jobs_router() -> APIRouter:
             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
         )
 
+    def _still_allowed(request: Request, ctx: RequestContext) -> bool:
+        """The stream's caller still has a live session and still reads analyses here
+        (security-tenancy.md: a revoked membership or logout ends an open stream)."""
+        from app.api.v2.context import SESSION_COOKIE, identity_for, load_membership
+
+        try:
+            principal = identity_for(ctx.settings).authenticate(request.cookies.get(SESSION_COOKIE))
+        except TraceDomainError:  # logged out, expired, or the login provider is unreachable
+            return False  # fail closed; the browser reconnects and gets the real answer
+        if principal.user_id != ctx.tenant.user_id:
+            return False
+        membership = load_membership(ctx.engine, ctx.tenant_id, principal.user_id)
+        return membership is not None and "analysis:read" in membership.permissions
+
     async def _sse(
         request: Request, store: JobStore, ctx: RequestContext, job: UUID, seq: int, batch
     ):
         settings, tenant = ctx.settings, ctx.tenant_id
-        started = idle_since = time.monotonic()
+        started = idle_since = checked = time.monotonic()
         try:
             yield "retry: 2000\n\n"
             while True:
@@ -302,6 +316,10 @@ def build_jobs_router() -> APIRouter:
                     await asyncio.sleep(settings.trace_sse_poll_s)
                 if await request.is_disconnected():
                     return
+                if time.monotonic() - checked >= settings.trace_sse_recheck_s:
+                    if not await run_in_threadpool(_still_allowed, request, ctx):
+                        return  # access revoked: end the stream; a reconnect gets 401/404
+                    checked = time.monotonic()
                 batch = await run_in_threadpool(store.event_batch, tenant, job, seq, SSE_BATCH)
                 if batch is None:
                     return
