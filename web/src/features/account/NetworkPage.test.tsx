@@ -38,7 +38,11 @@ describe('Network page (TEN-04)', () => {
     startPractice('Dana Dispatcher')
     const org = practiceApi.createOrg('Semicolon Logistics')
     renderAt(`/account/orgs/${org.org_id}/network`)
-    expect(await screen.findByRole('heading', { name: 'Network of Semicolon Logistics' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Network & fleet' })).toBeInTheDocument()
+    expect(await screen.findByText('Semicolon Logistics · depots, trucks, drivers, roads, trips and shipments')).toBeInTheDocument()
+    // record counts and the map come from the same records (schematic in jsdom: no WebGL)
+    expect(await screen.findByRole('region', { name: 'Records in your network' })).toHaveTextContent('Depots3')
+    expect(await screen.findByRole('region', { name: 'Network map' })).toBeInTheDocument()
     const depots = await screen.findByRole('region', { name: 'Depots' })
     expect(within(depots).getByText('North Hub')).toBeInTheDocument()
     await userEvent.click(within(depots).getByRole('button', { name: 'Edit HUB-N' }))
@@ -51,6 +55,30 @@ describe('Network page (TEN-04)', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: 'Trucks' }))
     expect(await screen.findByText('T-07')).toBeInTheDocument()
+  })
+
+  it('saves an optional map position on a depot, checks its range and removes it when cleared (D-95)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ status: 'ok' })))
+    startPractice('Dana Dispatcher')
+    const org = practiceApi.createOrg('Semicolon Logistics')
+    renderAt(`/account/orgs/${org.org_id}/network`)
+    const depots = await screen.findByRole('region', { name: 'Depots' })
+    await userEvent.click(within(depots).getByRole('button', { name: 'Edit HUB-N' }))
+    await userEvent.type(screen.getByLabelText('Latitude'), '95')
+    await userEvent.type(screen.getByLabelText('Longitude'), '2.4')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Latitude must be a number between -90 and 90.')
+    await userEvent.clear(screen.getByLabelText('Latitude'))
+    await userEvent.type(screen.getByLabelText('Latitude'), '47')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await within(depots).findByText('47.0000, 2.4000')).toBeInTheDocument()
+    expect(practiceApi.listNetwork(org.org_id, 'sites').find((r) => r.id === 'HUB-N')?.data.location).toEqual({ lat: 47, lon: 2.4 })
+
+    await userEvent.click(within(depots).getByRole('button', { name: 'Edit HUB-N' }))
+    await userEvent.clear(screen.getByLabelText('Latitude'))
+    await userEvent.clear(screen.getByLabelText('Longitude'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => expect(practiceApi.listNetwork(org.org_id, 'sites').find((r) => r.id === 'HUB-N')?.data.location).toBeUndefined())
   })
 
   it('sends the version in If-Match and explains when someone else changed the record', async () => {
