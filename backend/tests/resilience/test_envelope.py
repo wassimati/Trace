@@ -89,6 +89,23 @@ def test_hold_15_absorbs_5_and_hold_10_absorbs_nothing(snapshot, hold, slack):
     assert env.plan_id == compound(hold).id
 
 
+@pytest.mark.parametrize(("hold", "slack"), [(15, 5), (10, 0)])
+def test_a_priced_hold_does_not_eat_the_margin(world, hold, slack):
+    """RES-03 review: the probe injects a HOLD_DEPARTURE to model a late inbound leg. With a hold
+    fee > 0 its own fee changed the objective at 1 minute and every margin collapsed to 0 / COST.
+    The fee is the modelling device's, not the delay's: the margins must equal the free case."""
+    priced = world.model_copy(
+        update={"cost_model": world.cost_model.model_copy(update={"hold_eur": 5.0})}
+    )
+    env = envelope(world_to_snapshot(priced, epoch=EPOCH), compound(hold))
+    assert status(env) == "THRESHOLD"
+    assert only(env) == ("L-14", "L-30", slack, "TRANSFER_CUTOFF")
+    (c,) = env.connections
+    # the plan's own L-30 hold fee (EUR 5) stays in the objective; the probe's L-14 fee does not
+    assert c.first_changed.objective.amount_minor == 7000 + 300000
+    assert all(p.objective.amount_minor == 7000 for p in c.grid if p.delay_min <= slack)
+
+
 def test_quick_fix_absorbs_nothing_because_sh50_is_already_late(snapshot):
     env = envelope(snapshot, GREEDY)
     assert only(env) == ("L-12", "L-30", 0, "DEADLINE")
