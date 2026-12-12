@@ -12,17 +12,21 @@ choice, and creating the free accounts. Steps: `staging-checklist.md` → `v2-st
 | #48 contracts D-89 + migration 0010 (stacked on #46) | CI green, **0 reviews**; contract sign-off by Aya 1, Aya 2, Soultane (issue #49) |
 | #47 AI-08 budget split (D-88) | CI green, **0 reviews** (Soultane); its commits are also in #50 |
 | #50 AI-assisted analysis, shared budget (D-90..D-92), migration 0011 | CI green, **0 reviews**; D-91 contract sign-off (issue #49) |
-| #51 audit fixes, AI-09 harness, staging docs, completed V2 screens, SSE/identity fixes | CI on push; **0 reviews**; declares Aya 1, Aya 2 and Soultane files; D-93 contract sign-off (Aya 1) |
+| #51 consolidated RC: audit fixes, AI-09 harness, staging docs, completed V2 screens, SSE/identity fixes, review fixes RES-03/05/06/07 and AI-11 (D-94) | **0 reviews**; declares Aya 1, Aya 2 and Soultane files; D-93 (Aya 1) and D-94 (Soultane, Aya 1, Aya 2) contract sign-off |
 | #14 ENG-07 positioning (FX-06) | CI green, **0 reviews**, needs contract approval + Aya 2's oracle |
 | Release PR `develop` → `main` (only to get `staging-db.yml` on `main`) | not opened; laptop preflight is the documented fallback |
 | Reviews assigned to Wassim (RES-01/02/03/05/06/07/08, TEN-02, AI-11) | Wassim's own review; not done on his behalf |
 
 ## B. Verified locally (this branch, 2026-12-12)
 
-- [x] Backend unit 566 passed; PostgreSQL platform 111 + 108, resilience + contracts 136 (12-12
-      afternoon); identity + tenancy + jobs 68 after the evening changes
-- [x] Web vitest 410/410, typecheck, build, `make contracts-check`, `make lint`
-- [x] V2 journey 56/56 on the full stack (Keycloak, PostgreSQL 16, cpu/io workers, Vite)
+- [x] Backend unit 570 passed (12-12 evening, @2508f25); PostgreSQL: identity, tenancy, platform,
+      resilience, network, imports, notifications, integrations together 413 passed
+- [x] Web vitest 410/410 (the long mock-mode flow tests can time out under full-suite load; they
+      pass alone and on the rerun), typecheck, build, `make contracts-check`, `make lint`
+- [x] V2 journey 57/57 on the full stack (Keycloak, PostgreSQL 16, cpu/io workers, Vite),
+      including My Plan compared with the stored recommendation (D-94)
+- [x] Alert rules: `promtool check rules/config` SUCCESS; loaded by the local Prometheus (10 rules,
+      the daily-budget rule correctly firing at 20/20)
 - [x] Browser workflows 18/18: org map, sidebar, check-only import, outside data, analysis with
       live progress, safety margins, job cancel, driver link created and confirmed, member names
 - [x] Two-tenant isolation in the journey and in every PG suite; app role NOBYPASSRLS, not owner
@@ -42,8 +46,13 @@ choice, and creating the free accounts. Steps: `staging-checklist.md` → `v2-st
 ## D. Accepted gaps for staging (documented, not blockers)
 
 - Inviting a member by e-mail (adding one needs their user id); see the audit's follow-up
-- Review findings not fixed here (owners): RES-03 priced-hold margins, RES-07 alert rules,
-  AI-11 comparison not returned (needs a contract change), TEN-02 provider choice
+- Fixed on #51 since the review drafts (owners to review): RES-03 priced-hold margins,
+  RES-05 cheapest marker and permission note, RES-06 markers, RES-07 alert rules, AI-11
+  comparison (D-94, proposed). Still open: RES-03 up-front wiring budget refusal (Aya 2's
+  algorithm), RES-05 "90 minutes" not in VulnerabilityReport (contract gap), TEN-02 provider
+  choice and L-2/L-3, RES-01 FX sign-offs
+- Login provider comparison done (`auth-provider-comparison.md`, Zitadel recommended); a human
+  must sign up and confirm no payment card is asked
 - AI-08 incomplete (7/18 valid), AI-09 not run: no AI quality claim anywhere
   (`docs/ai/quota-plan.md`)
 - Backup/restore drill (PLT-08) in review; Neon's own point-in-time restore covers staging
