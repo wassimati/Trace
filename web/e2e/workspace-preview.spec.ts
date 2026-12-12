@@ -99,15 +99,22 @@ test.describe('graph workspace preview (fixtures)', () => {
 test.describe('graph canvas theme', () => {
   test.use({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' })
 
-  test('stays light (#F7F8F6) even when the OS prefers dark mode', async ({ page }) => {
+  test('stays light (the canvas token) even when the OS prefers dark mode', async ({ page }) => {
     await page.goto(PREVIEW)
     const flow = page.locator('.react-flow')
     await expect(flow).toBeVisible()
     const style = await flow.evaluate((el) => {
       const cs = getComputedStyle(el)
-      return { bg: cs.backgroundColor, scheme: cs.colorScheme }
+      // the light canvas token, resolved by the browser (design system: --trace-background)
+      const probe = document.createElement('div')
+      probe.style.backgroundColor = 'var(--trace-background)'
+      document.body.append(probe)
+      const canvas = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return { bg: cs.backgroundColor, scheme: cs.colorScheme, canvas }
     })
-    expect(style.bg).toBe('rgb(247, 248, 246)')
+    expect(style.bg).toBe(style.canvas)
+    expect(style.bg).toBe('rgb(246, 247, 246)') // #F6F7F6, light
     expect(style.scheme).toBe('light')
     const controlBg = await page
       .locator('.react-flow__controls-button')
