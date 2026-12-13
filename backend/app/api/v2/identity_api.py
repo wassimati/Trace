@@ -188,16 +188,22 @@ def build_identity_router() -> APIRouter:
         create.path,
         **_route_args(
             create,
-            "Creates an organization; the caller becomes its member with every permission. "
+            "Creates an organization; the caller becomes its member with every permission and "
+            "the deployment's creator approval limit (none by default: may not approve). "
             "Requires the X-TRACE-CSRF: 1 header.",
         ),
     )
     def create_org(
-        body: CreateOrganization, principal: PrincipalDep, engine: EngineDep
+        body: CreateOrganization, principal: PrincipalDep, engine: EngineDep, settings: SettingsDep
     ) -> Organization:
         from app.platform.identity_store import OrgStore
 
-        return OrgStore(engine).create(principal.user_id, body.name)
+        return OrgStore(engine).create(
+            principal.user_id,
+            body.name,
+            approval_limit_minor=settings.trace_org_creator_approval_limit_minor,
+            currency=settings.trace_org_creator_approval_currency,
+        )
 
     members = _endpoint("GET", catalog.ORG + "/memberships")
 

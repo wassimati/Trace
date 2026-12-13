@@ -16,12 +16,9 @@ import { WelcomePage } from '@/features/overview/WelcomePage'
 import { AppShell } from './AppShell'
 import { NotFound } from './NotFound'
 import { PublicLayout } from './PublicLayout'
-import { RebuildPlaceholder } from './RebuildPlaceholder'
+import { OrgShortcut } from './OrgShortcut'
 import { RequireSignIn } from './RequireSignIn'
 import { WorkspacePage } from './WorkspacePage'
-
-const GUIDED = { label: 'Open the current incident flow', to: '/guided' }
-const WORKSPACE = { label: 'Open the current workspace', to: '/workspace' }
 
 /**
  * Route table. Open to everyone: the welcome page, sign-in and driver links. Everything in the
@@ -50,14 +47,14 @@ export const routes: RouteObject[] = [
           { path: 'overview', element: <OverviewPage /> },
           { path: 'demo', element: <DemoTour /> },
           { path: 'account', element: <AccountPage /> },
-          // new incident flow and network pages (UI rebuild; content lands phase by phase)
-          { path: 'report', element: <RebuildPlaceholder title="Report incident" today={GUIDED} /> },
-          { path: 'impact/:runId?', element: <RebuildPlaceholder title="Impact" today={GUIDED} /> },
-          { path: 'plans/:runId?', element: <RebuildPlaceholder title="Plans" today={GUIDED} /> },
-          { path: 'proof/:runId?', element: <RebuildPlaceholder title="Proof" today={GUIDED} /> },
-          { path: 'fleet', element: <RebuildPlaceholder title="Fleet" today={WORKSPACE} /> },
-          { path: 'shipments', element: <RebuildPlaceholder title="Shipments" today={WORKSPACE} /> },
-          { path: 'hubs', element: <RebuildPlaceholder title="Hubs" today={WORKSPACE} /> },
+          // menu items: the matching page of the organization the user works in
+          { path: 'report', element: <OrgShortcut title="Report incident" to="decisions#report" /> },
+          { path: 'impact/:runId?', element: <OrgShortcut title="Impact" to="decisions" /> },
+          { path: 'plans/:runId?', element: <OrgShortcut title="Plans" to="decisions" /> },
+          { path: 'proof/:runId?', element: <OrgShortcut title="Proof" to="decisions" /> },
+          { path: 'fleet', element: <OrgShortcut title="Fleet" to="network?tab=vehicles" /> },
+          { path: 'shipments', element: <OrgShortcut title="Shipments" to="network?tab=shipments" /> },
+          { path: 'hubs', element: <OrgShortcut title="Hubs" to="network?tab=sites" /> },
           // current screens, kept until the new ones replace them
           { path: 'ai', element: <AiPage /> },
           { path: 'ai/:runId', element: <AiPage /> },

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -128,6 +128,22 @@ class AnalysisKind(StrEnum):
     RECOVER = "recover"
     N1_SCAN = "n1_scan"
     ROBUSTNESS = "robustness"
+    SAFETY_ENVELOPE = "safety_envelope"
+
+
+class AnalysisMode(StrEnum):
+    """D-91. `ai_assisted` (kind `recover` only): the deterministic plans plus AI-proposed
+    plans, every one evaluated and ranked by the deterministic engine."""
+
+    DETERMINISTIC = "deterministic"
+    AI_ASSISTED = "ai_assisted"
+
+
+class PlanRef(V2Api):
+    """A plan already evaluated by a succeeded `recover` analysis (one of its scenarios)."""
+
+    analysis_id: UUID
+    plan_id: EntityId
 
 
 class CreateAnalysis(V2Api):
@@ -135,6 +151,13 @@ class CreateAnalysis(V2Api):
     incident_uuid: UUID | None = None
     snapshot_hash: str
     idempotency_key: str = Field(min_length=8, max_length=80)
+    mode: AnalysisMode = AnalysisMode.DETERMINISTIC
+    """`ai_assisted` only for kind `recover` (422 otherwise). Without a model configured, or
+    when the daily AI budget is spent, the analysis still runs and `job.result.ai.source` says
+    that no model was used (D-91)."""
+    plan: PlanRef | None = None
+    """`safety_envelope` only (required there, 422 elsewhere): the candidate plan, from a
+    succeeded `recover` analysis of the same incident on the same snapshot (D-89)."""
 
 
 class AnalysisScenario(V2Api):
@@ -142,6 +165,9 @@ class AnalysisScenario(V2Api):
     plan_id: EntityId
     metrics: ScenarioMetricsV2
     feasible: bool
+    source: str | None = None
+    """Who proposed the plan: NO_ACTION, GREEDY, SEARCH (deterministic) or LLM (AI-proposed,
+    then evaluated by the engine). Null only from servers before D-91."""
 
 
 class AnalysisView(V2Api):
@@ -149,6 +175,7 @@ class AnalysisView(V2Api):
     kind: AnalysisKind
     job: JobView
     snapshot_hash: str
+    mode: AnalysisMode = AnalysisMode.DETERMINISTIC
     scenarios: list[AnalysisScenario] = []
     recommended_plan_id: EntityId | None = None
     pareto: ParetoResult | None = None
@@ -160,11 +187,23 @@ class CopilotMessage(V2Api):
     text: str = Field(min_length=1, max_length=2000)
 
 
+AnswerSource = Literal[
+    "live_model", "recorded_model", "rules", "rules_after_model_failure", "model_output_rejected"
+]
+
+
 class CopilotReply(V2Api):
     text: str
     evidence_ids: list[str] = []
     proposed_what_if: dict[str, Any] | None = None
     """A typed what-if the engine can evaluate; never applied without the operator."""
+    grounded: bool = False
+    """True only when every sentence cites engine results of this request and every figure in
+    it appears in the cited results (`app.recovery.explain.check`). False for fixed answers to
+    unsupported questions and whenever the check finds a problem (D-89)."""
+    answer_source: AnswerSource | None = None
+    """Who read the question (D-87): a deterministic fallback is never `live_model`. Same value
+    as the `X-TRACE-AI-Source` header; null only from servers older than D-89."""
 
 
 class AcknowledgeRequest(V2Api):

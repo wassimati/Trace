@@ -156,8 +156,16 @@ class OrgStore:
             )
         return out
 
-    def create(self, user_id: UUID, name: str) -> Organization:
-        """A new organization; its creator becomes a member with every permission."""
+    def create(
+        self,
+        user_id: UUID,
+        name: str,
+        *,
+        approval_limit_minor: int | None = None,
+        currency: str = "EUR",
+    ) -> Organization:
+        """A new organization; its creator becomes a member with every permission and the
+        deployment's explicit creator approval limit (None = may not approve, issue #40)."""
         org_id = new_id()
         now = datetime.now(UTC)
         with system_tx(self.engine) as conn:
@@ -168,10 +176,17 @@ class OrgStore:
         with tenant_tx(self.engine, org_id) as conn:
             conn.execute(
                 text(
-                    "INSERT INTO memberships (id, tenant_id, user_id, permissions)"
-                    " VALUES (:id, :t, :u, :p)"
+                    "INSERT INTO memberships (id, tenant_id, user_id, permissions,"
+                    " approval_limit_minor, currency) VALUES (:id, :t, :u, :p, :lim, :cur)"
                 ),
-                {"id": new_id(), "t": org_id, "u": user_id, "p": sorted(PERMISSIONS)},
+                {
+                    "id": new_id(),
+                    "t": org_id,
+                    "u": user_id,
+                    "p": sorted(PERMISSIONS),
+                    "lim": approval_limit_minor,
+                    "cur": currency,
+                },
             )
             append_audit(
                 conn,
@@ -180,7 +195,7 @@ class OrgStore:
                 action="org.created",
                 subject=f"org:{org_id}",
                 at=now,
-                data={"name": name},
+                data={"name": name, "creator_approval_limit_minor": approval_limit_minor},
             )
         return Organization(org_id=org_id, name=name, created_at=now)
 

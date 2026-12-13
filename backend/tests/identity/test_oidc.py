@@ -225,13 +225,47 @@ def test_a_site_scoped_admin_can_only_grant_their_own_sites():
         check_grant(caller, upsert(site_ids=["HUB-N", "HUB-S"]))
 
 
-def test_an_admin_with_an_approval_limit_cannot_grant_more_or_unlimited():
-    caller = ctx(approval_limit=Money(amount_minor=10_000, currency="EUR"))
-    check_grant(caller, upsert(approval_limit=Money(amount_minor=10_000, currency="EUR")))
+def test_an_admin_with_an_approval_limit_can_grant_at_most_their_own():
+    """Issue #40 acceptance: None means "may not approve" (frozen contract), the smallest grant."""
+    caller = ctx(approval_limit=Money(amount_minor=100_000, currency="EUR"))
+    check_grant(caller, upsert(approval_limit=Money(amount_minor=100_000, currency="EUR")))
+    check_grant(caller, upsert(approval_limit=None))
     for limit in (
-        None,
-        Money(amount_minor=10_001, currency="EUR"),
-        Money(amount_minor=1, currency="USD"),
+        Money(amount_minor=100_001, currency="EUR"),
+        Money(amount_minor=1_000, currency="USD"),
     ):
-        with pytest.raises(Forbidden):
+        with pytest.raises(Forbidden, match="above your own"):
             check_grant(caller, upsert(approval_limit=limit))
+
+
+def test_an_admin_without_an_approval_right_cannot_grant_one():
+    """Issue #40: no limit is not "no cap"; an admin who may not approve cannot create approvers."""
+    caller = ctx()
+    assert caller.approval_limit is None and not caller.may_approve(
+        Money(amount_minor=0, currency="EUR")
+    )
+    check_grant(caller, upsert(approval_limit=None))
+    for amount in (1, 100_000, 10**12):
+        with pytest.raises(Forbidden, match="do not hold"):
+            check_grant(caller, upsert(approval_limit=Money(amount_minor=amount, currency="EUR")))
+
+
+def test_the_creator_limit_setting_is_validated_and_absent_by_default():
+    from pydantic import ValidationError
+
+    from app.config import Settings
+
+    assert Settings(_env_file=None).trace_org_creator_approval_limit_minor is None  # default deny
+    assert (
+        Settings(
+            _env_file=None, trace_org_creator_approval_limit_minor=500_000
+        ).trace_org_creator_approval_limit_minor
+        == 500_000
+    )
+    for bad in (
+        {"trace_org_creator_approval_limit_minor": -1},
+        {"trace_org_creator_approval_currency": "eur"},
+        {"trace_org_creator_approval_currency": "EURO"},
+    ):
+        with pytest.raises(ValidationError):
+            Settings(_env_file=None, **bad)

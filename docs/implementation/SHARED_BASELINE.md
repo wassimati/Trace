@@ -298,3 +298,25 @@ lifecycle and the RES-04 robustness report); Chrome tour of 13 pages, 0 API or c
 **Still 501 (honest):** `safety-envelope` (RES-03 has the algorithm, no endpoint) and Soultane's
 five AI endpoints (intake, why-not, attribution, my-plan, copilot): the AI libraries are in
 `develop` but not exposed through V2.
+
+## 10. 2026-12-11: completion sprint (`feat/v2-wassim-completion`, PR into `develop`)
+
+Sync: no teammate commit since 2026-12-09 (`develop` = `be1b5a2`, only open PR #14). Nothing
+was merged without review.
+
+| Area | What changed | Owner to review | Verified |
+|---|---|---|---|
+| AI-10/11/12/14 endpoints | `api/v2/ai_api.py`, `platform/analysis_context.py`: why-not, attribution, my-plan, intake, copilot wired to Soultane's libraries; exact re-evaluation of stored scenarios (D-83) | Soultane | 8 PostgreSQL tests, RES-06 covers the 5 routes, local journey, Chrome |
+| Durable LLM quota | migration `0009_llm_daily_quota`, `platform/llm_quota.py` (D-84) | Soultane, Wassim | PostgreSQL test (global, atomic, no grant on the table) |
+| Issue #40 | `check_grant` default deny; creator limit only from `TRACE_ORG_CREATOR_APPROVAL_LIMIT_MINOR` (D-85) | Aya 1 | unit + PostgreSQL tests, journey (403 above own limit) |
+| Frontend | Overview with the org's real data; 7 placeholder routes open org pages; AI panels and intake in Decisions; loading/empty/error states | Aya 1 (Aya 2 for Resilience) | vitest 393+, tsc, eslint, build, Chrome tour 14/14 |
+
+Local run (real Keycloak, PostgreSQL 0009, rebuilt workers, Prometheus/Grafana): journey 52/52;
+Chrome tour 14/14 (`/fleet` … `/proof`, intake, attribution, why-not, my plan, copilot). LLM off
+locally (no key): the AI endpoints answer from rules + engine, which the replies say.
+
+Open findings: `ActionAttribution` cannot say a plan is not allowed without an action and
+`CopilotReply` has no `grounded` (contract changes, D-83); search names a plan after evaluating it
+(scenario id covers the rationale, D-83); the dev-only e2e `graph canvas theme` expects
+`#F7F8F6` while Aya 1's tokens use `#f4f3ef` (Aya 1 × Aya 2 to decide; not in CI); the AI-08 gate
+failure is a budget split (guided search gets half the evaluations of the control), see the PR.

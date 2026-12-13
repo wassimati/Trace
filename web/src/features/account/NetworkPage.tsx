@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiRequestError } from '@/api/client'
 import { isPractice, recordId } from '@/api/practice'
 import type { NetworkEntity, NetworkRecord } from '@/api/types'
@@ -46,7 +46,10 @@ function template(entity: NetworkEntity): Data {
 export function NetworkPage() {
   const { orgId = '' } = useParams()
   useDocumentTitle('Network')
-  const [kind, setKind] = useState(KINDS[0]!)
+  // the tab is in the address (?tab=vehicles), so the Fleet, Shipments and Hubs menu items can open it
+  const [params, setParams] = useSearchParams()
+  const kind = KINDS.find((k) => k.entity === params.get('tab')) ?? KINDS[0]!
+  const setKind = (k: (typeof KINDS)[number]) => setParams({ tab: k.entity }, { replace: true })
   const me = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false })
   const orgs = useQuery({ queryKey: ORGS_KEY, queryFn: ({ signal }) => listOrgs({ signal }), retry: false })
   const org = orgs.data?.find((o) => o.org_id === orgId)

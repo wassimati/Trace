@@ -70,6 +70,12 @@ export type AnalysisView = S['AnalysisView']
 export type AnalysisScenario = S['AnalysisScenario']
 export type DecisionRecord = S['DecisionRecord']
 
+// v2 explanations and AI (AI-10, AI-11, AI-12, AI-14; Soultane's libraries behind Wassim's handlers)
+export type ContrastiveExplanation = S['ContrastiveExplanation']
+export type ActionAttribution = S['ActionAttribution']
+export type CopilotReply = S['CopilotReply']
+export type VulnerabilityReport = S['VulnerabilityReport']
+
 /** The driver's answer to an acknowledgement link (TEN-08). */
 export interface Acknowledgement {
   acknowledged: boolean

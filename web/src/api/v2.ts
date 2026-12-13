@@ -14,8 +14,13 @@ import { getDataMode } from './mode'
 import { isPractice, practiceApi } from './practice'
 import type {
   Acknowledgement,
+  Action,
+  ActionAttribution,
   AnalysisView,
   ApiError,
+  ClarificationRequest,
+  ContrastiveExplanation,
+  CopilotReply,
   DecisionRecord,
   ImportValidationReport,
   IncidentDraft,
@@ -28,6 +33,7 @@ import type {
   NetworkEntity,
   NetworkRecord,
   Organization,
+  ScenarioDetail,
   SnapshotSummary,
 } from './types'
 
@@ -39,7 +45,7 @@ interface Page<T> {
   next_cursor?: string | null
 }
 
-async function v2<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function v2<T>(path: string, init: RequestInit = {}, onResponse?: (res: Response) => void): Promise<T> {
   if (getDataMode() === 'mock') {
     throw new ApiRequestError(503, 'DISABLED', 'Sign-in needs the real API: mock mode has no users or organizations')
   }
@@ -60,6 +66,7 @@ async function v2<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (init.signal?.aborted) throw e
     throw new ApiRequestError(0, 'NETWORK_ERROR', 'Backend unreachable')
   }
+  onResponse?.(res)
   if (res.status === 204) return undefined as T
   const body: unknown = await res.json().catch(() => null)
   if (!res.ok) {
@@ -249,16 +256,50 @@ export function reportIncident(orgId: string, draft: IncidentDraft): Promise<Inc
  * is derived from both, so asking again returns the same analysis, and a new active snapshot
  * gives a new analysis: that is how a stale plan gets re-evaluated.
  */
-export function analyzeIncident(orgId: string, incidentUuid: string, snapshotHash: string): Promise<AnalysisView> {
+export type AnalysisMode = 'deterministic' | 'ai_assisted'
+
+export function analyzeIncident(
+  orgId: string,
+  incidentUuid: string,
+  snapshotHash: string,
+  mode: AnalysisMode = 'deterministic',
+): Promise<AnalysisView> {
+  const prefix = mode === 'ai_assisted' ? 'ai' : 'an'
   return v2<AnalysisView>(orgPath(orgId, 'analyses'), {
     method: 'POST',
     body: JSON.stringify({
       kind: 'recover',
       incident_uuid: incidentUuid,
       snapshot_hash: snapshotHash,
-      idempotency_key: `an-${incidentUuid.slice(0, 18)}-${snapshotHash.replace(/^sha256:/, '').slice(0, 24)}`,
+      ...(mode === 'ai_assisted' ? { mode } : {}),
+      idempotency_key: `${prefix}-${incidentUuid.slice(0, 18)}-${snapshotHash.replace(/^sha256:/, '').slice(0, 24)}`,
     }),
   })
+}
+
+/** The `ai` section of an AI-assisted analysis result (D-91); null for deterministic ones. */
+export interface AnalysisAi {
+  source: AiSource
+  model: string | null
+  requests: number
+  plans_proposed: number
+  plans_feasible: number
+  effect: string
+  recommended_is_ai: boolean
+}
+
+export function analysisAi(a: AnalysisView): AnalysisAi | null {
+  const ai = (a.job.result as { ai?: Partial<AnalysisAi> & { source?: string } } | null | undefined)?.ai
+  if (!ai) return null
+  return {
+    source: aiSource(ai.source ?? null),
+    model: ai.model ?? null,
+    requests: ai.requests ?? 0,
+    plans_proposed: ai.plans_proposed ?? 0,
+    plans_feasible: ai.plans_feasible ?? 0,
+    effect: ai.effect ?? 'unknown',
+    recommended_is_ai: ai.recommended_is_ai ?? false,
+  }
 }
 
 export function getAnalysis(orgId: string, analysisId: string, opts: { signal?: AbortSignal } = {}): Promise<AnalysisView> {
@@ -326,4 +367,116 @@ export function getRobustness(orgId: string, analysisId: string, opts: { signal?
   return v2<RobustnessReport>(orgPath(orgId, `analyses/${encodeURIComponent(analysisId)}/robustness`), {
     signal: opts.signal,
   })
+}
+
+// ---- Explanations and AI (AI-10 why-not / attribution, AI-11 my plan, AI-12 intake, AI-14 copilot) --
+// Every figure in these answers comes from the deterministic engine; the model (when the server
+// has AI on) only reads free text. With AI off the server still answers with its rules.
+
+const analysisPath = (orgId: string, analysisId: string, rest: string) =>
+  orgPath(orgId, `analyses/${encodeURIComponent(analysisId)}/${rest}`)
+
+/** Full result of one evaluated plan of an analysis (actions, outcomes, violations). */
+export function getScenarioDetail(
+  orgId: string,
+  analysisId: string,
+  scenarioId: string,
+  opts: { signal?: AbortSignal } = {},
+): Promise<ScenarioDetail> {
+  return v2<ScenarioDetail>(analysisPath(orgId, analysisId, `scenarios/${encodeURIComponent(scenarioId)}`), {
+    signal: opts.signal,
+  })
+}
+
+/** Why the recommended plan rather than `planId` (422 SAME_PLAN for the recommended plan itself). */
+export function getWhyNot(
+  orgId: string,
+  analysisId: string,
+  planId: string,
+  opts: { signal?: AbortSignal } = {},
+): Promise<ContrastiveExplanation> {
+  return v2<ContrastiveExplanation>(analysisPath(orgId, analysisId, `why-not/${encodeURIComponent(planId)}`), {
+    signal: opts.signal,
+  })
+}
+
+/** What each action of a plan contributes (leave-one-out, evaluated by the engine). */
+export function getAttribution(
+  orgId: string,
+  analysisId: string,
+  planId: string,
+  opts: { signal?: AbortSignal } = {},
+): Promise<ActionAttribution> {
+  return v2<ActionAttribution>(analysisPath(orgId, analysisId, `attribution/${encodeURIComponent(planId)}`), {
+    signal: opts.signal,
+  })
+}
+
+/** The operator's own plan, evaluated by the same engine. Read-only: nothing is applied. */
+export function evaluateMyPlan(orgId: string, analysisId: string, actions: Action[]): Promise<ScenarioDetail> {
+  return v2<ScenarioDetail>(analysisPath(orgId, analysisId, 'my-plan'), {
+    method: 'POST',
+    body: JSON.stringify({ id: 'P-OPERATOR-draft', source: 'OPERATOR', actions, rationale: 'Operator plan' }),
+  })
+}
+
+/**
+ * Who read the operator's words (header X-TRACE-AI-Source, app/platform/llm_sources.py). A
+ * deterministic fallback is never reported as the live model; `unknown` if the server sent none.
+ */
+export type AiSource =
+  | 'live_model'
+  | 'recorded_model'
+  | 'rules'
+  | 'rules_after_model_failure'
+  | 'model_output_rejected'
+  | 'unknown'
+const AI_SOURCES: readonly string[] = ['live_model', 'recorded_model', 'rules', 'rules_after_model_failure', 'model_output_rejected']
+export const aiSource = (value: unknown): AiSource =>
+  typeof value === 'string' && AI_SOURCES.includes(value) ? (value as AiSource) : 'unknown'
+
+/** Result of reading a free-text report: a draft to check, or a question back. Never submitted. */
+export type IntakeResult =
+  | { kind: 'draft'; draft: IncidentDraft; source: AiSource }
+  | { kind: 'clarify'; request: ClarificationRequest; source: AiSource }
+
+export async function intakeIncident(orgId: string, text: string, snapshotId: string): Promise<IntakeResult> {
+  let source: AiSource = 'unknown'
+  try {
+    const draft = await v2<IncidentDraft>(
+      orgPath(orgId, 'incidents:intake'),
+      { method: 'POST', body: JSON.stringify({ text, snapshot_id: snapshotId }) },
+      (res) => (source = aiSource(res.headers.get('X-TRACE-AI-Source'))),
+    )
+    return { kind: 'draft', draft, source }
+  } catch (e) {
+    if (e instanceof ApiRequestError && e.status === 422 && e.code === 'CLARIFICATION_NEEDED') {
+      const d = e.details as Partial<ClarificationRequest> & { answer_source?: unknown }
+      return {
+        kind: 'clarify',
+        source: aiSource(d.answer_source),
+        request: {
+          question: d.question ?? e.message,
+          missing_fields: d.missing_fields ?? [],
+          candidate_ids: d.candidate_ids ?? [],
+        },
+      }
+    }
+    throw e
+  }
+}
+
+/** A question about an analysed incident; the answer's statements come from the engine. */
+export async function askCopilot(
+  orgId: string,
+  analysisId: string,
+  text: string,
+): Promise<CopilotReply & { source: AiSource }> {
+  let source: AiSource = 'unknown'
+  const reply = await v2<CopilotReply>(
+    orgPath(orgId, 'copilot/messages'),
+    { method: 'POST', body: JSON.stringify({ analysis_id: analysisId, text }) },
+    (res) => (source = aiSource(res.headers.get('X-TRACE-AI-Source'))),
+  )
+  return { ...reply, source }
 }

@@ -92,6 +92,7 @@ def build_router() -> APIRouter:
     def v2_health(settings: SettingsDep) -> V2Health:
         return health_view(settings)
 
+    from app.api.v2.ai_api import build_ai_router
     from app.api.v2.analyses_api import build_analyses_router
     from app.api.v2.decisions_api import build_decisions_router
     from app.api.v2.identity_api import build_identity_router
@@ -111,6 +112,7 @@ def build_router() -> APIRouter:
     router.include_router(build_notifications_router())
     router.include_router(build_integrations_router())
     router.include_router(build_resilience_router())
+    router.include_router(build_ai_router())
     for endpoint in catalog.ENDPOINTS:
         if endpoint.status == catalog.IMPLEMENTED:
             continue

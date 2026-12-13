@@ -15,6 +15,7 @@ if not os.environ.get("TRACE_TEST_PG_ADMIN_URL"):
 from sqlalchemy import text
 
 from app.api.v2 import identity_api
+from app.domain.v2.tenancy import PERMISSIONS
 from app.identity import config as oidc_config
 from app.identity.oidc import OidcClient
 from tests.identity.fake_oidc import CLIENT_ID, ISSUER, FakeProvider
@@ -171,6 +172,65 @@ def test_a_signed_in_user_creates_an_organization_and_becomes_its_full_member(
     assert "member:admin" in me["memberships"][0]["permissions"]
     members = oidc_client.get(f"/api/v2/orgs/{org['org_id']}/memberships", headers=headers)
     assert members.status_code == 200 and len(members.json()["items"]) == 1
+
+
+def creator_limit(client, provider, subject: str):
+    cookie = sign_in(client, provider, subject=subject)
+    client.cookies.clear()
+    headers = {"Cookie": f"trace_session={cookie}", **CSRF}
+    created = client.post("/api/v2/orgs", json={"name": "Limit Co"}, headers=headers)
+    assert created.status_code == 201, created.text
+    me = client.get("/api/v2/me", headers=headers).json()
+    return me["memberships"][0].get("approval_limit")
+
+
+def test_an_organization_creator_may_not_approve_unless_the_deployment_says_so(
+    make_client, provider
+):
+    """Issue #40: default deny; option (b), an explicit deployment setting, grants a limit."""
+    default = make_client(trace_dev_auth=False)
+    default.base_url = "https://testserver"
+    assert creator_limit(default, provider, "creator-default") is None
+
+    explicit = make_client(
+        trace_dev_auth=False,
+        trace_org_creator_approval_limit_minor=250_000,
+        trace_org_creator_approval_currency="EUR",
+    )
+    explicit.base_url = "https://testserver"
+    assert creator_limit(explicit, provider, "creator-explicit") == {
+        "amount_minor": 250_000,
+        "currency": "EUR",
+    }
+
+
+def test_an_admin_without_an_approval_right_cannot_create_an_approver(
+    client, member, tenants, engines
+):
+    """Issue #40 reproduction: an admin with every permission but no limit granted 100000."""
+    a, _ = tenants
+    admin = member(a, sorted(PERMISSIONS))  # every permission, approval_limit None
+    target = member(a, ["network:read"])
+    target_id = next(
+        m["user_id"]
+        for m in client.get(url_members(a), headers=admin).json()["items"]
+        if m["permissions"] == ["network:read"]
+    )
+    grant = {
+        "user_id": target_id,
+        "permissions": ["decision:approve"],
+        "approval_limit": {"amount_minor": 100_000, "currency": "EUR"},
+    }
+    r = client.put(f"{url_members(a)}/{target_id}", json=grant, headers={**admin, **CSRF})
+    assert r.status_code == 403, r.text
+    none = {**grant, "approval_limit": None}
+    r = client.put(f"{url_members(a)}/{target_id}", json=none, headers={**admin, **CSRF})
+    assert r.status_code == 200, r.text
+    assert target  # the session of the member whose membership was changed
+
+
+def url_members(tenant) -> str:
+    return f"/api/v2/orgs/{tenant}/memberships"
 
 
 def test_creating_an_organization_needs_the_csrf_header(client, member, tenants):

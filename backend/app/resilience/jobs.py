@@ -7,6 +7,9 @@ and re-validates every report before storing it. This module only decides *what*
   demo template), each recovered with an even share of the analysis budget.
 - `robustness`: candidate plans for the analysis incident (no action, greedy, then the best
   plans of a bounded search) re-evaluated over a named duration grid; minimax regret.
+- `safety_envelope` (RES-03, D-89): `envelope.safety_envelope` for the plan named in the
+  request, unchanged (grid, bisection to 1 min, NON_MONOTONE without a number). A budget that
+  runs out fails the job with EVALUATION_BUDGET_EXHAUSTED: a partial envelope is never stored.
 
 Budgets: `ReportInputs.evaluation_budget` (TRACE_ANALYSIS_MAX_SIMULATIONS) is never exceeded,
 and `checkpoint()` runs before every engine evaluation, so cancelling the job stops it.
@@ -16,12 +19,14 @@ from __future__ import annotations
 
 from app.domain.actions import NoAction, PlanSource
 from app.domain.v2.adapter import snapshot_to_world
-from app.domain.v2.analysis import RobustnessReport, VulnerabilityReport
+from app.domain.v2.analysis import RobustnessReport, SafetyEnvelope, VulnerabilityReport
 from app.engine.simulator import DeterministicEngine
 from app.jobs.analysis_reports import ReportInputs, register_report
+from app.jobs.handlers import PermanentError
 from app.recovery.greedy import greedy_plan
 from app.recovery.scoring import make_plan
 from app.recovery.search import search_plans
+from app.resilience.envelope import connections, safety_envelope
 from app.resilience.n1 import DEMO_TEMPLATE, BudgetExhausted, CheckedEngine, scan
 from app.resilience.robust import robust_grid
 
@@ -87,5 +92,31 @@ def robustness(inputs: ReportInputs) -> RobustnessReport:
     return report
 
 
+def envelope(inputs: ReportInputs) -> SafetyEnvelope:
+    if inputs.incident is None or inputs.plan is None:
+        raise ValueError("a safety envelope needs its incident and plan")
+    world = snapshot_to_world(inputs.snapshot).world
+    count = len(connections(world, inputs.plan))
+    inputs.progress(0.0, f"probing {count} connections of plan {inputs.plan.id}")
+    engine = CheckedEngine(DeterministicEngine(), inputs.checkpoint, limit=inputs.evaluation_budget)
+    try:
+        report = safety_envelope(
+            inputs.snapshot,
+            engine,
+            inputs.incident,
+            inputs.plan,
+            engine_version=inputs.engine_version,
+            checkpoint=inputs.checkpoint,
+        )
+    except BudgetExhausted:
+        raise PermanentError(
+            "EVALUATION_BUDGET_EXHAUSTED",
+            f"the envelope needs more than {inputs.evaluation_budget} evaluations",
+        ) from None
+    inputs.progress(0.99, f"{count} connections, {engine.calls} evaluations")
+    return report
+
+
 register_report("n1_scan", n1_scan)
 register_report("robustness", robustness)
+register_report("safety_envelope", envelope)

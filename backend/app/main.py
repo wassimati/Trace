@@ -85,6 +85,7 @@ def create_app() -> FastAPI:
                 "unauthorized\n", status_code=401, headers={"WWW-Authenticate": "Bearer"}
             )
         body = metrics.render() + _demo_metrics(app) + _job_metrics(settings)
+        body += _ai_metrics(settings)
         return PlainTextResponse(body, media_type=CONTENT_TYPE)
 
     api = APIRouter(prefix=API_PREFIX)
@@ -167,6 +168,33 @@ def _demo_metrics(app: FastAPI) -> str:
             [({}, limit)],
         )
     )
+
+
+def _ai_metrics(settings: Settings) -> str:
+    """AI request metrics of this process, plus the shared daily budget read from PostgreSQL
+    (the authoritative consumption of every process, D-90). Never fails the scrape."""
+    from app.platform.ai_metrics import AI
+
+    text = AI.render()
+    lines = [
+        "# HELP trace_llm_budget_limit Configured model requests per UTC day (all processes).",
+        "# TYPE trace_llm_budget_limit gauge",
+        f"trace_llm_budget_limit {settings.trace_daily_llm_call_limit}",
+    ]
+    if settings.trace_database_url is not None:
+        try:
+            from app.platform.llm_budget import shared_engine, used_today
+
+            used = used_today(shared_engine(settings))
+            lines += [
+                "# HELP trace_llm_budget_used_today Model requests reserved today (UTC), all"
+                " processes (PostgreSQL trace_llm_take).",
+                "# TYPE trace_llm_budget_used_today gauge",
+                f"trace_llm_budget_used_today {used}",
+            ]
+        except Exception:  # database down or migration 0011 missing: no budget gauge
+            logging.getLogger("trace.api").warning("llm budget metrics unavailable")
+    return text + "\n".join(lines) + "\n"
 
 
 def _job_metrics(settings: Settings) -> str:

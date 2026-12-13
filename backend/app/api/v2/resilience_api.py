@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends
 from app.api.v2 import catalog
 from app.api.v2.context import RequestContext, requires
 from app.api.v2.jobs_api import _endpoint, _route_args, _uuid
-from app.domain.v2.analysis import RobustnessReport, VulnerabilityReport
+from app.domain.v2.analysis import RobustnessReport, SafetyEnvelope, VulnerabilityReport
 from app.platform.errors import NotFound
 
 
@@ -48,6 +48,36 @@ def build_resilience_router() -> APIRouter:
         if found is None:
             raise NotFound("no vulnerability report for the active snapshot")
         return VulnerabilityReport.model_validate(found.report)
+
+    envelope = _endpoint("GET", org + "/safety-envelope")
+
+    @router.get(
+        envelope.path,
+        **_route_args(
+            envelope,
+            "The newest succeeded `safety_envelope` analysis on the active snapshot (404 when "
+            "none, or when the snapshot changed since). Start one with POST /analyses "
+            "(kind `safety_envelope`, `incident_uuid` and `plan`); `plan_id` says which plan it "
+            "describes. Per connection: THRESHOLD (minutes absorbed, to 1 min), LOWER_BOUND (at "
+            "least the probe limit), NON_MONOTONE (the outcome changes and changes back: the "
+            "grid, no number) or UNAVAILABLE with a reason.",
+        ),
+    )
+    def latest_safety_envelope(
+        ctx: Annotated[RequestContext, Depends(requires("analysis:read"))],
+    ) -> SafetyEnvelope:
+        from app.platform.analysis_store import AnalysisStore
+        from app.platform.snapshot_store import SnapshotStore
+
+        active = SnapshotStore(ctx.engine).active(ctx.tenant_id)
+        if active is None:
+            raise NotFound("no active snapshot")
+        found = AnalysisStore(ctx.engine).latest_report(
+            ctx.tenant_id, "safety_envelope", active.content_hash
+        )
+        if found is None:
+            raise NotFound("no safety envelope for the active snapshot")
+        return SafetyEnvelope.model_validate(found.report)
 
     robust = _endpoint("GET", org + "/analyses/{analysis_id}/robustness")
 

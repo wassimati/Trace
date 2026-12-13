@@ -337,6 +337,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         (*AUTH, 422, 429, 503),
         preconditions="synthetic data only on the free tier",
         tags=("ai",),
+        status=IMPLEMENTED,
     ),
     # -------------------------------------------------------------- jobs
     E(
@@ -442,6 +443,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         200,
         (*AUTH, 404, 409, 422),
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -452,6 +454,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Soultane",
         ContrastiveExplanation,
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -462,6 +465,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Soultane",
         ActionAttribution,
         tags=("analyses",),
+        status=IMPLEMENTED,
     ),
     E(
         "GET",
@@ -494,6 +498,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         "Aya 2",
         SafetyEnvelope,
         tags=("prevent",),
+        status=IMPLEMENTED,
     ),
     # -------------------------------------------------------------- decisions
     E(
@@ -540,6 +545,7 @@ ENDPOINTS: tuple[Endpoint, ...] = (
         200,
         (*AUTH, 404, 422, 429, 503),
         tags=("ai",),
+        status=IMPLEMENTED,
     ),
     # -------------------------------------------------------------- integrations
     E(

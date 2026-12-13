@@ -845,3 +845,51 @@ def test_an_imported_snapshot_can_be_approved_right_away(client, engines, tenant
     r = approve(client, a, cookies, body(view, best(view), "dec-imp-0003"))
     assert r.status_code == 201, r.text
     assert r.json()["snapshot_hash"] == digest
+
+
+def test_org_creator_limit_from_the_deployment_setting_is_exact_and_per_org(
+    client, ready, engines, tenants, member
+):
+    """Issue #40 option (b), D-85: the creator's limit is exactly the configured amount, in the
+    configured currency; absent = default deny; it applies only inside the created org."""
+    from app.platform.identity_store import OrgStore
+
+    a, b = tenants
+    doc = ready["doc"]
+    cost = best(ready["view"])["metrics"]["objective"]["amount_minor"]
+
+    def creator(limit, currency="EUR", key="x"):
+        cookies = member(b)  # a user who exists, with an ordinary membership elsewhere
+        user = uuid.UUID(cookies["Cookie"].split("dev.", 1)[1])
+        org = (
+            OrgStore(engines[0])
+            .create(user, f"Creator {key}", approval_limit_minor=limit, currency=currency)
+            .org_id
+        )
+        digest = activate(engines, org, doc)
+        view = analysed(client, engines, org, cookies, doc, digest, f"an-creator-{key}")
+        assert best(view)["metrics"]["objective"]["amount_minor"] == cost  # same world, same plan
+        return org, cookies, view
+
+    org, cookies, view = creator(cost, key="exact")
+    assert approve(client, org, cookies, body(view, best(view), "dec-c-exact")).status_code == 201
+
+    for limit, currency, key in (
+        (cost - 1, "EUR", "below"),
+        (None, "EUR", "unset"),
+        (cost * 100, "USD", "usd"),
+    ):
+        org2, cookies2, view2 = creator(limit, currency, key)
+        r = approve(client, org2, cookies2, body(view2, best(view2), f"dec-c-{key}"))
+        assert r.status_code == 403 and code(r) == "APPROVAL_LIMIT_EXCEEDED", (key, r.text)
+
+    # the creator's limit does not travel: in tenant A (not a member) the org is not found,
+    # and in tenant B, where the same user is an ordinary member without a limit, it is refused
+    r = approve(client, a, cookies, body(ready["view"], best(ready["view"]), "dec-c-in-a"))
+    assert r.status_code == 404
+    digest_b = activate(engines, b, doc)
+    view_b = analysed(
+        client, engines, b, member(b, approval_limit_minor=LIMIT), doc, digest_b, "an-creator-b"
+    )
+    r = approve(client, b, cookies, body(view_b, best(view_b), "dec-c-in-b"))
+    assert r.status_code == 403 and code(r) == "APPROVAL_LIMIT_EXCEEDED"
