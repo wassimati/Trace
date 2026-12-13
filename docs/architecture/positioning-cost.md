@@ -139,3 +139,43 @@ In the golden breakdown the recommendation is €65 at every rate. Mean `evaluat
   vehicle (that vehicle arriving at HUB-S on time) is not credited.
 * Expected values in `tests/engine/test_positioning.py` are self-calculated by the implementer.
   The independent oracle is pending.
+
+## 9. Review finding: the cancelled-leg rule is not monotone (correction proposed, not implemented)
+
+Found during the integration review (2026-12-05), reproduced on `rc/v2-integration` with
+`demo_mini_fx06` (horizon H = 1,440, deadline d = 670, T-03 breaks down at 08:20):
+
+| T-03 repair | L-14 | late (min) | positioning cost | plan feasible |
+|---|---|---|---|---|
+| 60 min | arrives 710 | 40 | €130 | yes |
+| 600 min | arrives 1,250 | 580 | €1,210 | no (driver shift) |
+| 880 min | arrives 1,530 (after H) | 860 | €1,770 | no (vehicle, shift) |
+| unknown (cancelled) | never | 770 = H − d | **€1,590** | yes |
+
+**Consequences.**
+
+1. **Not monotone.** Never arriving costs less than arriving after the horizon. A leg ending after
+   H is only a validation *warning*, so a feasible plan with such an arrival is possible in
+   principle (no case in the demo).
+2. **Depends on the horizon.** The cost of a missed obligation is `base + per_min × (H − d)`:
+   the same failure costs €1,590 with a 1-day horizon and €39,030 with a 14-day horizon (5,000 + 200 × 19,490 minor).
+   That makes the horizon, a modelling-window choice, an economic parameter.
+3. **No effect on today's rankings.** No action can cancel a leg. Cancellation comes only from the
+   incident, and then it applies to every plan that does not recover the leg. Recovering plans
+   arrive before H in all tested cases, so they still rank correctly.
+
+**Proposal (contract change, for the same review as §7).** Mirror the shipments'
+`*_unfulfilled` amounts. Add `CostModelV2.positioning_unfulfilled: MinorUnits | None = None`:
+
+```
+cost(ℓ) = 0                                    if e(ℓ) ≤ d(ℓ)
+        = base + per_min × (e(ℓ) − d(ℓ))       if d(ℓ) < e(ℓ) ≤ H
+        = U                                    if cancelled or e(ℓ) > H
+U       = positioning_unfulfilled, or (None) base + per_min × (H − d(ℓ))  ← today's value
+validation: U ≥ base + per_min × (H − d(ℓ))    (so the cost never decreases with lateness)
+```
+
+`None` keeps every 1.1.0 result. The `e > H` branch changes results only for arrivals after the
+horizon, so it needs engine 1.2.0 (or folding into 1.1.0 if it lands before ENG-07 merges).
+Aya 2's oracle should cover G5 under both readings. **Not implemented**: it is a contract
+change, and the decision belongs to the reviewers.

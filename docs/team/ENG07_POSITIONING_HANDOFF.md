@@ -35,6 +35,18 @@ objective = action_cost + shipment penalties + cost
 | G4 | G2 with the deadline at 930 and at 929 | positioning cost in both |
 | G5 | T-03 breaks down at 08:20 with unknown repair, no action | positioning cost |
 | G6 | Same as the demo but T-05 unavailable all day: which of G2 and "hold L-30 10 + SH-21 and SH-23 → L-14" has the lower objective? | both objectives |
+| G7 | G5 under **both readings** of a missed obligation (see below) | positioning cost under reading A and under reading B |
+| G8 | Is there any plan, in the demo or a variant you build, where a cancelled L-14 costs **less** than L-14 arriving late? | the plan, or a short argument that none exists under each reading |
+
+**Two readings of a cancelled leg** (`docs/architecture/positioning-cost.md` §9, open review
+finding, not implemented). Reading A is today's code: a cancelled leg counts as arriving at the
+horizon H, so its cost is `base + per_min × (H − d)` and depends on the horizon. Reading B is the
+proposal: a cancelled leg, or one arriving after H, costs `U = positioning_unfulfilled`, which is
+validated so that `U ≥ base + per_min × (H − d)`, i.e. never arriving can never be cheaper than
+arriving late. Reading B introduces **no new rate**: when `positioning_unfulfilled` is unset, `U`
+equals reading A's value. The rates themselves (`base`, `per_min`) are FX-13 synthetic
+assumptions, not facts; please derive with them as stated in the fixture and say if you think
+they are unreasonable rather than replacing them.
 
 ## How to deliver
 
