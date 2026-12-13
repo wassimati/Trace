@@ -52,7 +52,7 @@ Rules for every v2 endpoint:
 | GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/attribution/{plan_id}` | analysis:read | — | ActionAttribution | 200 | 401, 403, 404 | no | — | — | AI-10 / Soultane | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/robustness` | analysis:read | — | RobustnessReport | 200 | 401, 403, 404 | no | — | — | RES-04 / Aya 2 | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/vulnerabilities` | analysis:read | — | VulnerabilityReport | 200 | 401, 403, 404 | no | — | — | RES-02 / Aya 2 | IMPLEMENTED |
-| GET | `/api/v2/orgs/{org_id}/safety-envelope` | analysis:read | — | SafetyEnvelope | 200 | 401, 403, 404, 501 | no | — | — | RES-03 / Aya 2 | PLANNED |
+| GET | `/api/v2/orgs/{org_id}/safety-envelope` | analysis:read | — | SafetyEnvelope | 200 | 401, 403, 404 | no | — | — | RES-03 / Aya 2 | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/decisions` | decision:approve | DecisionApprovalRequest | DecisionRecord | 201 | 401, 403, 404, 409, 422 | no | body idempotency_key | 409 STALE_SNAPSHOT if base_snapshot_hash is not active; 409 if the fresh evaluation differs from expected_objective; 403 above approval_limit | ENG-06 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/decisions` | decision:read | — | Page[DecisionRecord] | 200 | 401, 403, 404 | yes | — | — | ENG-06 / Wassim | IMPLEMENTED |
 | POST | `/api/v2/orgs/{org_id}/copilot/messages` | analysis:read | CopilotMessage | CopilotReply | 200 | 401, 403, 404, 422, 429, 503 | no | — | — | AI-14 / Soultane | IMPLEMENTED |
@@ -63,4 +63,4 @@ Rules for every v2 endpoint:
 | GET | `/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links` | decision:read | — | list | 200 | 401, 403, 404 | no | — | — | TEN-08 / Aya 1 | IMPLEMENTED |
 | DELETE | `/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links/{link_id}` | decision:approve | — | — | 204 | 401, 403, 404, 409 | no | repeatable: revoking a revoked link answers 204 | 409 if already acknowledged (the receipt is kept) | TEN-08 / Aya 1 | IMPLEMENTED |
 
-42 endpoints: 41 implemented, 1 planned.
+42 endpoints: 42 implemented, 0 planned.

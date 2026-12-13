@@ -1,3 +1,4 @@
+import { AiAnalysisNote, PlanSourceTag } from './AiAnalysisNote'
 import { AiSourceNote } from './AiSourceNote'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, RefreshCw, TriangleAlert } from 'lucide-react'
@@ -7,8 +8,10 @@ import { ApiRequestError } from '@/api/client'
 import { isPractice } from '@/api/practice'
 import type { AnalysisScenario, AnalysisView, IncidentDraft, IncidentView, SnapshotSummary } from '@/api/types'
 import {
+  analysisAi,
   analyzeIncident,
   approvePlan,
+  type AnalysisMode,
   getAnalysis,
   getMe,
   intakeIncident,
@@ -368,18 +371,33 @@ function IncidentCard({
   canRun: boolean
 }) {
   const [analysisId, setAnalysisId] = useState<string | null>(null)
+  const [mode, setMode] = useState<AnalysisMode>('deterministic')
   const start = useMutation({
-    mutationFn: () => analyzeIncident(orgId, incident.incident_uuid, active.content_hash),
-    onSuccess: (a) => setAnalysisId(a.analysis_id),
+    mutationFn: (m: AnalysisMode) => analyzeIncident(orgId, incident.incident_uuid, active.content_hash, m),
+    onSuccess: (a, m) => {
+      setMode(m)
+      setAnalysisId(a.analysis_id)
+    },
   })
   return (
     <article className="rounded-md border border-border-strong bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-medium">{describeIncident(incident)}</p>
         {!analysisId && (
-          <Button size="sm" onClick={() => start.mutate()} disabled={start.isPending}>
-            Find fixes
-          </Button>
+          <span className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => start.mutate('deterministic')} disabled={start.isPending}>
+              Find fixes
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => start.mutate('ai_assisted')}
+              disabled={start.isPending}
+              title="TRACE's own search plus plans proposed by the AI model. Every plan is checked by the engine."
+            >
+              Find fixes with AI
+            </Button>
+          </span>
         )}
       </div>
       {start.isError && (
@@ -394,7 +412,7 @@ function IncidentCard({
           active={active}
           canApprove={canApprove}
           canRun={canRun}
-          onRecheck={() => start.mutate()}
+          onRecheck={() => start.mutate(mode)}
           rechecking={start.isPending}
         />
       )}
@@ -459,6 +477,7 @@ function Analysis({
   if (a.job.status === 'failed') return <p className="mt-3 text-sm text-destructive">The check failed: {a.job.error_message}</p>
   if (a.job.status !== 'succeeded') return <LoadingState label="TRACE is testing the fixes…" />
 
+  const ai = analysisAi(a)
   const stale = staleFromServer !== null || a.snapshot_hash !== active.content_hash
   const ranked = [...a.scenarios].sort((x, y) => x.metrics.objective.amount_minor - y.metrics.objective.amount_minor)
   return (
@@ -486,6 +505,7 @@ function Analysis({
           </Button>
         </div>
       )}
+      {ai && <AiAnalysisNote ai={ai} />}
       <ul className="divide-y divide-border rounded-md border border-border">
         {ranked.map((s) => (
           <li key={s.scenario_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-sm">
@@ -494,6 +514,7 @@ function Analysis({
               {s.plan_id === a.recommended_plan_id && (
                 <span className="ml-2 rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Recommended</span>
               )}
+              <PlanSourceTag source={s.source ?? null} feasible={s.feasible} />
               <span className="ml-2 text-muted-foreground">
                 {s.metrics.on_time} on time · {s.metrics.late} late · {s.metrics.unfulfilled} missed
                 {!s.feasible && ' · not workable'}

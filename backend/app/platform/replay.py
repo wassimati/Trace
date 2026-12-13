@@ -95,16 +95,17 @@ def replay_analysis(
     if "replay" not in stored_result:
         raise ReplayUnavailable("NO_REPLAY_RECORD", "the analysis predates replay records (ENG-02)")
     record = ReplayRecord.model_validate(stored_result["replay"])
-    if record.llm_outputs:
-        raise ReplayUnavailable(
-            "LLM_OUTPUTS_PRESENT", "runs with LLM outputs replay through the AI orchestrator"
-        )
+    extra = None
+    if record.llm_outputs:  # AI-assisted analysis (D-91): stored model outputs, no provider
+        extra = record  # resolved below, once the snapshot is loaded
     if record.snapshot_hash != row.snapshot_hash:
         raise ReplayUnavailable("RECORD_MISMATCH", "replay record names another snapshot")
 
     snapshot = SnapshotStore(engine).load_by_hash(tenant_id, record.snapshot_hash)
     if snapshot is None:
         raise ReplayUnavailable("SNAPSHOT_NOT_FOUND", "the analysed snapshot is not stored")
+    if extra is not None:
+        extra = _stored_ai_step(record, snapshot)
     snapshot_engine = SnapshotEngine(DeterministicEngine(**json.loads(record.engine_settings)))
     prepared = snapshot_engine.prepare(snapshot)
     inc = _INCIDENT.validate_python(record.incident)  # any kind, by its `type` field
@@ -126,6 +127,7 @@ def replay_analysis(
         beam_width=record.run.beam_width,
         depth=record.run.depth,
         keep=record.run.keep,
+        extra=extra,
     )
 
     diffs += list(compare(record, run.record).differences)
@@ -166,3 +168,23 @@ def _compare_rows(stored, run: RecoverRun) -> list[str]:
             if getattr(old, field) != fresh[field]:
                 diffs.append(f"scenario {old.position} {field} differs"[:300])
     return diffs
+
+
+def _stored_ai_step(record: ReplayRecord, snapshot):
+    """The strategist step fed with the recorded outputs only: the typed proposals are
+    re-validated and re-evaluated by the engine; a missing output means the replay diverged."""
+    from app.agents.budget import BudgetedLLM
+    from app.platform import llm_sources as src
+    from app.platform.ai_recover import VERSIONS, AiStep, StoredOutputsLLM, schema_of
+
+    versions = {o.prompt_version for o in record.llm_outputs}
+    if len(versions) != 1 or not versions <= set(VERSIONS):
+        raise ReplayUnavailable(
+            "PROMPT_VERSION_CHANGED", f"recorded with {sorted(versions)}, known {list(VERSIONS)}"
+        )
+    (version,) = versions
+    stored = BudgetedLLM(StoredOutputsLLM(record.llm_outputs), max_calls=len(record.llm_outputs))
+    llm = src.TrackedLLM(stored, src.RECORDED, schema_of(version), purpose="strategist")
+    step = AiStep(llm, record.llm_outputs[0].model_id, version=version)
+    step.bind(snapshot)
+    return step.step

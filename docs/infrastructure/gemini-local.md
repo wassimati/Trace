@@ -49,8 +49,9 @@ chmod 600 .env
 
 If `.env` already has `TRACE_LLM_ENABLED=false`, edit that line instead of adding a second one.
 
-* `TRACE_DAILY_LLM_CALL_LIMIT=20`: at most 20 provider requests per UTC day across the API, all
-  processes, enforced in PostgreSQL (`trace_llm_take`, migration 0009) **before** each request;
+* `TRACE_DAILY_LLM_CALL_LIMIT=20`: at most 20 provider requests per UTC day across **every**
+  process (D-90): the V2 API, the workers (AI-assisted analyses), V1 runs and benchmarks all
+  reserve through PostgreSQL (`trace_llm_take`, migration 0009) **before** each request;
   a request that times out still counts. One question can use up to 2 requests (one retry after
   an invalid reply), so 20 requests = at least 10 questions.
 * `TRACE_MAX_LLM_CALLS=2`: per answer.
@@ -72,5 +73,11 @@ Then restart the API on :8000 (the local stack reads `.env` at start). In the ap
 "Read by the AI model (Gemini, live)". A question such as "What if the repair takes 30 minutes?"
 is read by the rules first and says so; that is expected.
 
-To switch off: `TRACE_LLM_ENABLED=false` (or remove the key) and restart. Usage of the day:
-`SELECT * FROM llm_daily_usage` as the migration role.
+To switch off: `TRACE_LLM_ENABLED=false` (or remove the key) and restart. Usage of the day,
+all processes: `SELECT trace_llm_used()` (any role, migration 0011), Grafana "TRACE API" →
+"LLM calls today vs daily cap", or `trace_llm_budget_used_today` on `/metrics`.
+
+AI-assisted analyses (Decisions → "Find fixes with AI", D-91) run on the **cpu worker**: rebuild
+and restart it after changing `.env` (`docker compose --profile platform up -d --build
+worker-cpu`), and give the worker the same Gemini variables. `TRACE_AI_STRATEGIST=strategist/2`
+selects the experimental strategist (D-92; not evaluated yet, AI-09).

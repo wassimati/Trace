@@ -23,6 +23,7 @@ from app.domain.v2.analysis import ScenarioMetricsV2
 from app.engine.cache_keys import EvaluationCache, engine_settings, incident_hash, plan_hash
 from app.engine.graph import world_graph
 from app.engine.replay import (
+    LLMOutput,
     ReplayRecord,
     RunSettings,
     ScenarioKey,
@@ -47,7 +48,26 @@ LABELS = {
     PlanSource.NO_ACTION: "No action",
     PlanSource.GREEDY: "Greedy plan",
     PlanSource.SEARCH: "Search plan",
+    PlanSource.LLM: "AI plan",
 }
+
+
+@dataclass(frozen=True)
+class ExtraCandidates:
+    """What an added candidate step (the AI strategist, D-91) returns: plans it built and had
+    evaluated through the same port, the validated model outputs, and its strategy name."""
+
+    candidates: tuple[Evaluated, ...]
+    llm_outputs: tuple[LLMOutput, ...]
+    strategy: str
+
+
+ExtraStep = Callable[
+    [SnapshotEnginePort, VehicleBreakdownIncident, Evaluated, list[Evaluated]], ExtraCandidates
+]
+"""(port, incident, baseline, deterministic candidates) -> extra candidates. It must evaluate
+through `port` (so every evaluation is counted, digested and replayable) and may not change
+the deterministic candidates."""
 
 
 @dataclass(frozen=True)
@@ -91,6 +111,7 @@ def compute_recover(
     beam_width: int = BEAM_WIDTH,
     depth: int = SEARCH_DEPTH,
     keep: int = SEARCH_KEEP,
+    extra: ExtraStep | None = None,
 ) -> RecoverRun:
     """no action -> greedy -> bounded search -> rank -> scenario rows + replay record.
 
@@ -110,6 +131,11 @@ def compute_recover(
     found, search_used = search_plans(port, world, inc, budget, beam_width=beam_width, depth=depth)
 
     candidates = [baseline, *([greedy] if greedy else []), *found[:keep]]
+    added: ExtraCandidates | None = None
+    if extra is not None:
+        stage("ai proposals")
+        added = extra(port, inc, baseline, list(candidates))
+        candidates += list(added.candidates)
     seen: set[str] = set()
     unique = [c for c in candidates if not (c.plan.id in seen or seen.add(c.plan.id))]
     ranked = rank(unique)
@@ -160,7 +186,7 @@ def compute_recover(
         engine_version=port.evaluations[baseline.plan.id].provenance.engine_version,
         engine_settings=engine_settings(engine.engine),
         run=RunSettings(
-            strategy=STRATEGY,
+            strategy=STRATEGY if added is None else f"{STRATEGY}+{added.strategy}",
             max_simulations=budget,
             beam_width=beam_width,
             depth=depth,
@@ -177,7 +203,7 @@ def compute_recover(
             for item in unique
         ),
         recommended_plan_id=best.plan.id if best else None,
-        llm_outputs=(),  # this handler runs no model (app.jobs may not import app.agents)
+        llm_outputs=() if added is None else added.llm_outputs,
     )
     return RecoverRun(port, baseline, unique, best, rows, search_used, record)
 
@@ -196,7 +222,7 @@ def result_summary(run: RecoverRun, prepared: PreparedSnapshot) -> dict:
         "goal_achieved": None if best is None else best.result.metrics.critical_breaches == 0,
         "scenario_count": len(run.rows),
         "search": {
-            "strategy": STRATEGY,
+            "strategy": run.record.run.strategy,
             "evaluation_budget": run.record.run.max_simulations,
             "evaluations_used": run.port.count,
             "search_evaluations": run.search_used,

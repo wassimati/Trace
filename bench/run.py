@@ -216,12 +216,18 @@ async def guided_row(engine, world, incident, llm):
 
 
 def llm_factory():
-    from app.agents.budget import DailyLimit
+    """Live clients that spend from the application's shared daily budget (D-90): PostgreSQL
+    `trace_llm_take`, the same counter as the API, workers and V1 runs. A live run without
+    TRACE_DATABASE_URL is refused instead of counting on its own."""
     from app.agents.gemini_adapter import build_llm
     from app.config import get_settings
+    from app.platform.llm_budget import SharedBudgetRequired, require_shared
 
     settings = get_settings()
-    daily = DailyLimit(settings.trace_daily_llm_call_limit)
+    try:
+        daily = require_shared(settings)
+    except SharedBudgetRequired as exc:
+        raise SystemExit(str(exc)) from None
     if build_llm(settings, daily) is None:
         raise SystemExit("--hybrid needs the Gemini settings in <repo>/.env")
     return settings.gemini_model, lambda: build_llm(settings, daily)

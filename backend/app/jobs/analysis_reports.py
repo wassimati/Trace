@@ -42,9 +42,15 @@ from uuid import UUID
 
 from pydantic import Field, ValidationError
 
+from app.domain.actions import RecoveryPlan
 from app.domain.incident import Incident
-from app.domain.v2.analysis import RobustnessReport, SnapshotHash, VulnerabilityReport
-from app.domain.v2.common import V2Model
+from app.domain.v2.analysis import (
+    RobustnessReport,
+    SafetyEnvelope,
+    SnapshotHash,
+    VulnerabilityReport,
+)
+from app.domain.v2.common import EntityId, V2Model
 from app.domain.v2.jobs import JobKind
 from app.domain.v2.snapshot import WorldSnapshotV2
 from app.engine.simulator import ENGINE_VERSION
@@ -60,17 +66,18 @@ from app.jobs.handlers import (
 from app.platform.analysis_store import AnalysisStore, report_schema
 from app.recovery.ports import EngineInputError
 
-Report = VulnerabilityReport | RobustnessReport
+Report = VulnerabilityReport | RobustnessReport | SafetyEnvelope
 
 
 @dataclass(frozen=True)
 class ReportKind:
     kind: str
     job_kind: JobKind
-    model: type[VulnerabilityReport] | type[RobustnessReport]
+    model: type[VulnerabilityReport] | type[RobustnessReport] | type[SafetyEnvelope]
     needs_incident: bool
     ticket: str
     owner: str
+    needs_plan: bool = False
 
 
 REPORT_KINDS: dict[str, ReportKind] = {
@@ -79,6 +86,15 @@ REPORT_KINDS: dict[str, ReportKind] = {
     ),
     "robustness": ReportKind(
         "robustness", JobKind.ANALYSIS_ROBUSTNESS, RobustnessReport, True, "RES-04", "Aya 2"
+    ),
+    "safety_envelope": ReportKind(
+        "safety_envelope",
+        JobKind.ANALYSIS_SAFETY_ENVELOPE,
+        SafetyEnvelope,
+        True,
+        "RES-03",
+        "Aya 2",
+        needs_plan=True,
     ),
 }
 
@@ -104,6 +120,9 @@ class ReportInputs:
     progress: Callable[[float, str], None]
     """A PROGRESS event (SSE) and a checkpoint; one small transaction, so call it at
     meaningful steps only (fraction in [0, 1))."""
+    plan: RecoveryPlan | None = None
+    """`safety_envelope`: the candidate plan, exactly as its `recover` analysis evaluated it
+    (re-evaluated with the same scenario id, state hash and metrics before it is used)."""
 
 
 Compute = Callable[[ReportInputs], Report]
@@ -139,6 +158,8 @@ class ReportJob(V2Model):
     snapshot_hash: SnapshotHash
     incident_uuid: UUID | None = None
     max_simulations: Annotated[int, Field(ge=10, le=1000, strict=True)] = 100
+    plan_analysis_id: UUID | None = None
+    plan_id: EntityId | None = None
 
 
 def _run(kind: ReportKind, ctx: JobContext, p: ReportJob) -> Finalize:
@@ -165,6 +186,7 @@ def _run(kind: ReportKind, ctx: JobContext, p: ReportJob) -> Finalize:
         except IncidentNotSupported as exc:
             raise PermanentError(exc.code, "the incident cannot be analysed") from None
 
+    plan = _plan(ctx, p) if kind.needs_plan else None
     ctx.progress(0.0, f"computing the {kind.kind} report")
     inputs = ReportInputs(
         tenant_id=ctx.tenant_id,
@@ -176,6 +198,7 @@ def _run(kind: ReportKind, ctx: JobContext, p: ReportJob) -> Finalize:
         evaluation_budget=p.max_simulations,
         checkpoint=ctx.checkpoint,
         progress=lambda fraction, message="": ctx.progress(min(max(fraction, 0.0), 0.99), message),
+        plan=plan,
     )
     try:
         produced = compute(inputs)
@@ -212,6 +235,22 @@ def _run(kind: ReportKind, ctx: JobContext, p: ReportJob) -> Finalize:
     return Finalize(result, write)
 
 
+def _plan(ctx: JobContext, p: ReportJob) -> RecoveryPlan:
+    """The candidate plan, re-evaluated exactly as its recover analysis stored it."""
+    from app.platform.analysis_context import load_context
+    from app.platform.errors import TraceDomainError
+
+    if p.plan_analysis_id is None or p.plan_id is None:
+        raise PermanentError("UNKNOWN_PLAN", "this analysis needs a plan reference")
+    try:
+        context = load_context(ctx.engine, ctx.tenant_id, p.plan_analysis_id)
+        if context.snapshot_hash != p.snapshot_hash:
+            raise PermanentError("UNKNOWN_PLAN", "the plan was evaluated on another snapshot")
+        return context.evaluated(p.plan_id).plan
+    except TraceDomainError as exc:  # unknown, not succeeded, evaluation or engine changed
+        raise PermanentError(exc.code, "the plan cannot be re-evaluated exactly") from None
+
+
 def _handler(kind: ReportKind) -> Callable[[JobContext, ReportJob], Finalize]:
     def run(ctx: JobContext, payload: ReportJob) -> Finalize:
         return _run(kind, ctx, payload)
@@ -238,7 +277,7 @@ def _register_module_reports() -> None:
 
     Registered by Aya 2's `app.resilience.jobs`: n1_scan (RES-02) and robustness (RES-04).
     """
-    from app.resilience import jobs  # noqa: F401  (registers n1_scan, robustness: Aya 2)
+    from app.resilience import jobs  # noqa: F401  (n1_scan, robustness, safety_envelope: Aya 2)
 
 
 _register_module_reports()

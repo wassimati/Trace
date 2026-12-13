@@ -379,7 +379,14 @@ def _start_metrics(port: int | None, store: JobStore, queue: JobQueue) -> Metric
     WORKER.pool_probe = lambda: pool_status(store.engine)
     host = os.environ.get("TRACE_WORKER_METRICS_HOST", "127.0.0.1")
     token = os.environ.get("TRACE_METRICS_TOKEN") or None
-    server = MetricsServer(WORKER.render, host=host, port=port, token=token).start()
+
+    def render() -> str:
+        # AI requests made by jobs in this worker (D-90); the module has no import-time I/O
+        from app.platform.ai_metrics import AI
+
+        return WORKER.render() + AI.render()
+
+    server = MetricsServer(render, host=host, port=port, token=token).start()
     _log("worker.metrics", host=host, port=server.port, auth=bool(token))
     return server
 

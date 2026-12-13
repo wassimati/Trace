@@ -236,6 +236,11 @@ class ActionContribution(V2Model):
     action_index: NonNeg
     objective_delta: Money
     critical_breaches_delta: int
+    required_for_feasibility: bool | None = None
+    """True: without this action the plan breaks a hard constraint, so the action is required
+    and the deltas describe a plan that is not allowed. False: the plan stays feasible without
+    it (the deltas are its value as a recommendation). Null: not computed (servers before D-89).
+    The plan itself is engine-verified feasible: attribution is refused for infeasible plans."""
 
 
 class ActionAttribution(V2Model):
