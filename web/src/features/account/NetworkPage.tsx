@@ -1,16 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useParams, useSearchParams } from 'react-router'
 import { ApiRequestError } from '@/api/client'
 import { isPractice, recordId } from '@/api/practice'
+import { qk } from '@/api/queryKeys'
 import type { NetworkEntity, NetworkRecord } from '@/api/types'
-import { createNetwork, deleteNetwork, getMe, listNetwork, listOrgs, replaceNetwork } from '@/api/v2'
+import { createNetwork, deleteNetwork, getMe, listIncidents, listNetwork, listOrgs, replaceNetwork } from '@/api/v2'
+import { MetricStrip, type Metric } from '@/ui/metric-strip'
+import { Page, PageHeader } from '@/ui/page-header'
 import { Button } from '@/ui/primitives/button'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table'
+import { CardSkeleton, Skeleton } from '@/ui/skeleton'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
+import { OperationalMap } from '@/widgets/operational-map'
 import { ME_KEY, ORGS_KEY } from './keys'
+import { formatLocation, parseLocation } from './networkLocation'
 import { PracticeBanner } from './PracticeBanner'
 import sample from './sampleNetwork.json'
 
@@ -18,7 +25,7 @@ type Data = Record<string, unknown>
 
 /** Plain names and the columns worth showing for each kind of record. */
 const KINDS: { entity: NetworkEntity; label: string; columns: [string, string][] }[] = [
-  { entity: 'sites', label: 'Depots', columns: [['name', 'Name'], ['kind', 'Kind'], ['timezone', 'Time zone']] },
+  { entity: 'sites', label: 'Depots', columns: [['name', 'Name'], ['kind', 'Kind'], ['timezone', 'Time zone'], ['location', 'Map position']] },
   { entity: 'vehicles', label: 'Trucks', columns: [['type', 'Type'], ['site_id', 'Depot'], ['capacity.pallets', 'Pallets']] },
   { entity: 'drivers', label: 'Drivers', columns: [['name', 'Name'], ['home_site_id', 'Depot'], ['shift_start', 'Shift starts (min)']] },
   { entity: 'lanes', label: 'Roads', columns: [['origin', 'From'], ['destination', 'To'], ['travel_min', 'Minutes'], ['distance_km', 'Km']] },
@@ -27,6 +34,7 @@ const KINDS: { entity: NetworkEntity; label: string; columns: [string, string][]
 ]
 
 function field(data: Data, path: string): string {
+  if (path === 'location') return formatLocation(data.location)
   const value = path.split('.').reduce<unknown>((v, k) => (v as Data | null)?.[k], data)
   if (value === null || value === undefined) return '—'
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
@@ -45,7 +53,7 @@ function template(entity: NetworkEntity): Data {
  */
 export function NetworkPage() {
   const { orgId = '' } = useParams()
-  useDocumentTitle('Network')
+  useDocumentTitle('Network & fleet')
   // the tab is in the address (?tab=vehicles), so the Fleet, Shipments and Hubs menu items can open it
   const [params, setParams] = useSearchParams()
   const kind = KINDS.find((k) => k.entity === params.get('tab')) ?? KINDS[0]!
@@ -56,40 +64,103 @@ export function NetworkPage() {
   const canWrite = me.data?.memberships.find((m) => m.org_id === orgId)?.permissions.includes('network:write') ?? false
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
-      <div>
-        <Link to="/account" className="text-sm font-medium text-primary hover:underline">
-          Back to your team
-        </Link>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Network{org ? ` of ${org.name}` : ''}</h1>
-      </div>
+    <Page>
+      <PageHeader
+        back={{ to: '/account', label: 'Back to your team' }}
+        title="Network & fleet"
+        lead={org ? `${org.name} · depots, trucks, drivers, roads, trips and shipments` : 'Depots, trucks, drivers, roads, trips and shipments'}
+      />
       {isPractice() && <PracticeBanner>Your practice team starts with the demo network. Edit anything.</PracticeBanner>}
-      <div role="tablist" aria-label="Kind of record" className="flex flex-wrap gap-1 border-b border-border">
-        {KINDS.map((k) => (
-          <button
-            key={k.entity}
-            role="tab"
-            aria-selected={kind.entity === k.entity}
-            onClick={() => setKind(k)}
-            className={cn(
-              '-mb-px border-b-2 px-4 py-2 text-sm font-medium',
-              kind.entity === k.entity
-                ? 'border-primary text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {k.label}
-          </button>
-        ))}
+      <NetworkSummary orgId={orgId} />
+      <div className="space-y-4">
+        <div
+          role="tablist"
+          aria-label="Kind of record"
+          className="relative inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border border-border bg-surface-2 p-0.5"
+        >
+          {KINDS.map((k) => (
+            <button
+              key={k.entity}
+              role="tab"
+              aria-selected={kind.entity === k.entity}
+              onClick={() => setKind(k)}
+              className={cn(
+                'shrink-0 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                kind.entity === k.entity ? 'bg-card text-foreground shadow-card' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {k.label}
+            </button>
+          ))}
+        </div>
+        <RecordList key={kind.entity} orgId={orgId} kind={kind} canWrite={canWrite} />
       </div>
-      <RecordList key={kind.entity} orgId={orgId} kind={kind} canWrite={canWrite} />
-    </div>
+    </Page>
+  )
+}
+
+/** Record counts and the map, from the same queries the tabs use (shared cache). */
+function NetworkSummary({ orgId }: { orgId: string }) {
+  const network = useQueries({
+    queries: KINDS.map((k) => ({
+      queryKey: qk.v2.networkEntity(orgId, k.entity),
+      queryFn: ({ signal }: { signal: AbortSignal }) => listNetwork(orgId, k.entity, { signal }),
+      retry: false,
+    })),
+  })
+  const incidents = useQuery({ queryKey: qk.v2.incidents(orgId), queryFn: ({ signal }) => listIncidents(orgId, { signal }), retry: false })
+  const q = (e: NetworkEntity) => network[KINDS.findIndex((k) => k.entity === e)]
+  const [sites, lanes, vehicles, legs] = [q('sites')?.data, q('lanes')?.data, q('vehicles')?.data, q('legs')?.data]
+  const incidentVehicles = useMemo(
+    () =>
+      new Set(
+        (incidents.data ?? [])
+          .map((i) => i.draft as { kind?: string; subject_id?: string })
+          .filter((d) => d.kind === 'VEHICLE_BREAKDOWN' && d.subject_id)
+          .map((d) => d.subject_id as string),
+      ),
+    [incidents.data],
+  )
+  const mapInput = useMemo(
+    () => (sites && lanes && vehicles && legs ? { sites, lanes, vehicles, legs, incidentVehicles } : null),
+    [sites, lanes, vehicles, legs, incidentVehicles],
+  )
+  const count = (e: NetworkEntity): ReactNode => {
+    const x = q(e)
+    if (!x || x.isError) return <span title="Could not be loaded">—</span>
+    if (!x.data) return <Skeleton className="h-7 w-10" />
+    return x.data.length
+  }
+  const ACCENT: Record<NetworkEntity, Metric['accent']> = {
+    sites: 'neutral',
+    vehicles: 'primary',
+    drivers: 'teal',
+    lanes: 'info',
+    legs: 'warning',
+    shipments: 'danger',
+  }
+  const metrics: Metric[] = KINDS.map((k) => ({ label: k.label, value: count(k.entity), accent: ACCENT[k.entity] }))
+  const failed = network.find((x) => x.isError)
+
+  return (
+    <>
+      <MetricStrip label="Records in your network" metrics={metrics} />
+      {failed ? (
+        <p role="alert" className="rounded-card border border-border bg-card p-4 text-[13px] text-destructive shadow-card">
+          The map could not be drawn: {failed.error instanceof Error ? failed.error.message : 'unknown error'}
+        </p>
+      ) : mapInput ? (
+        <OperationalMap input={mapInput} title="Network map" origin="Your network records" height="h-[380px] lg:h-[460px]" />
+      ) : (
+        <CardSkeleton label="Loading the network…" className="h-[380px]" />
+      )}
+    </>
   )
 }
 
 function RecordList({ orgId, kind, canWrite }: { orgId: string; kind: (typeof KINDS)[number]; canWrite: boolean }) {
   const queryClient = useQueryClient()
-  const key = ['v2', 'network', orgId, kind.entity]
+  const key = qk.v2.networkEntity(orgId, kind.entity)
   const list = useQuery({ queryKey: key, queryFn: ({ signal }) => listNetwork(orgId, kind.entity, { signal }), retry: false })
   const [editing, setEditing] = useState<NetworkRecord | 'new' | null>(null)
   const remove = useMutation({
@@ -106,7 +177,7 @@ function RecordList({ orgId, kind, canWrite }: { orgId: string; kind: (typeof KI
   return (
     <section aria-label={kind.label} className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           {list.data.length} {kind.label.toLowerCase()}
         </p>
         {canWrite && (
@@ -135,29 +206,29 @@ function RecordList({ orgId, kind, canWrite }: { orgId: string; kind: (typeof KI
             ` (${((remove.error as ApiRequestError).details.used_by as string[]).join(', ')})`}
         </p>
       )}
-      <div className="overflow-x-auto rounded-md border border-border-strong bg-card">
-        <table className="w-full text-sm">
-          <thead className="bg-panel-header text-left text-muted-foreground">
-            <tr>
-              <th className="px-4 py-2 font-medium">ID</th>
+      <div className="rounded-card border border-border bg-card p-2 shadow-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>ID</TableHead>
               {kind.columns.map(([, label]) => (
-                <th key={label} className="px-4 py-2 font-medium">
-                  {label}
-                </th>
+                <TableHead key={label}>{label}</TableHead>
               ))}
-              <th className="px-4 py-2" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+              <TableHead>
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {list.data.map((r) => (
-              <tr key={r.id}>
-                <td className="px-4 py-2 font-mono">{r.id}</td>
+              <TableRow key={r.id}>
+                <TableCell className="font-mono text-[12px]">{r.id}</TableCell>
                 {kind.columns.map(([path, label]) => (
-                  <td key={label} className="px-4 py-2">
+                  <TableCell key={label} className={cn(path === 'location' && 'font-mono text-[12px] text-muted-foreground')}>
                     {field(r.data, path)}
-                  </td>
+                  </TableCell>
                 ))}
-                <td className="px-4 py-2 text-right whitespace-nowrap">
+                <TableCell className="text-right whitespace-nowrap">
                   {canWrite && (
                     <>
                       <Button variant="ghost" size="sm" aria-label={`Edit ${r.id}`} onClick={() => setEditing(r)}>
@@ -174,11 +245,11 @@ function RecordList({ orgId, kind, canWrite }: { orgId: string; kind: (typeof KI
                       </Button>
                     </>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </section>
   )
@@ -199,9 +270,15 @@ function RecordForm({
   onSaved: () => void
 }) {
   const start = record?.data ?? template(entity)
+  const sites = entity === 'sites'
+  const startLoc = (sites ? start.location : null) as { lat?: number; lon?: number } | null | undefined
+  const [lat, setLat] = useState(startLoc?.lat !== undefined ? String(startLoc.lat) : '')
+  const [lon, setLon] = useState(startLoc?.lon !== undefined ? String(startLoc.lon) : '')
   const [values, setValues] = useState<Record<string, string | boolean>>(() =>
     Object.fromEntries(
-      Object.entries(start).map(([k, v]) => [
+      Object.entries(start)
+        .filter(([k]) => !(sites && k === 'location'))
+        .map(([k, v]) => [
         k,
         typeof v === 'boolean' ? v : v !== null && typeof v === 'object' ? JSON.stringify(v) : v == null ? '' : String(v),
       ]),
@@ -236,16 +313,25 @@ function RecordForm({
       } else if (typeof original === 'number') data[k] = v.trim() === '' ? null : Number(v)
       else data[k] = v === '' && original === null ? null : v
     }
+    if (sites) {
+      const loc = parseLocation(lat, lon)
+      if (!loc.ok) {
+        setFormError(loc.error)
+        return
+      }
+      // a full replace: leaving `location` out removes a position that was there
+      if (loc.location) data.location = loc.location
+    }
     save.mutate(data)
   }
 
   const stale = save.error instanceof ApiRequestError && save.error.status === 412
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-md border border-border-strong bg-card p-5">
-      <h2 className="text-lg font-semibold">{record ? `Edit ${record.id}` : 'Add a record'}</h2>
+    <form onSubmit={submit} className="space-y-4 rounded-card border border-border bg-card p-5 shadow-card">
+      <h2 className="text-[15px] font-semibold">{record ? `Edit ${record.id}` : 'Add a record'}</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         {Object.entries(values).map(([k, v]) => (
-          <label key={k} className="flex flex-col gap-1 text-sm font-medium">
+          <label key={k} className="flex flex-col gap-1 text-[13px] font-medium">
             {k}
             {typeof v === 'boolean' ? (
               <input
@@ -259,12 +345,42 @@ function RecordForm({
                 value={v}
                 readOnly={record !== null && (k === 'id' || (entity === 'lanes' && (k === 'origin' || k === 'destination')))}
                 onChange={(e) => setValues((s) => ({ ...s, [k]: e.target.value }))}
-                className="h-9 rounded-md border border-input bg-background px-3 font-mono text-sm font-normal read-only:opacity-60"
+                className="h-9 rounded-lg border border-input bg-background px-3 font-mono text-[13px] font-normal read-only:opacity-60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               />
             )}
           </label>
         ))}
       </div>
+      {sites && (
+        <fieldset className="space-y-2 rounded-lg border border-border bg-surface-2 p-3">
+          <legend className="px-1 text-[13px] font-medium">Map position (optional)</legend>
+          <p id="loc-hint" className="text-[12px] text-muted-foreground">
+            Used only to draw the map. Leave empty if unknown.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(
+              [
+                ['Latitude', lat, setLat, '-90 to 90'],
+                ['Longitude', lon, setLon, '-180 to 180'],
+              ] as const
+            ).map(([label, v, set, range]) => (
+              <label key={label} className="flex flex-col gap-1 text-[13px] font-medium">
+                {label}
+                <input
+                  type="number"
+                  step="any"
+                  inputMode="decimal"
+                  value={v}
+                  placeholder={range}
+                  aria-describedby="loc-hint"
+                  onChange={(e) => set(e.target.value)}
+                  className="h-9 rounded-lg border border-input bg-background px-3 font-mono text-[13px] font-normal focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={save.isPending}>
           Save

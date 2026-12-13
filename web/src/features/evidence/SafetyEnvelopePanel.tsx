@@ -4,6 +4,7 @@ import { getAnalysis, startLive, startSafetyEnvelope, type SafetyEnvelope } from
 import { JobProgress } from '@/features/decision/JobProgress'
 import { Button } from '@/ui/primitives/button'
 import { SafetyEnvelopeView } from './SafetyEnvelopeView'
+import { qk } from '@/api/queryKeys'
 
 const DONE = ['succeeded', 'failed', 'cancelled']
 
@@ -29,7 +30,7 @@ export function SafetyEnvelopePanel({
 }) {
   const [envId, setEnvId] = useState<string | null>(null)
   const job = useQuery({
-    queryKey: ['v2', 'analysis', orgId, envId],
+    queryKey: qk.v2.analysis(orgId, envId),
     queryFn: ({ signal }) => getAnalysis(orgId, envId!, { signal }),
     enabled: envId !== null,
     retry: false,
@@ -46,7 +47,7 @@ export function SafetyEnvelopePanel({
 
   if (!canRun && !envId) return null
   return (
-    <div className="space-y-3 rounded-md border border-border p-4">
+    <div className="space-y-3 rounded-card border border-border bg-card p-4 shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm">
           <span className="font-medium">How much delay can the recommended plan take?</span>{' '}

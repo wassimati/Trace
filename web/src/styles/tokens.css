@@ -1,54 +1,94 @@
 /*
- * TRACE design tokens — Sage & Graphite (light), "logistics control room". Source: Team Playbook p.9.
- * Amber marks a disruption, sage marks a recovery, red only a hard violation. No gradients.
- * Owner: Aya 1 (FE-01). Aya 2 uses the same tokens for graph and timeline.
- * Semantic colours communicate operational meaning only — never decoration.
+ * TRACE design tokens — "Horizon green" light theme (UI redesign, 2026-12-12).
+ * Single source of every colour, radius, shadow and font in the app: components use the
+ * semantic names (Tailwind classes such as bg-card, text-muted-foreground, border-border,
+ * bg-primary), never hex values. Change a value here and the whole product follows.
+ * Docs: docs/design/design-system.md. Contrast guard: src/styles/contrast.test.ts.
  *
- * 2026-12 rebuild: light stone canvas, white rounded cards with a soft shadow, graphite ink.
- * Amber (#d9912b) is a FILL only (graphite text on it, 5.2:1); amber text uses --trace-warning.
- * Incident red (#c2493d) is text only on white surfaces (4.9:1; 4.4:1 on the stone canvas).
+ * Meaning stays operational: green = the TRACE action / recovered, amber = at risk,
+ * red = disrupted or a hard violation, blue = information. Never colour alone (icons + text).
+ * Spec colours that fail 4.5:1 as text (#DC4545, #E5A117, #168447 on tints, #2877B7 on the
+ * canvas) are kept for fills, markers and charts; text uses the darker text-safe values below.
  */
 :root {
-  --trace-background: #f4f3ef; /* light stone canvas */
-  --trace-surface: #ffffff;
-  --trace-primary: #356859;
-  --trace-primary-soft: #e7f0eb;
-  --trace-text: #202824;
-  --trace-text-muted: #626c66;
-  --trace-border: #e2e7e3;
-  --trace-border-strong: #cdd5cf; /* card and panel outlines */
-  --trace-panel-header: #eef2ef; /* header band of panels and cards */
-  --trace-graphite: #2b2f2e; /* ink for strong text, illustration ground */
-  --trace-graphite-raised: #3b403e; /* raised item on graphite */
-  --trace-sage-light: #b9d3c7; /* light sage fill: active nav, selected step, chart band */
-  --trace-amber: #d9912b; /* at risk: FILL only (markers, bars, badges with graphite text) */
-  --trace-incident: #c2493d; /* the incident itself: markers; text only on white */
-  --trace-incident-soft: #fef5f3;
+  /* brand */
+  --trace-primary: #0b7d3b; /* main action, active nav, links (white text 5.2:1) */
+  --trace-primary-hover: #09652f;
+  --trace-primary-pressed: #075427;
+  --trace-primary-soft: #e9f6ed; /* selected row, active nav background */
+  --trace-primary-border: #c8e6d0;
+
+  /* neutrals */
+  --trace-background: #f6f7f6; /* application canvas */
+  --trace-surface: #ffffff; /* cards */
+  --trace-surface-2: #f8f9f8; /* secondary surface: table headers, insets, map legend */
+  --trace-border: #e8ebe8;
+  --trace-border-strong: #dce2dd;
+  --trace-text: #202521;
+  --trace-text-muted: #656d68; /* secondary text (4.5:1 on canvas and on primary-soft) */
+  --trace-text-subtle: #929a94; /* placeholders, disabled, decorative only (2.9:1: never for information) */
+  --trace-panel-header: #f8f9f8; /* = surface-2 (legacy name, kept for existing components) */
+
+  /* semantic: text-safe values */
+  --trace-success: #11703b;
+  --trace-success-soft: #e9f6ed;
+  --trace-warning: #8a5a00;
+  --trace-warning-soft: #fdf4e1;
+  --trace-danger: #b42f2f;
+  --trace-danger-soft: #fdecec;
+  --trace-info: #23689f;
+  --trace-info-soft: #eaf2f9;
+  --trace-neutral: #636a66;
+
+  /* semantic: fills, markers, strokes (spec values) */
+  --trace-success-fill: #168447;
+  --trace-amber: #e5a117; /* at risk: FILL only, graphite text on it (7:1) */
+  --trace-incident: #c0392f; /* the incident itself: markers, and text on white (5.4:1) */
+  --trace-incident-soft: #fdecec;
+  --trace-danger-fill: #dc4545;
+  --trace-info-fill: #2877b7;
+  --trace-teal: #18b3a5; /* secondary accent: fills only (2.6:1) */
+
+  /* data visualisation (shared chart theme: src/ui/charts/theme.ts reads these) */
+  --trace-chart-1: #78b969;
+  --trace-chart-2: #18b3a5;
+  --trace-chart-3: #0b7d3b;
+  --trace-chart-warning: #e5a117;
+  --trace-chart-critical: #dc4545;
+  --trace-chart-neutral: #bbc5be;
+  --trace-chart-grid: #eef1ee;
+
+  /* map basemap palette (src/ui/map/basemap.ts applies these to the tile style) */
+  --trace-map-land: #f3f4f2;
+  --trace-map-park: #c9ecd2;
+  --trace-map-water: #9fd8ee;
+  --trace-map-road: #ffffff;
+  --trace-map-road-major: #e3e7e3;
+  --trace-map-label: #6f7771;
+  --trace-map-hub: #202521; /* dark hub label chips */
+
+  /* graphite: dark chips (hub labels), illustrations of the demo tour */
+  --trace-graphite: #202521;
+  --trace-graphite-raised: #343a36;
   --trace-on-graphite: #ffffff;
   --trace-on-graphite-muted: #c9d1cc;
+  --trace-sage-light: #c8e6d0; /* = primary-border (legacy name) */
 
-  --trace-danger: #b42318; /* disrupted: root failure or hard violation */
-  --trace-danger-soft: #feece9;
-  --trace-warning: #9a5b16; /* at risk: simulated downstream lateness */
-  --trace-warning-soft: #fff3df;
-  --trace-success: #26734d; /* recovered in the selected scenario */
-  --trace-success-soft: #e8f3ec;
-  --trace-info: #365d88; /* analysis / context */
-  --trace-neutral: #636a75; /* unaffected, or cancelled (dashed) */
-
-  /* Story colours: amber = disruption, sage = recovery (aliases of the status colours). */
+  /* Story colours: amber = disruption, green = recovery (aliases) */
   --trace-disruption: var(--trace-warning);
   --trace-disruption-soft: var(--trace-warning-soft);
-  --trace-disruption-line: #d9902a; /* strokes on the graphite band only */
+  --trace-disruption-line: #e5a117; /* strokes on graphite only */
   --trace-recovery: var(--trace-primary);
   --trace-recovery-soft: var(--trace-primary-soft);
-  --trace-recovery-line: #7fb59f; /* strokes on the graphite band only */
-  --trace-idle-line: #5d6a63; /* inactive route lines on the graphite band */
+  --trace-recovery-line: #78b969; /* strokes on graphite only */
+  --trace-idle-line: #6b736e;
 
-  --trace-radius: 0.5rem; /* 6-8px: buttons, inputs */
-  --trace-radius-card: 1rem; /* rounded-2xl cards */
-  --trace-shadow-card: 0 1px 2px rgb(43 47 46 / 0.05), 0 2px 8px rgb(43 47 46 / 0.04);
-  --trace-font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* shape, depth, type */
+  --trace-radius: 0.5rem; /* 8px: buttons, inputs */
+  --trace-radius-card: 0.75rem; /* 12px: cards, map container */
+  --trace-shadow-card: 0 1px 2px rgb(32 37 33 / 0.04);
+  --trace-shadow-overlay: 0 8px 24px rgb(32 37 33 / 0.12), 0 2px 6px rgb(32 37 33 / 0.06);
+  --trace-font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --trace-font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* shadcn/ui variable contract, mapped onto TRACE tokens */
@@ -60,15 +100,15 @@
   --popover-foreground: var(--trace-text);
   --primary: var(--trace-primary);
   --primary-foreground: #ffffff;
-  --secondary: var(--trace-primary-soft);
-  --secondary-foreground: var(--trace-primary);
-  --muted: var(--trace-background);
+  --secondary: var(--trace-surface-2);
+  --secondary-foreground: var(--trace-text);
+  --muted: var(--trace-surface-2);
   --muted-foreground: var(--trace-text-muted);
   --accent: var(--trace-primary-soft);
   --accent-foreground: var(--trace-text);
   --destructive: var(--trace-danger);
   --border: var(--trace-border);
-  --input: var(--trace-border);
+  --input: var(--trace-border-strong);
   --ring: var(--trace-primary);
   --radius: var(--trace-radius);
 }

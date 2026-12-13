@@ -1,21 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { ApiRequestError } from '@/api/client'
 import { isPractice, SAMPLE, sampleName } from '@/api/practice'
 import type { MembershipUpsert, MembershipView } from '@/api/types'
 import { getMe, listMembers, listOrgs, putMember } from '@/api/v2'
 import { Button } from '@/ui/primitives/button'
+import { Page, PageHeader } from '@/ui/page-header'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
 import { ME_KEY, ORGS_KEY } from './keys'
 import { PracticeBanner } from './PracticeBanner'
 import { PERMISSIONS, ROLE_PRESETS, VIEWER, permissionLabel, roleName } from './roles'
+import { qk } from '@/api/queryKeys'
 
 function presetOf(role: string | undefined): readonly string[] | undefined {
   return ROLE_PRESETS.find((r) => r.name === role)?.permissions
 }
+
+const FIELD =
+  'h-9 rounded-lg border border-input bg-card px-3 text-[13px] font-normal focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -27,10 +32,18 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export function MembersPage() {
   const { orgId = '' } = useParams()
   useDocumentTitle('Members')
-  const me = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false })
-  const orgs = useQuery({ queryKey: ORGS_KEY, queryFn: ({ signal }) => listOrgs({ signal }), retry: false })
+  const me = useQuery({
+    queryKey: ME_KEY,
+    queryFn: ({ signal }) => getMe({ signal }),
+    retry: false,
+  })
+  const orgs = useQuery({
+    queryKey: ORGS_KEY,
+    queryFn: ({ signal }) => listOrgs({ signal }),
+    retry: false,
+  })
   const members = useQuery({
-    queryKey: ['v2', 'members', orgId],
+    queryKey: qk.v2.members(orgId),
     queryFn: ({ signal }) => listMembers(orgId, { signal }),
     retry: false,
   })
@@ -41,17 +54,12 @@ export function MembersPage() {
   const practice = isPractice()
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-6 py-8">
-      <div>
-        <Link to="/account" className="text-sm font-medium text-primary hover:underline">
-          Back to your team
-        </Link>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Members{org ? ` of ${org.name}` : ''}</h1>
-        <p className="mt-2 max-w-3xl text-muted-foreground">
-          Choose what each person may do. A role is a shortcut that ticks the right boxes; you can only give what
-          you have yourself.
-        </p>
-      </div>
+    <Page>
+      <PageHeader
+        back={{ to: '/account', label: 'Back to your team' }}
+        title={`Members${org ? ` of ${org.name}` : ''}`}
+        lead="Choose what each person may do. A role is a shortcut that ticks the right boxes; you can only give what you have yourself."
+      />
       {practice && <PracticeBanner>Pick a person below, check the role, and click "Save member".</PracticeBanner>}
       {(members.isPending || me.isPending) && <LoadingState label="Loading members…" />}
       {members.isError && <MembersError error={members.error} onRetry={() => void members.refetch()} />}
@@ -59,7 +67,10 @@ export function MembersPage() {
         <>
           <MembersTable members={members.data} myUserId={me.data.user_id} onEdit={setEditing} />
           {saved && (
-            <p role="status" className="text-sm font-medium">
+            <p
+              role="status"
+              className="rounded-lg border border-primary-border bg-primary-soft px-4 py-2.5 text-[13px] font-medium text-foreground"
+            >
               {saved}
             </p>
           )}
@@ -72,14 +83,16 @@ export function MembersPage() {
             practice={practice}
             onEdit={() => setSaved(null)}
             onSaved={(view) => {
-              setSaved(`Saved. ${sampleName(view.user_id) ?? view.display_name ?? 'This person'} is now: ${roleName(view.permissions)}.`)
+              setSaved(
+                `Saved. ${sampleName(view.user_id) ?? view.display_name ?? 'This person'} is now: ${roleName(view.permissions)}.`,
+              )
               setEditing(null)
             }}
             onDone={() => setEditing(null)}
           />
         </>
       )}
-    </div>
+    </Page>
   )
 }
 
@@ -93,9 +106,10 @@ function MembersError({ error, onRetry }: { error: Error; onRetry: () => void })
 
 function money(m: MembershipView['approval_limit']): string {
   if (!m) return 'Cannot approve' // D-85: no limit set = may not approve (server-enforced)
-  return new Intl.NumberFormat('en-IE', { style: 'currency', currency: m.currency ?? 'EUR' }).format(
-    m.amount_minor / 100,
-  )
+  return new Intl.NumberFormat('en-IE', {
+    style: 'currency',
+    currency: m.currency ?? 'EUR',
+  }).format(m.amount_minor / 100)
 }
 
 function MembersTable({
@@ -108,52 +122,110 @@ function MembersTable({
   onEdit: (m: MembershipView) => void
 }) {
   return (
-    <section aria-labelledby="list-h" className="rounded-md border border-border-strong bg-card">
-      <h2 id="list-h" className="border-b border-border-strong bg-panel-header px-5 py-3 text-lg font-semibold">
+    <section aria-labelledby="list-h" className="rounded-card border border-border bg-card shadow-card">
+      <h2 id="list-h" className="px-5 pt-4 text-[15px] font-semibold">
         {members.length} {members.length === 1 ? 'member' : 'members'}
       </h2>
-      <table className="w-full text-sm">
-        <thead className="text-left text-muted-foreground">
-          <tr>
-            <th className="px-5 py-2 font-medium">Person</th>
-            <th className="px-5 py-2 font-medium">Role</th>
-            <th className="px-5 py-2 font-medium">Sites</th>
-            <th className="px-5 py-2 font-medium">Can approve up to</th>
-            <th className="px-5 py-2" />
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {members.map((m) => {
-            const me = m.user_id === myUserId
-            return (
-              <tr key={m.membership_id}>
-                <td className="px-5 py-2">
-                  {sampleName(m.user_id) ??
-                    (m.display_name ? (
-                      <span title={m.user_id}>{m.display_name}</span>
+      <div className="relative overflow-x-auto p-3 sm:p-4">
+        <table className="w-full min-w-[640px] text-[13px]">
+          <thead className="text-left text-[12px] text-muted-foreground">
+            <tr>
+              <th className="h-9 rounded-l-md bg-surface-2 px-3 font-medium">Person</th>
+              <th className="h-9 bg-surface-2 px-3 font-medium">Role</th>
+              <th className="h-9 bg-surface-2 px-3 font-medium">Sites</th>
+              <th className="h-9 bg-surface-2 px-3 font-medium">Can approve up to</th>
+              <th className="h-9 rounded-r-md bg-surface-2 px-3">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {members.map((m) => {
+              const me = m.user_id === myUserId
+              return (
+                <tr key={m.membership_id} className="hover:bg-surface-2/70">
+                  <td className="px-3 py-3">
+                    <span className="flex items-center gap-2.5">
+                      <span
+                        aria-hidden
+                        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[12px] font-semibold text-muted-foreground"
+                      >
+                        {initials(sampleName(m.user_id) ?? m.display_name ?? m.user_id)}
+                      </span>
+                      <span>
+                        {sampleName(m.user_id) ??
+                          (m.display_name ? (
+                            <span title={m.user_id}>{m.display_name}</span>
+                          ) : (
+                            <code title={m.user_id}>{m.user_id.slice(0, 8)}…</code>
+                          ))}
+                        {me && <span className="ml-2 text-muted-foreground">(you)</span>}
+                      </span>
+                    </span>
+                  </td>
+                  <td className="px-3 py-3">
+                    <RolePill role={roleName(m.permissions)} />
+                  </td>
+                  <td className="px-3 py-3">
+                    <span className="flex flex-wrap gap-1">
+                      {(m.site_ids ?? ['All sites']).map((site) => (
+                        <span
+                          key={site}
+                          className="rounded-md border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[11px]"
+                        >
+                          {site}
+                        </span>
+                      ))}
+                    </span>
+                  </td>
+                  <td className={cn('figure px-3 py-3', !m.approval_limit && 'text-muted-foreground')}>
+                    {money(m.approval_limit)}
+                  </td>
+                  <td className="px-3 py-3 text-right">
+                    {me ? (
+                      <span className="text-[12px] text-muted-foreground">You cannot change yourself</span>
                     ) : (
-                      <code title={m.user_id}>{m.user_id.slice(0, 8)}…</code>
-                    ))}
-                  {me && <span className="ml-2 text-muted-foreground">(you)</span>}
-                </td>
-                <td className="px-5 py-2">{roleName(m.permissions)}</td>
-                <td className="px-5 py-2">{m.site_ids ? m.site_ids.join(', ') : 'All sites'}</td>
-                <td className="px-5 py-2">{money(m.approval_limit)}</td>
-                <td className="px-5 py-2 text-right">
-                  {me ? (
-                    <span className="text-muted-foreground">You cannot change yourself</span>
-                  ) : (
-                    <Button variant="outline" size="sm" onClick={() => onEdit(m)}>
-                      Change
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+                      <Button variant="outline" size="sm" onClick={() => onEdit(m)}>
+                        Change
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
+  )
+}
+
+function initials(name: string): string {
+  const parts = name
+    .replace(/[^\p{L}\p{N} ]/gu, ' ')
+    .trim()
+    .split(/\s+/)
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : '')).toUpperCase() || '?'
+}
+
+/** Role as a pill; the name is the meaning, the colour only groups. */
+const ROLE_TONE: Record<string, string> = {
+  Admin: 'border-graphite/20 bg-graphite text-on-graphite',
+  Planner: 'border-primary-border bg-primary-soft text-primary',
+  Approver: 'border-info/20 bg-info-soft text-info',
+  Viewer: 'border-border bg-surface-2 text-muted-foreground',
+}
+
+function RolePill({ role }: { role: string }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium',
+        ROLE_TONE[role] ?? 'border-border bg-card text-foreground',
+      )}
+    >
+      {role}
+    </span>
   )
 }
 
@@ -202,7 +274,7 @@ function MemberForm({
     onMutate: onEdit,
     onSuccess: (view) => {
       onSaved(view)
-      void queryClient.invalidateQueries({ queryKey: ['v2', 'members', orgId] })
+      void queryClient.invalidateQueries({ queryKey: qk.v2.members(orgId) })
     },
   })
 
@@ -237,19 +309,15 @@ function MemberForm({
   const refusedPerms = Array.isArray(refused?.details.permissions) ? (refused.details.permissions as string[]) : []
 
   return (
-    <section aria-labelledby="form-h" className="rounded-md border border-border-strong bg-card">
-      <h2 id="form-h" className="border-b border-border-strong bg-panel-header px-5 py-3 text-lg font-semibold">
+    <section aria-labelledby="form-h" className="rounded-card border border-border bg-card shadow-card">
+      <h2 id="form-h" className="px-5 pt-4 text-[15px] font-semibold">
         {editing ? 'Change a member' : 'Add a member'}
       </h2>
-      <form onSubmit={submit} className="space-y-5 p-5">
+      <form onSubmit={submit} className="space-y-5 p-5 text-[13px]">
         {choices.length > 0 && (
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex flex-col gap-1 text-[13px] font-medium">
             Person
-            <select
-              value={userId}
-              onChange={(e) => pick(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal"
-            >
+            <select value={userId} onChange={(e) => pick(e.target.value)} className={FIELD}>
               {choices.map((p) => (
                 <option key={p.user_id} value={p.user_id}>
                   {p.name} (sample person)
@@ -259,9 +327,11 @@ function MemberForm({
           </label>
         )}
         {practice && !editing && choices.length === 0 && (
-          <p className="text-sm text-muted-foreground">All the sample people are in your team. Click "Change" to edit one.</p>
+          <p className="text-[13px] text-muted-foreground">
+            All the sample people are in your team. Click "Change" to edit one.
+          </p>
         )}
-        <label className={cn('flex flex-col gap-1 text-sm font-medium', choices.length > 0 && 'sr-only')}>
+        <label className={cn('flex flex-col gap-1 text-[13px] font-medium', choices.length > 0 && 'sr-only')}>
           User ID
           <input
             value={userId}
@@ -270,15 +340,15 @@ function MemberForm({
             placeholder="The ID shown on their “Your team” page"
             aria-invalid={userId !== '' && !validId}
             aria-describedby="user-id-hint"
-            className="h-9 rounded-md border border-input bg-background px-3 font-mono text-sm font-normal"
+            className={cn(FIELD, 'font-mono')}
           />
         </label>
-        <p id="user-id-hint" className={cn('-mt-4 text-sm text-muted-foreground', choices.length > 0 && 'sr-only')}>
+        <p id="user-id-hint" className={cn('-mt-4 text-[12px] text-muted-foreground', choices.length > 0 && 'sr-only')}>
           The person signs in to TRACE once, then sends you the user ID shown on their "Your team" page.
         </p>
 
         <fieldset>
-          <legend className="text-sm font-medium">Role</legend>
+          <legend className="text-[13px] font-medium">Role</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {ROLE_PRESETS.map((role) => {
               const allowed = role.permissions.every((p) => held.has(p))
@@ -291,8 +361,8 @@ function MemberForm({
                   aria-pressed={active}
                   onClick={() => setPerms(new Set(role.permissions))}
                   className={cn(
-                    'rounded-md border px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50',
-                    active ? 'border-primary bg-primary/10' : 'border-border hover:bg-muted',
+                    'rounded-lg border px-3 py-2.5 text-left text-[13px] transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+                    active ? 'border-primary bg-primary-soft' : 'border-border hover:bg-surface-2',
                   )}
                 >
                   <span className="font-medium">{role.name}</span>
@@ -306,12 +376,12 @@ function MemberForm({
         </fieldset>
 
         <details>
-          <summary className="cursor-pointer text-sm font-medium">
+          <summary className="cursor-pointer text-[13px] font-medium">
             Exactly what they may do ({perms.size} of {PERMISSIONS.length}, role: {roleName([...perms])})
           </summary>
           <div className="mt-3 grid gap-1 sm:grid-cols-2">
             {PERMISSIONS.map((p) => (
-              <label key={p.id} className={cn('flex items-center gap-2 text-sm', !held.has(p.id) && 'opacity-50')}>
+              <label key={p.id} className={cn('flex items-center gap-2 text-[13px]', !held.has(p.id) && 'opacity-50')}>
                 <input
                   type="checkbox"
                   checked={perms.has(p.id)}
@@ -325,16 +395,16 @@ function MemberForm({
         </details>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex flex-col gap-1 text-[13px] font-medium">
             Sites
             <input
               value={sites}
               onChange={(e) => setSites(e.target.value)}
               placeholder="Empty = every site, or e.g. HUB-N, HUB-S"
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal"
+              className={FIELD}
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex flex-col gap-1 text-[13px] font-medium">
             Can approve plans up to (€)
             <input
               value={limit}
@@ -342,7 +412,7 @@ function MemberForm({
               inputMode="decimal"
               placeholder="Empty = cannot approve plans"
               aria-invalid={!validLimit}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal"
+              className={FIELD}
             />
           </label>
         </div>

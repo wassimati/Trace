@@ -10,7 +10,13 @@ const apiTarget = process.env.TRACE_API_URL ?? 'http://localhost:8000'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: { '@': path.resolve(import.meta.dirname, 'src') },
+    alias: [
+      // tests render routes synchronously: eager page registry instead of the lazy one (src/app/pages.ts)
+      ...(process.env.VITEST
+        ? [{ find: /^@\/app\/pages$/, replacement: path.resolve(import.meta.dirname, 'src/app/pages.eager.ts') }]
+        : []),
+      { find: '@', replacement: path.resolve(import.meta.dirname, 'src') },
+    ],
   },
   server: {
     port: 5173,

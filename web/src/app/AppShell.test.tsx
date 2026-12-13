@@ -52,23 +52,31 @@ describe('AppShell', () => {
     const href = (name: string) => within(nav).getByRole('link', { name }).getAttribute('href')
     expect(within(nav).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
     expect(
-      ['Report incident', 'Decisions', 'Resilience', 'Fleet', 'Shipments', 'Hubs', 'Data', 'The AI, honestly', 'Your team', '1-minute demo'].map(href),
-    ).toEqual(['/report', '/decisions', '/resilience', '/fleet', '/shipments', '/hubs', '/data', '/ai', '/account', '/demo'])
+      ['Decisions', 'Resilience', 'Network & fleet', 'AI transparency', 'Data', 'Team & roles', 'Product tour'].map(href),
+    ).toEqual(['/decisions', '/resilience', '/fleet', '/ai', '/data', '/account', '/demo'])
+    // grouped like the product: operations, intelligence, workspace
+    expect(within(nav).getAllByText(/^(Operations|Intelligence|Workspace)$/).map((e) => e.textContent)).toEqual([
+      'Operations',
+      'Intelligence',
+      'Workspace',
+    ])
     expect(screen.getByText('Semicolon Logistics (fictional)')).toBeInTheDocument()
   })
 
-  it('highlights the entry of the organization page that is open, not "Your team"', () => {
+  it('highlights the entry of the organization page that is open, not "Team & roles"', () => {
     renderAt('/account/orgs/o-1/data')
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect(within(nav).getByRole('link', { name: 'Data' })).toHaveAttribute('aria-current', 'page')
-    expect(within(nav).getByRole('link', { name: 'Your team' })).not.toHaveAttribute('aria-current')
+    expect(within(nav).getByRole('link', { name: 'Team & roles' })).not.toHaveAttribute('aria-current')
   })
 
-  it('highlights Fleet on the network page\'s trucks tab and Your team on a team page', () => {
+  it('highlights Network & fleet on every tab of the network page, and only that entry', () => {
     renderAt('/account/orgs/o-1/network?tab=vehicles')
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    expect(within(nav).getByRole('link', { name: 'Fleet' })).toHaveAttribute('aria-current', 'page')
-    expect(within(nav).getByRole('link', { name: 'Your team' })).not.toHaveAttribute('aria-current')
+    expect(within(nav).getByRole('link', { name: 'Network & fleet' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getAllByRole('link').filter((l) => l.getAttribute('aria-current'))).toHaveLength(1)
+    // the top bar says where you are
+    expect(screen.getByRole('banner')).toHaveTextContent('Operations/Network & fleet')
   })
 
   it('the top bar has one primary action, "Report incident", and no stepper outside an incident', () => {
@@ -138,7 +146,7 @@ describe('AppShell', () => {
     renderAt('/overview')
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }))
     const menu = screen.getByRole('dialog', { name: 'Menu' })
-    await userEvent.click(within(menu).getByRole('link', { name: 'Fleet' }))
+    await userEvent.click(within(menu).getByRole('link', { name: 'Network & fleet' }))
     expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Fleet page' })).toBeInTheDocument()
   })

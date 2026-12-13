@@ -77,7 +77,7 @@ describe('AiPage (TEN-09)', () => {
   it('shows the benchmark from the API with a sentence counted from it, and what is not claimed', async () => {
     vi.stubGlobal('fetch', backend())
     renderAt('/ai')
-    expect(document.title).toBe('The AI, honestly · TRACE')
+    expect(document.title).toBe('AI transparency · TRACE')
     const table = await screen.findByRole('table')
     const rows = within(table).getAllByRole('row')
     expect(rows[1]).toHaveTextContent('The demo breakdown€300€160€50 (cheapest)€50 (cheapest)€80')

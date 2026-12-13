@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleAlert, CircleCheck, TriangleAlert, Upload } from 'lucide-react'
+import { CircleAlert, CircleCheck, Hammer, TriangleAlert, Upload } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { isPractice, practiceApi } from '@/api/practice'
 import type { ImportValidationReport, NetworkEntity } from '@/api/types'
 import {
@@ -16,12 +16,15 @@ import {
 } from '@/api/v2'
 import { ApiRequestError } from '@/api/client'
 import { OutsideData } from './OutsideData'
+import { Card } from '@/ui/card'
+import { Page, PageHeader } from '@/ui/page-header'
 import { Button } from '@/ui/primitives/button'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
 import { ME_KEY, ORGS_KEY } from './keys'
 import { PracticeBanner } from './PracticeBanner'
+import { qk } from '@/api/queryKeys'
 
 /** Plain words for the validator's stable codes (backend/app/domain/v2/validation.py). */
 const PROBLEM: Record<string, string> = {
@@ -65,21 +68,26 @@ export function DataPage() {
   const [report, setReport] = useState<{ report: ImportValidationReport; checkOnly: boolean } | null>(null)
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
-      <div>
-        <Link to="/account" className="text-sm font-medium text-primary hover:underline">
-          Back to your team
-        </Link>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Data{org ? ` of ${org.name}` : ''}</h1>
-      </div>
+    <Page>
+      <PageHeader
+        back={{ to: '/account', label: 'Back to your team' }}
+        title="Data"
+        lead={org ? `${org.name} · imports, snapshots and outside data` : 'Imports, snapshots and outside data'}
+      />
       {isPractice() && <PracticeBanner>Pick a sample file. The results are the real checker's saved answers.</PracticeBanner>}
-      {perms.includes('import:run') && <ImportBox orgId={orgId} onReport={(r, checkOnly) => setReport({ report: r, checkOnly })} />}
-      {report && <Report report={report.report} checkOnly={report.checkOnly} />}
-      <Snapshots orgId={orgId} canActivate={perms.includes('snapshot:activate')} />
-      {!isPractice() && (
-        <OutsideData orgId={orgId} canSeeProviders={perms.includes('integration:admin')} canSeePrices={perms.includes('network:read')} />
-      )}
-    </div>
+      <div className="grid items-start gap-5 xl:grid-cols-12">
+        <div className="space-y-5 xl:col-span-7">
+          {perms.includes('import:run') && <ImportBox orgId={orgId} onReport={(r, checkOnly) => setReport({ report: r, checkOnly })} />}
+          {report && <Report report={report.report} checkOnly={report.checkOnly} />}
+          <Snapshots orgId={orgId} canActivate={perms.includes('snapshot:activate')} />
+        </div>
+        {!isPractice() && (
+          <div className="xl:col-span-5">
+            <OutsideData orgId={orgId} canSeeProviders={perms.includes('integration:admin')} canSeePrices={perms.includes('network:read')} />
+          </div>
+        )}
+      </div>
+    </Page>
   )
 }
 
@@ -95,8 +103,8 @@ function ImportBox({
   const [entity, setEntity] = useState<NetworkEntity>('vehicles')
   const done = (r: ImportValidationReport) => {
     onReport(r, false)
-    void queryClient.invalidateQueries({ queryKey: ['v2', 'snapshots', orgId] })
-    void queryClient.invalidateQueries({ queryKey: ['v2', 'network', orgId] })
+    void queryClient.invalidateQueries({ queryKey: qk.v2.snapshots(orgId) })
+    void queryClient.invalidateQueries({ queryKey: qk.v2.network(orgId) })
   }
   const run = useMutation({
     mutationFn: async () => waitForImport(orgId, await uploadImport(orgId, file!, entity)),
@@ -122,35 +130,32 @@ function ImportBox({
   }
 
   return (
-    <section aria-labelledby="import-h" className="rounded-md border border-border-strong bg-card p-5">
-      <h2 id="import-h" className="text-lg font-semibold">
-        Import a file
-      </h2>
+    <Card title="Import a file" subtitle="Every problem the checker finds is listed. Nothing is saved until the file is good.">
       {isPractice() ? (
-        <div className="mt-3 flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3">
           <Button onClick={() => done(practiceApi.sampleImport(orgId, 'demo_mini'))}>Sample: a good file</Button>
           <Button variant="outline" onClick={() => done(practiceApi.sampleImport(orgId, 'invalid'))}>
             Sample: a file with mistakes
           </Button>
         </div>
       ) : (
-        <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm font-medium">
+        <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+          <label className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-dashed border-border-strong bg-surface-2 p-3 text-[13px] font-medium">
             File (JSON = whole network, CSV = one kind)
             <input
               type="file"
               accept=".json,.csv,application/json,text/csv"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="text-sm font-normal text-muted-foreground file:mr-3 file:h-9 file:cursor-pointer file:rounded-md file:border file:border-input file:bg-background file:px-3 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted"
+              className="max-w-full text-[13px] font-normal text-muted-foreground file:mr-3 file:h-9 file:cursor-pointer file:rounded-lg file:border file:border-border-strong file:bg-card file:px-3 file:text-[13px] file:font-medium file:text-foreground hover:file:bg-surface-2"
             />
           </label>
           {csv && (
-            <label className="flex flex-col gap-1 text-sm font-medium">
+            <label className="flex flex-col gap-1 text-[13px] font-medium">
               What is in it
               <select
                 value={entity}
                 onChange={(e) => setEntity(e.target.value as NetworkEntity)}
-                className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal"
+                className="h-9 rounded-lg border border-input bg-background px-3 text-[13px] font-normal"
               >
                 {KINDS.map(([k, label]) => (
                   <option key={k} value={k}>
@@ -180,18 +185,24 @@ function ImportBox({
           {check.error.message}
         </p>
       )}
-    </section>
+    </Card>
   )
 }
 
 function Report({ report, checkOnly }: { report: ImportValidationReport; checkOnly: boolean }) {
   return (
-    <section aria-labelledby="report-h" className="rounded-md border border-border-strong bg-card">
+    <section
+      aria-labelledby="report-h"
+      className={cn(
+        'rounded-card border bg-card shadow-card',
+        report.valid ? 'border-success/30' : 'border-destructive/30',
+      )}
+    >
       <h2
         id="report-h"
         className={cn(
-          'flex items-center gap-2 border-b border-border-strong px-5 py-3 text-lg font-semibold',
-          report.valid ? 'text-success' : 'text-destructive',
+          'flex items-center gap-2 rounded-t-card border-b px-5 py-3 text-[15px] font-semibold',
+          report.valid ? 'border-success/20 bg-success-soft text-success' : 'border-destructive/20 bg-danger-soft text-destructive',
         )}
       >
         {report.valid ? <CircleCheck aria-hidden className="size-5" /> : <CircleAlert aria-hidden className="size-5" />}
@@ -203,14 +214,14 @@ function Report({ report, checkOnly }: { report: ImportValidationReport; checkOn
       </h2>
       <div className="space-y-3 p-5">
         {Object.keys(report.counts ?? {}).length > 0 && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {KINDS.map(([k, label]) => `${report.counts?.[k] ?? 0} ${label.toLowerCase()}`).join(' · ')}
           </p>
         )}
         {report.issues.length > 0 && (
-          <ul className="divide-y divide-border rounded-md border border-border">
+          <ul className="divide-y divide-border rounded-lg border border-border">
             {report.issues.map((issue, i) => (
-              <li key={i} className="flex items-start gap-3 px-4 py-2 text-sm">
+              <li key={i} className="flex items-start gap-3 px-4 py-2.5 text-[13px]">
                 {issue.severity === 'ERROR' ? (
                   <CircleAlert aria-label="Mistake" className="mt-0.5 size-4 shrink-0 text-destructive" />
                 ) : (
@@ -235,7 +246,7 @@ function Report({ report, checkOnly }: { report: ImportValidationReport; checkOn
 
 function Snapshots({ orgId, canActivate }: { orgId: string; canActivate: boolean }) {
   const queryClient = useQueryClient()
-  const key = ['v2', 'snapshots', orgId]
+  const key = qk.v2.snapshots(orgId)
   const list = useQuery({ queryKey: key, queryFn: ({ signal }) => listSnapshots(orgId, { signal }), retry: false })
   const activate = useMutation({
     mutationFn: (uuid: string) => activateSnapshot(orgId, uuid),
@@ -247,35 +258,43 @@ function Snapshots({ orgId, canActivate }: { orgId: string; canActivate: boolean
     onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
   })
   return (
-    <section aria-labelledby="snaps-h" className="rounded-md border border-border-strong bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-strong bg-panel-header px-5 py-3">
-        <h2 id="snaps-h" className="text-lg font-semibold">
-          Snapshots
-        </h2>
+    <Card
+      title="Snapshots"
+      subtitle="The version of the network that checks and analyses run on. One is in use at a time."
+    >
+      <div>
         {canActivate && !isPractice() && (
-          <Button size="sm" variant="outline" disabled={build.isPending} onClick={() => build.mutate()}>
-            {build.isPending ? 'Building…' : 'Build from current network'}
-          </Button>
+          <div className="mb-3 flex justify-end">
+            <Button size="sm" variant="outline" disabled={build.isPending} onClick={() => build.mutate()}>
+              <Hammer aria-hidden /> {build.isPending ? 'Building…' : 'Build from current network'}
+            </Button>
+          </div>
         )}
-      </div>
-      <div className="p-5">
         {list.isPending && <LoadingState label="Loading…" />}
         {list.isError && <ErrorState title="Could not load" message={list.error.message} onRetry={() => void list.refetch()} />}
         {list.data && list.data.length === 0 && (
           <p className="text-muted-foreground">No snapshot yet. Import a good file to make the first one.</p>
         )}
         {list.data && list.data.length > 0 && (
-          <ul className="divide-y divide-border rounded-md border border-border">
+          <ul className="divide-y divide-border rounded-lg border border-border">
             {list.data.map((s) => (
-              <li key={s.snapshot_uuid} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-sm">
-                <span>
-                  <span className="font-medium">
-                    {s.snapshot_id} · version {s.revision}
+              <li
+                key={s.snapshot_uuid}
+                className={cn('flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-[13px]', s.active && 'bg-primary-soft/60')}
+              >
+                <span className="flex items-center gap-2.5">
+                  <span aria-hidden className={cn('size-2 rounded-full', s.active ? 'bg-success-fill' : 'bg-border-strong')} />
+                  <span>
+                    <span className="font-medium">
+                      {s.snapshot_id} · version {s.revision}
+                    </span>
+                    <span className="ml-2 text-muted-foreground">{new Date(s.created_at).toLocaleString()}</span>
                   </span>
-                  <span className="ml-2 text-muted-foreground">{new Date(s.created_at).toLocaleString()}</span>
                 </span>
                 {s.active ? (
-                  <span className="rounded bg-primary/10 px-2 py-0.5 font-medium text-primary">In use</span>
+                  <span className="rounded-full border border-primary-border bg-primary-soft px-2 py-0.5 text-[12px] font-medium text-primary">
+                    In use
+                  </span>
                 ) : (
                   canActivate && (
                     <Button
@@ -308,6 +327,6 @@ function Snapshots({ orgId, canActivate }: { orgId: string; canActivate: boolean
           </p>
         )}
       </div>
-    </section>
+    </Card>
   )
 }

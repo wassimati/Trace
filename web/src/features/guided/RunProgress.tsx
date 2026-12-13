@@ -62,7 +62,7 @@ export function RunProgress({ runId, revealStepMs }: { runId: string; revealStep
           const Icon = status === 'done' ? CircleCheck : status === 'warning' ? TriangleAlert : CircleX
           const tone = status === 'done' ? 'text-recovery' : status === 'warning' ? 'text-warning' : 'text-danger'
           return (
-            <li key={e.seq} className="flex items-center gap-2 text-sm">
+            <li key={e.seq} className="flex items-center gap-2 text-[13px]">
               <Icon className={`size-4 shrink-0 ${tone}`} aria-hidden />
               <span className="flex-1">{PLAIN_STEP[e.type]}</span>
               <time dateTime={e.at} className="font-mono text-xs text-muted-foreground" title="Real time since the start">
@@ -73,7 +73,7 @@ export function RunProgress({ runId, revealStepMs }: { runId: string; revealStep
         })}
       </ol>
       {busy && trace.phase !== 'error' && (
-        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+        <p role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground">
           <LoaderCircle className="size-4 animate-spin" aria-hidden /> TRACE is checking…
         </p>
       )}

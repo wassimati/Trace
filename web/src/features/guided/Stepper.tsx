@@ -25,21 +25,21 @@ export function Stepper({ runId, current, reachable }: { runId?: string; current
                   'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
                   isCurrent && 'border-primary bg-primary text-primary-foreground',
                   done && 'border-primary text-primary',
-                  !isCurrent && !done && 'border-border-strong text-muted-foreground',
+                  !isCurrent && !done && 'border-border text-muted-foreground',
                 )}
               >
                 {done ? <Check className="size-3.5" /> : i + 1}
               </span>
-              <span className={cn('text-sm', isCurrent ? 'font-semibold' : 'text-muted-foreground')}>{step.label}</span>
+              <span className={cn('text-[13px]', isCurrent ? 'font-semibold' : 'text-muted-foreground')}>{step.label}</span>
             </>
           )
-          const base = 'flex items-center gap-2 rounded-md border px-3 py-2'
+          const base = 'flex items-center gap-2 rounded-lg border px-3 py-2'
           return (
             <li key={step.key}>
               {reachable(step.key) && !isCurrent ? (
                 <Link
                   to={stepPath(runId, step.key)}
-                  className={cn(base, 'border-border-strong bg-card hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none')}
+                  className={cn(base, 'border-border bg-card hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none')}
                 >
                   {content}
                 </Link>
@@ -47,7 +47,7 @@ export function Stepper({ runId, current, reachable }: { runId?: string; current
                 <span
                   aria-current={isCurrent ? 'step' : undefined}
                   aria-disabled={!isCurrent || undefined}
-                  className={cn(base, isCurrent ? 'border-primary bg-primary-soft' : 'border-dashed border-border-strong opacity-70')}
+                  className={cn(base, isCurrent ? 'border-primary bg-primary-soft' : 'border-dashed border-border opacity-70')}
                 >
                   {content}
                 </span>
@@ -79,7 +79,7 @@ export function StepNav({
   const prev = STEPS[i - 1]
   const next = STEPS[i + 1]
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-strong pt-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
       {prev ? (
         <Button asChild variant="outline">
           <Link to={stepPath(runId, prev.key)}>
@@ -99,7 +99,7 @@ export function StepNav({
               </Link>
             </Button>
           ) : (
-            nextHint && <span className="text-sm text-muted-foreground">{nextHint}</span>
+            nextHint && <span className="text-[13px] text-muted-foreground">{nextHint}</span>
           ))}
       </div>
     </div>

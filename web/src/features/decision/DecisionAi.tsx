@@ -16,6 +16,7 @@ import { describeAction } from '@/features/scenarios/scenarioDisplay'
 import { Button } from '@/ui/primitives/button'
 import { LoadingState } from '@/ui/states'
 import { aiErrorText } from './describeIncident'
+import { qk } from '@/api/queryKeys'
 
 const eur = (minor: number, currency = 'EUR') =>
   new Intl.NumberFormat('en-IE', { style: 'currency', currency }).format(minor / 100)
@@ -77,13 +78,13 @@ function Attribution({ orgId, analysisId, planId, analysis }: { orgId: string; a
   const [open, setOpen] = useState(false)
   const scenarioId = analysis.scenarios.find((s) => s.plan_id === planId)?.scenario_id
   const attribution = useQuery({
-    queryKey: ['v2', 'attribution', orgId, analysisId, planId],
+    queryKey: qk.v2.attribution(orgId, analysisId, planId),
     queryFn: ({ signal }) => getAttribution(orgId, analysisId, planId, { signal }),
     retry: false,
     enabled: open,
   })
   const detail = useQuery({
-    queryKey: ['v2', 'scenario', orgId, analysisId, scenarioId],
+    queryKey: qk.v2.scenario(orgId, analysisId, scenarioId),
     queryFn: ({ signal }) => getScenarioDetail(orgId, analysisId, scenarioId!, { signal }),
     retry: false,
     enabled: open && scenarioId !== undefined,
@@ -133,7 +134,7 @@ function Attribution({ orgId, analysisId, planId, analysis }: { orgId: string; a
 function WhyNot({ orgId, analysisId, planIds }: { orgId: string; analysisId: string; planIds: string[] }) {
   const [planId, setPlanId] = useState<string | null>(null)
   const why = useQuery({
-    queryKey: ['v2', 'why-not', orgId, analysisId, planId],
+    queryKey: qk.v2.whyNot(orgId, analysisId, planId),
     queryFn: ({ signal }) => getWhyNot(orgId, analysisId, planId!, { signal }),
     retry: false,
     enabled: planId !== null,
@@ -197,7 +198,7 @@ function MyPlan({ orgId, analysisId }: { orgId: string; analysisId: string }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<Draft>({ type: 'HOLD_DEPARTURE', leg: '', minutes: '30' })
   const network = (entity: 'legs' | 'vehicles' | 'drivers') => ({
-    queryKey: ['v2', 'network', orgId, entity],
+    queryKey: qk.v2.networkEntity(orgId, entity),
     queryFn: ({ signal }: { signal: AbortSignal }) => listNetwork(orgId, entity, { signal }),
     retry: false,
     enabled: open,

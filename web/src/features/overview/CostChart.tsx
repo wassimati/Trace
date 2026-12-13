@@ -12,9 +12,9 @@ import type { ScenarioDetail } from '@/api/types'
 
 /** Colour AND line style per plan: the difference never rests on colour alone. */
 const LINE: Record<PlanKey, { stroke: string; dash?: string; width: number }> = {
-  doNothing: { stroke: 'var(--trace-incident)', dash: '6 4', width: 2 },
-  quickFix: { stroke: 'var(--trace-warning)', dash: '2 3', width: 2 },
-  trace: { stroke: 'var(--trace-primary)', width: 3 },
+  doNothing: { stroke: 'var(--trace-chart-critical)', dash: '6 4', width: 2 },
+  quickFix: { stroke: 'var(--trace-chart-warning)', dash: '2 3', width: 2 },
+  trace: { stroke: 'var(--trace-chart-3)', width: 2.5 },
 }
 const ORDER: PlanKey[] = ['doNothing', 'quickFix', 'trace']
 
@@ -84,20 +84,22 @@ export function CostChart({ details, decisionTime }: { details: Partial<Record<P
       <div className="mt-4 h-64" aria-hidden>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-            <CartesianGrid stroke="var(--trace-border)" vertical={false} />
+            <CartesianGrid stroke="var(--trace-chart-grid)" vertical={false} />
             <XAxis
               dataKey="t"
               type="number"
               domain={['dataMin', 'dataMax']}
               tickFormatter={(t: number) => formatSimTime(t)}
-              tick={{ fontSize: 12, fill: 'var(--trace-text-muted)' }}
-              stroke="var(--trace-border-strong)"
+              tick={{ fontSize: 11, fill: 'var(--trace-text-muted)' }}
+              tickLine={false}
+              stroke="var(--trace-border)"
             />
             <YAxis
               tickFormatter={(v: number) => formatEur(v)}
-              tick={{ fontSize: 12, fill: 'var(--trace-text-muted)' }}
-              width={64}
-              stroke="var(--trace-border-strong)"
+              tick={{ fontSize: 11, fill: 'var(--trace-text-muted)' }}
+              width={60}
+              axisLine={false}
+              tickLine={false}
             />
             <Tooltip content={ChartTooltip} />
             {plans

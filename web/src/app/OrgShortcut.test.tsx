@@ -65,7 +65,8 @@ describe('menu items open the current organization (former rebuild placeholders)
   it.each(['/impact', '/plans/run-1', '/proof', '/report'])('%s opens the Decisions page', async (path) => {
     vi.stubGlobal('fetch', server([{ org_id: ORG, name: 'Test Freight' }]))
     const router = renderAt(path)
-    expect(await screen.findByRole('heading', { name: 'Decisions of Test Freight' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Decisions' })).toBeInTheDocument()
+    expect(await screen.findByText(/^Test Freight · report an incident/)).toBeInTheDocument()
     expect(router.state.location.pathname).toBe(`/account/orgs/${ORG}/decisions`)
     if (path === '/report') expect(router.state.location.hash).toBe('#report')
   })
@@ -80,7 +81,7 @@ describe('menu items open the current organization (former rebuild placeholders)
       ]),
     )
     const router = renderAt('/fleet')
-    expect(await screen.findByRole('heading', { name: 'Network of Other Freight' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Network & fleet' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe(`/account/orgs/${OTHER}/network`)
   })
 

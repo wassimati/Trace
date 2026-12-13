@@ -48,7 +48,25 @@
   --color-incident: var(--trace-incident);
   --color-incident-soft: var(--trace-incident-soft);
 
+  --color-primary-hover: var(--trace-primary-hover);
+  --color-primary-pressed: var(--trace-primary-pressed);
+  --color-primary-border: var(--trace-primary-border);
+  --color-surface-2: var(--trace-surface-2);
+  --color-subtle-foreground: var(--trace-text-subtle);
+  --color-info-soft: var(--trace-info-soft);
+  --color-success-fill: var(--trace-success-fill);
+  --color-danger-fill: var(--trace-danger-fill);
+  --color-info-fill: var(--trace-info-fill);
+  --color-teal: var(--trace-teal);
+  --color-chart-1: var(--trace-chart-1);
+  --color-chart-2: var(--trace-chart-2);
+  --color-chart-3: var(--trace-chart-3);
+  --color-chart-warning: var(--trace-chart-warning);
+  --color-chart-critical: var(--trace-chart-critical);
+  --color-chart-neutral: var(--trace-chart-neutral);
+
   --shadow-card: var(--trace-shadow-card);
+  --shadow-overlay: var(--trace-shadow-overlay);
   --radius-card: var(--trace-radius-card);
 
   --font-sans: var(--trace-font-sans);
@@ -65,9 +83,48 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-size: 15px;
+    font-size: 14px;
+    line-height: 1.45;
+    font-feature-settings: 'cv11', 'ss03'; /* Inter: single-storey a, rounded quotes */
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.011em;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
+}
+
+/* Numbers in operational figures line up (KPIs, tables, costs). */
+@utility figure {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Functional motion only (drawers, overlays, skeletons). Reduced motion: tokens.css. */
+@keyframes trace-drawer-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes trace-drawer-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes trace-fade {
+  from {
+    opacity: 0;
+  }
+}
+.drawer-left[data-state='open'] {
+  animation: trace-drawer-left 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.drawer-right[data-state='open'] {
+  animation: trace-drawer-right 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.overlay-fade[data-state='open'] {
+  animation: trace-fade 160ms ease-out;
 }

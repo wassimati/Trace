@@ -12,6 +12,7 @@ import { StepIncident } from './StepIncident'
 import { StepRecommendation } from './StepRecommendation'
 import { StepNav, Stepper } from './Stepper'
 import { STEPS, isStepKey, stepPath, type StepKey } from './steps'
+import { Page } from '@/ui/page-header'
 
 const INTRO: Record<StepKey, string> = {
   happened: 'Tell TRACE which truck broke down; it works out the knock-on effects and the best fix it checked.',
@@ -62,17 +63,17 @@ function Guided({ runId, step }: { runId?: string; step: StepKey }) {
 
   const opened = step === 'happened' || complete
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
+    <Page>
       <Stepper runId={runId} current={step} reachable={reachable} />
       <div>
-        <h1 ref={heading} tabIndex={-1} className="text-3xl font-semibold tracking-tight focus:outline-none">
+        <h1 ref={heading} tabIndex={-1} className="text-[22px] leading-tight font-semibold tracking-tight focus:outline-none">
           {label}
         </h1>
-        <p className="mt-1 text-muted-foreground">{runId ? INTRO[step] : START}</p>
+        <p className="mt-1 text-[13px] text-muted-foreground">{runId ? INTRO[step] : START}</p>
         {runId && complete && (
           <Link
             to={`/workspace/${encodeURIComponent(runId)}`}
-            className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             See every detail in the workspace <ArrowRight className="size-4" aria-hidden />
           </Link>
@@ -80,7 +81,7 @@ function Guided({ runId, step }: { runId?: string; step: StepKey }) {
         {runId && complete && run.data?.mode === 'HYBRID' && (
           <Link
             to={`/ai/${encodeURIComponent(runId)}`}
-            className="mt-2 ml-6 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="mt-2 ml-6 inline-flex items-center gap-1 text-[13px] font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             What did the AI do? <ArrowRight className="size-4" aria-hidden />
           </Link>
@@ -92,7 +93,7 @@ function Guided({ runId, step }: { runId?: string; step: StepKey }) {
           progress must start from that run's first event, not continue the previous run's. */}
       {runId && step === 'happened' && <StepHappened key={runId} runId={runId} run={run.data} world={world} />}
       {runId && !opened && (
-        <p className="rounded-md border border-border-strong bg-card p-4 text-muted-foreground">
+        <p className="rounded-card border border-border bg-card p-4 text-[13px] text-muted-foreground shadow-card">
           This step opens once TRACE has finished checking the incident (step 1).
         </p>
       )}
@@ -110,6 +111,6 @@ function Guided({ runId, step }: { runId?: string; step: StepKey }) {
           nextHint={step === 'happened' && run.data?.status !== 'NEEDS_CLARIFICATION' ? 'Next opens when TRACE is done.' : undefined}
         />
       )}
-    </div>
+    </Page>
   )
 }

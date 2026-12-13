@@ -16,7 +16,7 @@ from app.domain.incident import VehicleBreakdownIncident
 from app.domain.v2 import FROZEN_CONTRACTS, TenantContext, WorldSnapshotV2
 from app.domain.v2.adapter import NotV1Compatible, snapshot_to_world, world_to_snapshot
 from app.domain.v2.common import Money
-from app.domain.v2.snapshot import content_hash
+from app.domain.v2.snapshot import GeoPoint, Site, canonical_json, content_hash
 from app.domain.v2.validation import validate_snapshot
 from app.domain.world import World
 from app.engine.simulator import DeterministicEngine
@@ -159,6 +159,54 @@ def test_content_hash_is_canonical_and_tenant_scoped():
     assert len({content_hash(snapshot), content_hash(a), content_hash(b)}) == 3
 
 
+def test_site_location_is_display_only_and_keeps_existing_hashes():
+    """D-95: an unset location leaves the canonical form (and every existing hash) unchanged;
+    a set one is part of the content; the engine ignores it."""
+    snapshot = world_to_snapshot(demo_world(), epoch=EPOCH)
+    assert b'"location"' not in canonical_json(snapshot)
+    assert "location" not in Site.model_json_schema()["required"]
+    sites = tuple(
+        x.model_copy(update={"location": GeoPoint(lat=47.0, lon=2.4)}) for x in snapshot.sites
+    )
+    located = snapshot.model_copy(update={"sites": sites})
+    assert b'"location":{"lat":47.0,"lon":2.4}' in canonical_json(located)
+    assert content_hash(located) != content_hash(snapshot)
+    # round trip through JSON keeps it; the v1 engine sees the same world
+    again = WorldSnapshotV2.model_validate_json(canonical_json(located))
+    assert again.sites[0].location == GeoPoint(lat=47.0, lon=2.4)
+    assert snapshot_to_world(again) == snapshot_to_world(snapshot)
+    for bad in ({"lat": 91, "lon": 0}, {"lat": 0, "lon": -181}, {"lat": float("nan"), "lon": 0}):
+        with pytest.raises(ValidationError):
+            GeoPoint.model_validate(bad)
+
+
+def test_demo_fixture_locations_are_synthetic_and_match_the_lane_distances():
+    """The fictional demo's positions (app/data/demo_locations.py) reproduce its road distances
+    in a straight line within 1 km: they are a drawing aid, not real facilities."""
+    import math
+
+    doc = json.loads((SNAPSHOTS / "demo_mini_located.v2.json").read_text())
+    plain = json.loads((SNAPSHOTS / "demo_mini.v2.json").read_text())
+    assert doc["synthetic"] is True
+    assert all("location" not in x for x in plain["sites"])  # the pinned fixture is unchanged
+    # identical apart from the positions
+    assert [{k: v for k, v in x.items() if k != "location"} for x in doc["sites"]] == plain["sites"]
+    pos = {x["id"]: (x["location"]["lat"], x["location"]["lon"]) for x in doc["sites"]}
+
+    def km(a, b):
+        (la1, lo1), (la2, lo2) = pos[a], pos[b]
+        r = math.radians
+        h = (
+            math.sin(r(la2 - la1) / 2) ** 2
+            + math.cos(r(la1)) * math.cos(r(la2)) * math.sin(r(lo2 - lo1) / 2) ** 2
+        )
+        return 2 * 6371 * math.asin(math.sqrt(h))
+
+    lanes = {(x["origin"], x["destination"]): x["distance_km"] for x in doc["lanes"]}
+    for (a, b), dist in lanes.items():
+        assert abs(km(a, b) - dist) < 1, (a, b, km(a, b), dist)
+
+
 # ----------------------------------------------------------------- fixtures and validation
 
 
@@ -173,7 +221,9 @@ def test_committed_fixtures_are_up_to_date():
         )
 
 
-@pytest.mark.parametrize("name", ["demo_mini.v2.json", "generated_s7_v50.v2.json"])
+@pytest.mark.parametrize(
+    "name", ["demo_mini.v2.json", "demo_mini_located.v2.json", "generated_s7_v50.v2.json"]
+)
 def test_valid_fixtures_have_no_issues(name):
     report = validate_snapshot(json.loads((SNAPSHOTS / name).read_text()))
     assert report.valid and report.issues == ()

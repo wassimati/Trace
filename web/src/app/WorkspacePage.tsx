@@ -52,16 +52,16 @@ export function WorkspacePage() {
 
 function NoRun() {
   return (
-    <div className="mx-auto flex min-h-full max-w-xl items-center px-6 py-10">
+    <div className="mx-auto flex min-h-full max-w-xl items-center px-4 py-10 sm:px-6">
       <section
         aria-labelledby="no-run-h"
-        className="w-full overflow-hidden rounded-md border border-border-strong bg-card"
+        className="w-full overflow-hidden rounded-card border border-border bg-card shadow-card"
       >
-        <div className="flex items-center gap-2 border-b border-border-strong bg-panel-header px-5 py-2 text-xs font-semibold tracking-wider uppercase">
-          <Truck className="size-4 text-muted-foreground" aria-hidden /> Workspace
+        <div className="flex items-center gap-2 px-6 pt-5 text-[11px] font-semibold tracking-wider text-primary uppercase">
+          <Truck className="size-4" aria-hidden /> Workspace
         </div>
-        <div className="space-y-4 p-6">
-          <h1 id="no-run-h" className="text-2xl font-semibold tracking-tight">
+        <div className="space-y-4 px-6 pt-2 pb-6 text-[13px]">
+          <h1 id="no-run-h" className="text-[22px] leading-tight font-semibold tracking-tight">
             No run open
           </h1>
           <p className="text-muted-foreground">
@@ -113,11 +113,11 @@ function RunWorkspace({ runId }: { runId: string }) {
   }, [recommendedId, selectScenario])
 
   return (
-    <div className="flex min-h-full flex-col gap-3 p-3">
+    <div className="flex min-h-full flex-col gap-4 p-4 lg:p-5">
       <h1 className="sr-only">Workspace for run {runId}</h1>
-      <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-x-6 gap-y-1 rounded-md border border-border-strong bg-card px-3 py-1.5 text-sm">
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-6 gap-y-1 rounded-card border border-border bg-card px-4 py-2 text-[13px] shadow-card">
         <span className="flex items-center gap-2">
-          <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Run</span>
+          <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Run</span>
           <span className="font-mono" data-testid="run-id">
             {runId}
           </span>
@@ -137,7 +137,7 @@ function RunWorkspace({ runId }: { runId: string }) {
 
       <Clarification key={runId} runId={runId} />
 
-      <div className="grid h-[640px] shrink-0 grid-cols-[minmax(260px,320px)_minmax(0,1fr)_minmax(280px,340px)] gap-3">
+      <div className="grid shrink-0 grid-cols-1 gap-4 xl:h-[640px] xl:grid-cols-[minmax(260px,320px)_minmax(0,1fr)_minmax(280px,340px)]">
         <Panel title="Trace" icon={ListTree}>
           <RunTrace key={runId} runId={runId} onCompare={showScenarioLab} />
         </Panel>
@@ -160,7 +160,7 @@ function RunWorkspace({ runId }: { runId: string }) {
             </Panel>
           )}
         </div>
-        <div className="min-h-0 overflow-y-auto">
+        <div className="max-h-[640px] min-h-0 overflow-y-auto">
           {graph.isSuccess ? (
             <CausalInspector graph={graph.data} scenario={activeDetail} />
           ) : (
@@ -176,12 +176,12 @@ function RunWorkspace({ runId }: { runId: string }) {
         <QuickFixVsTrace runId={runId} />
       </Suspense>
 
-      <div className="grid shrink-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid shrink-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <EventTimeline scenario={activeDetail} />
         <EvidenceTable scenario={activeDetail} />
       </div>
 
-      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(300px,380px)] items-start gap-3">
+      <div className="grid shrink-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
         <Panel id={LAB_ID} title="Scenario Lab" icon={FlaskConical} className="focus-visible:outline-none">
           <Suspense fallback={<LoadingState label="Loading the Scenario Lab…" />}>
             <ScenarioLab key={runId} runId={runId} selectedId={activeScenarioId} onSelect={selectScenario} />
@@ -207,7 +207,7 @@ function ShowingScenario({
 }) {
   return (
     <span className="flex flex-wrap items-center gap-2" data-testid="showing">
-      <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Showing</span>
+      <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Showing</span>
       {!label ? (
         <span className="text-muted-foreground">Base world (no scenario selected)</span>
       ) : (

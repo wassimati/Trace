@@ -18,7 +18,7 @@ Shared UI. Status labels must never rely on colour alone.
 | `stat.tsx` | `Stat`: a label and a number (engine, API or labelled fixture only) |
 | `utils.ts` | `cn()` |
 
-Add shadcn primitives with `npx shadcn@4.24.0 add <name>`. Fonts (IBM Plex Sans, IBM Plex Mono)
+Add shadcn primitives with `npx shadcn@4.24.0 add <name>`. Fonts (Inter Variable, IBM Plex Mono)
 are self-hosted via `@fontsource` and imported in `src/main.tsx`.
 
 See `docs/team/` for the full work package and `docs/ui.md` for the design system.

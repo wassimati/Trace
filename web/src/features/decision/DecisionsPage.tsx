@@ -1,7 +1,7 @@
 import { AiAnalysisNote, PlanSourceTag } from './AiAnalysisNote'
 import { AiSourceNote } from './AiSourceNote'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleCheck, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CircleAlert, CircleCheck, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { ApiRequestError } from '@/api/client'
@@ -25,7 +25,9 @@ import {
 } from '@/api/v2'
 import { ME_KEY, ORGS_KEY } from '@/features/account/keys'
 import { PracticeBanner } from '@/features/account/PracticeBanner'
+import { Page, PageHeader } from '@/ui/page-header'
 import { Button } from '@/ui/primitives/button'
+import { cn } from '@/ui/utils'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { DecisionAi } from './DecisionAi'
@@ -33,6 +35,7 @@ import { AckLinks } from './AckLinks'
 import { JobProgress } from './JobProgress'
 import { SafetyEnvelopePanel } from '@/features/evidence/SafetyEnvelopePanel'
 import { aiErrorText, describeDraft, describeIncident } from './describeIncident'
+import { qk } from '@/api/queryKeys'
 
 const eur = (minor: number, currency = 'EUR') =>
   new Intl.NumberFormat('en-IE', { style: 'currency', currency }).format(minor / 100)
@@ -56,7 +59,7 @@ export function DecisionsPage() {
   const me = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false })
   const orgs = useQuery({ queryKey: ORGS_KEY, queryFn: ({ signal }) => listOrgs({ signal }), retry: false })
   const snapshots = useQuery({
-    queryKey: ['v2', 'snapshots', orgId],
+    queryKey: qk.v2.snapshots(orgId),
     queryFn: ({ signal }) => listSnapshots(orgId, { signal }),
     retry: false,
     enabled: !isPractice(),
@@ -66,13 +69,19 @@ export function DecisionsPage() {
   const active = snapshots.data?.find((s) => s.active)
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
-      <div>
-        <Link to="/account" className="text-sm font-medium text-primary hover:underline">
-          Back to your team
-        </Link>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Decisions{org ? ` of ${org.name}` : ''}</h1>
-      </div>
+    <Page>
+      <PageHeader
+        back={{ to: '/account', label: 'Back to your team' }}
+        title="Decisions"
+        lead={`${org ? `${org.name} · ` : ''}report an incident, compare the fixes the engine checked, approve one.`}
+        meta={
+          active && (
+            <span className="rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+              Snapshot {active.snapshot_id} · revision {active.revision}
+            </span>
+          )
+        }
+      />
       {isPractice() ? (
         <PracticeBanner>
           Finding and approving fixes needs the real engine, so it is not part of practice. Try "Report a breakdown" in
@@ -89,7 +98,7 @@ export function DecisionsPage() {
             />
           )}
           {snapshots.data && !active && (
-            <p className="rounded-md border border-border-strong bg-card p-5">
+            <p className="rounded-card border border-border bg-card p-5 shadow-card">
               No snapshot is switched on yet.{' '}
               <Link to={`/account/orgs/${orgId}/data`} className="font-medium text-primary hover:underline">
                 Switch one on in Data
@@ -97,19 +106,32 @@ export function DecisionsPage() {
               .
             </p>
           )}
-          {active && perms.includes('incident:report') && <ReportForm orgId={orgId} active={active} />}
-          {active && (
-            <Incidents
-              orgId={orgId}
-              active={active}
-              canApprove={perms.includes('decision:approve')}
-              canRun={perms.includes('analysis:run')}
-            />
-          )}
-          {perms.includes('decision:read') && <DecisionLog orgId={orgId} canManage={perms.includes('decision:approve')} />}
+          <div className="grid items-start gap-5 xl:grid-cols-12">
+            {active && perms.includes('incident:report') && (
+              <aside className="order-last xl:sticky xl:top-5 xl:col-span-4">
+                <ReportForm orgId={orgId} active={active} />
+              </aside>
+            )}
+            <div
+              className={cn(
+                'min-w-0 space-y-5',
+                active && perms.includes('incident:report') ? 'xl:col-span-8' : 'xl:col-span-12',
+              )}
+            >
+              {active && (
+                <Incidents
+                  orgId={orgId}
+                  active={active}
+                  canApprove={perms.includes('decision:approve')}
+                  canRun={perms.includes('analysis:run')}
+                />
+              )}
+              {perms.includes('decision:read') && <DecisionLog orgId={orgId} canManage={perms.includes('decision:approve')} />}
+            </div>
+          </div>
         </>
       )}
-    </div>
+    </Page>
   )
 }
 
@@ -143,7 +165,7 @@ function ReportForm({ orgId, active }: { orgId: string; active: SnapshotSummary 
   const [kind, setKind] = useState<IncidentKind>('VEHICLE_BREAKDOWN')
   const spec = KINDS.find((k) => k.kind === kind) ?? KINDS[0]!
   const subjects = useQuery({
-    queryKey: ['v2', 'network', orgId, spec.entity],
+    queryKey: qk.v2.networkEntity(orgId, spec.entity),
     queryFn: ({ signal }) => listNetwork(orgId, spec.entity, { signal }),
     retry: false,
   })
@@ -165,7 +187,7 @@ function ReportForm({ orgId, active }: { orgId: string; active: SnapshotSummary 
         missing_fields: [],
         ...(sourceText ? { source_text: sourceText } : {}),
       }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['v2', 'incidents', orgId] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.v2.incidents(orgId) }),
   })
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -178,13 +200,17 @@ function ReportForm({ orgId, active }: { orgId: string; active: SnapshotSummary 
     if (d.expected_duration_min) setRepair(String(d.expected_duration_min))
     setSourceText(text)
   }
-  const input = 'h-9 rounded-md border border-input bg-background px-3 text-sm font-normal'
+  const input = 'h-9 w-full rounded-lg border border-input bg-card px-3 text-[13px] font-normal'
+  const field = 'flex min-w-0 flex-col gap-1 text-[13px] font-medium'
   return (
-    <div id="report" className="scroll-mt-20 space-y-4 rounded-md border border-border-strong bg-card p-5">
-      <h2 className="text-lg font-semibold">Report an incident</h2>
+    <div id="report" className="scroll-mt-20 space-y-4 rounded-card border border-border bg-card p-5 shadow-card">
+      <div>
+        <h2 className="text-[15px] font-semibold">Report an incident</h2>
+        <p className="mt-0.5 text-[12px] text-muted-foreground">Recorded against snapshot {active.snapshot_id}. The engine checks fixes after.</p>
+      </div>
       <DescribeInWords orgId={orgId} active={active} onDraft={fill} />
-      <form onSubmit={submit} aria-label="Incident details" className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm font-medium">
+      <form onSubmit={submit} aria-label="Incident details" className="grid grid-cols-2 items-end gap-3 border-t border-border pt-4 sm:grid-cols-4 xl:grid-cols-2">
+        <label className={cn(field, 'col-span-2 sm:col-span-1 xl:col-span-2')}>
           What happened
           <select
             value={kind}
@@ -201,7 +227,7 @@ function ReportForm({ orgId, active }: { orgId: string; active: SnapshotSummary 
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className={cn(field, 'col-span-2 sm:col-span-1 xl:col-span-2')}>
           {spec.subject}
           <select value={chosen} onChange={(e) => setSubject(e.target.value)} className={input}>
             {subject && !subjects.data?.some((s) => s.id === subject) && <option value={subject}>{subject}</option>}
@@ -212,11 +238,11 @@ function ReportForm({ orgId, active }: { orgId: string; active: SnapshotSummary 
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className={field}>
           Starts at
           <input type="time" value={at} onChange={(e) => setAt(e.target.value)} className={input} />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className={field}>
           {spec.minutes}
           <input
             type="number"
@@ -224,19 +250,24 @@ function ReportForm({ orgId, active }: { orgId: string; active: SnapshotSummary 
             max={1440}
             value={repair}
             onChange={(e) => setRepair(e.target.value)}
-            className={`${input} w-28`}
+            className={input}
           />
         </label>
-        <Button type="submit" disabled={report.isPending || !chosen}>
+        <Button type="submit" className="col-span-2 sm:col-span-4 xl:col-span-2" disabled={report.isPending || !chosen}>
           Report
         </Button>
+        {report.isSuccess && (
+          <p role="status" className="col-span-full flex items-center gap-1.5 text-[13px] text-success">
+            <CircleCheck aria-hidden className="size-4" /> Reported. It is listed under Incidents.
+          </p>
+        )}
         {subjects.isError && (
-          <p role="alert" className="w-full text-sm text-destructive">
+          <p role="alert" className="col-span-full text-[13px] text-destructive">
             The {spec.entity} could not be loaded: {subjects.error.message}
           </p>
         )}
         {subjects.data?.length === 0 && (
-          <p className="w-full text-sm text-muted-foreground">
+          <p className="col-span-full text-[13px] text-muted-foreground">
             No {spec.entity} in the network yet.{' '}
             <Link to={`/account/orgs/${orgId}/network`} className="font-medium text-primary hover:underline">
               Add them in Network
@@ -245,7 +276,7 @@ function ReportForm({ orgId, active }: { orgId: string; active: SnapshotSummary 
           </p>
         )}
         {report.isError && (
-          <p role="alert" className="w-full text-sm text-destructive">
+          <p role="alert" className="col-span-full text-[13px] text-destructive">
             Not reported: {report.error.message}
           </p>
         )}
@@ -277,7 +308,7 @@ function DescribeInWords({
   const result = read.data
   return (
     <form onSubmit={submit} className="space-y-2">
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex flex-col gap-1 text-[13px] font-medium">
         Describe it in words
         <textarea
           value={text}
@@ -285,7 +316,7 @@ function DescribeInWords({
           rows={2}
           onChange={(e) => setText(e.target.value)}
           placeholder="Truck T-07 broke down at 08:20, repair about 90 minutes"
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm font-normal"
+          className="rounded-lg border border-input bg-card px-3 py-2 text-[13px] font-normal"
         />
       </label>
       <div className="flex flex-wrap items-center gap-3">
@@ -306,7 +337,7 @@ function DescribeInWords({
         </p>
       )}
       {result?.kind === 'clarify' && (
-        <div role="status" className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning">
+        <div role="status" className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-[13px] text-warning">
           <p>{result.request.question}</p>
           {result.request.candidate_ids.length > 0 && <p className="mt-1">Did you mean: {result.request.candidate_ids.join(', ')}?</p>}
           <AiSourceNote source={result.source} />
@@ -328,7 +359,7 @@ function Incidents({
   canRun: boolean
 }) {
   const incidents = useQuery({
-    queryKey: ['v2', 'incidents', orgId],
+    queryKey: qk.v2.incidents(orgId),
     queryFn: ({ signal }) => listIncidents(orgId, { signal }),
     retry: false,
   })
@@ -341,11 +372,17 @@ function Incidents({
         onRetry={() => void incidents.refetch()}
       />
     )
-  if (incidents.data.length === 0) return <p className="text-muted-foreground">No breakdown reported yet.</p>
+  if (incidents.data.length === 0)
+    return (
+      <p className="rounded-card border border-dashed border-border-strong bg-card p-6 text-center text-muted-foreground">
+        No breakdown reported yet.
+      </p>
+    )
   return (
     <section aria-labelledby="inc-h" className="space-y-3">
-      <h2 id="inc-h" className="text-lg font-semibold">
+      <h2 id="inc-h" className="flex items-center gap-2 text-[15px] font-semibold">
         Breakdowns
+        <span className="figure rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-medium text-muted-foreground">{incidents.data.length}</span>
       </h2>
       {incidents.data.map((incident) => (
         <IncidentCard
@@ -386,9 +423,17 @@ function IncidentCard({
     },
   })
   return (
-    <article className="rounded-md border border-border-strong bg-card p-5">
+    <article className="rounded-card border border-border bg-card p-4 shadow-card sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-medium">{describeIncident(incident)}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger">
+            <CircleAlert className="size-[18px]" />
+          </span>
+          <div className="min-w-0">
+            <p className="font-medium">{describeIncident(incident)}</p>
+            <p className="text-[12px] text-muted-foreground">Reported {new Date(incident.created_at).toLocaleString()}</p>
+          </div>
+        </div>
         {!analysisId && (
           <span className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => start.mutate({ m: 'deterministic', retry: false })} disabled={start.isPending}>
@@ -449,7 +494,7 @@ function Analysis({
 }) {
   const queryClient = useQueryClient()
   const analysis = useQuery({
-    queryKey: ['v2', 'analysis', orgId, analysisId],
+    queryKey: qk.v2.analysis(orgId, analysisId),
     queryFn: ({ signal }) => getAnalysis(orgId, analysisId, { signal }),
     retry: false,
     refetchInterval: (q) =>
@@ -468,10 +513,10 @@ function Analysis({
       if (e instanceof ApiRequestError && e.code === 'STALE_SNAPSHOT') {
         const changed = e.details.changed
         setStaleFromServer(Array.isArray(changed) ? changed.map(changeLabel) : [])
-        void queryClient.invalidateQueries({ queryKey: ['v2', 'snapshots', orgId] })
+        void queryClient.invalidateQueries({ queryKey: qk.v2.snapshots(orgId) })
       }
     },
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['v2', 'decisions', orgId] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.v2.decisions(orgId) }),
   })
 
   const a: AnalysisView | undefined = analysis.data
@@ -512,10 +557,12 @@ function Analysis({
   const ai = analysisAi(a)
   const stale = staleFromServer !== null || a.snapshot_hash !== active.content_hash
   const ranked = [...a.scenarios].sort((x, y) => x.metrics.objective.amount_minor - y.metrics.objective.amount_minor)
+  const recommendedCost = ranked.find((s) => s.plan_id === a.recommended_plan_id)?.metrics.objective.amount_minor ?? null
+  const worstCost = Math.max(1, ...ranked.map((s) => s.metrics.objective.amount_minor))
   return (
     <div className="mt-4 space-y-3">
       {stale && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-[13px] text-warning">
           <span className="flex items-center gap-2">
             <TriangleAlert className="size-4 shrink-0" aria-hidden />
             The network changed since this check
@@ -538,27 +585,70 @@ function Analysis({
         </div>
       )}
       {ai && <AiAnalysisNote ai={ai} />}
-      <ul className="divide-y divide-border rounded-md border border-border">
-        {ranked.map((s) => (
-          <li key={s.scenario_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-sm">
-            <span>
-              <span className="font-medium">{eur(s.metrics.objective.amount_minor, s.metrics.objective.currency ?? 'EUR')}</span>
-              {s.plan_id === a.recommended_plan_id && (
-                <span className="ml-2 rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Recommended</span>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 pt-1">
+        <h3 className="text-[13px] font-semibold">Plans checked by the engine</h3>
+        <p className="text-[12px] text-muted-foreground">Cost of the day for each plan, cheapest first</p>
+      </div>
+      <ul aria-label="Plans checked by the engine" className="space-y-2">
+        {ranked.map((s) => {
+          const recommended = s.plan_id === a.recommended_plan_id
+          const cost = s.metrics.objective.amount_minor
+          const more = recommendedCost !== null && s.feasible && !recommended ? cost - recommendedCost : 0
+          return (
+            <li
+              key={s.scenario_id}
+              className={cn(
+                'rounded-lg border p-3 text-[13px] sm:px-4',
+                recommended ? 'border-primary-border bg-primary-soft/50' : 'border-border bg-card',
               )}
-              <PlanSourceTag source={s.source ?? null} feasible={s.feasible} />
-              <span className="ml-2 text-muted-foreground">
-                {s.metrics.on_time} on time · {s.metrics.late} late · {s.metrics.unfulfilled} missed
-                {!s.feasible && ' · not workable'}
-              </span>
-            </span>
-            {canApprove && s.feasible && (
-              <Button size="sm" disabled={stale || approve.isPending} onClick={() => approve.mutate(s)}>
-                Approve
-              </Button>
-            )}
-          </li>
-        ))}
+            >
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span className="figure text-[17px] font-semibold">{eur(cost, s.metrics.objective.currency ?? 'EUR')}</span>
+                {recommended && (
+                  <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">Recommended</span>
+                )}
+                <PlanSourceTag source={s.source ?? null} feasible={s.feasible} />
+                {more > 0 && (
+                  <span className="figure text-[12px] text-muted-foreground">
+                    +{eur(more, s.metrics.objective.currency ?? 'EUR')} vs recommended
+                  </span>
+                )}
+                {canApprove && s.feasible && (
+                  <Button
+                    size="sm"
+                    variant={recommended ? 'default' : 'outline'}
+                    className="ml-auto"
+                    disabled={stale || approve.isPending}
+                    onClick={() => approve.mutate(s)}
+                  >
+                    Approve
+                  </Button>
+                )}
+              </div>
+              <div aria-hidden className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                <div
+                  className={cn('h-full rounded-full', !s.feasible ? 'bg-chart-neutral' : recommended ? 'bg-primary' : 'bg-chart-2')}
+                  style={{ width: `${Math.max(3, (100 * cost) / worstCost)}%` }}
+                />
+              </div>
+              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-foreground">
+                <span>
+                  <span className="figure font-semibold text-foreground">{s.metrics.on_time}</span> on time
+                </span>
+                <span>
+                  <span className={cn('figure font-semibold', s.metrics.late > 0 ? 'text-warning' : 'text-foreground')}>{s.metrics.late}</span> late
+                </span>
+                <span>
+                  <span className={cn('figure font-semibold', s.metrics.unfulfilled > 0 ? 'text-danger' : 'text-foreground')}>
+                    {s.metrics.unfulfilled}
+                  </span>{' '}
+                  missed
+                </span>
+                {!s.feasible && <span className="font-medium text-danger">not workable</span>}
+              </p>
+            </li>
+          )
+        })}
       </ul>
       {approve.isSuccess && (
         <p role="status" className="flex items-center gap-2 text-sm text-success">
@@ -587,21 +677,25 @@ function Analysis({
 
 function DecisionLog({ orgId, canManage }: { orgId: string; canManage: boolean }) {
   const [open, setOpen] = useState<string | null>(null)
-  const log = useQuery({ queryKey: ['v2', 'decisions', orgId], queryFn: ({ signal }) => listDecisions(orgId, { signal }), retry: false })
+  const log = useQuery({ queryKey: qk.v2.decisions(orgId), queryFn: ({ signal }) => listDecisions(orgId, { signal }), retry: false })
   if (log.isPending) return <LoadingState label="Loading approved plans…" />
   if (log.isError)
     return <ErrorState title="Approved plans could not be loaded" message={aiErrorText(log.error)} onRetry={() => void log.refetch()} />
-  if (log.data.length === 0) return <p className="text-sm text-muted-foreground">No plan approved yet.</p>
+  if (log.data.length === 0) return <p className="text-[13px] text-muted-foreground">No plan approved yet.</p>
   return (
-    <section aria-labelledby="log-h" className="rounded-md border border-border-strong bg-card">
-      <h2 id="log-h" className="border-b border-border-strong bg-panel-header px-5 py-3 text-lg font-semibold">
-        Approved plans
-      </h2>
-      <ul className="divide-y divide-border">
+    <section aria-labelledby="log-h" className="rounded-card border border-border bg-card shadow-card">
+      <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-2">
+        <h2 id="log-h" className="text-[15px] font-semibold">
+          Approved plans
+        </h2>
+        <p className="text-[12px] text-muted-foreground">Append-only record of every approval</p>
+      </div>
+      <ul className="divide-y divide-border border-t border-border">
         {log.data.map((d) => (
           <li key={d.decision_id}>
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-2 text-sm">
-              <span className="font-medium">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5 text-[13px]">
+              <span className="flex items-center gap-2 font-medium">
+                <CircleCheck aria-hidden className={cn('size-4', d.status === 'APPROVED' ? 'text-success' : 'text-muted-foreground')} />
                 #{d.sequence} · {d.plan_id} · {eur(d.objective.amount_minor, d.objective.currency ?? 'EUR')}
               </span>
               <span className="flex flex-wrap items-center gap-3 text-muted-foreground">

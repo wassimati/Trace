@@ -1,8 +1,8 @@
 import { Building2, Truck, Warehouse } from 'lucide-react'
 import { useState } from 'react'
-import type { NetworkRecord } from '@/api/types'
+import type { RecordLike } from './model'
 import { cn } from '@/ui/utils'
-import { fitView, layout } from './mapLayout'
+import { fitView, layout } from './schematicLayout'
 
 type Data = Record<string, unknown>
 const str = (d: Data, k: string) => (typeof d[k] === 'string' ? (d[k] as string) : '')
@@ -14,14 +14,14 @@ const str = (d: Data, k: string) => (typeof d[k] === 'string' ? (d[k] as string)
  * organization's records; nothing is invented. A list under the drawing says the same in text.
  */
 
-export function OrgNetworkMap({
+export function SchematicMap({
   sites,
   lanes,
   vehicles,
 }: {
-  sites: NetworkRecord[]
-  lanes: NetworkRecord[]
-  vehicles: NetworkRecord[]
+  sites: RecordLike[]
+  lanes: RecordLike[]
+  vehicles: RecordLike[]
 }) {
   const [selected, setSelected] = useState<string | null>(null)
   if (sites.length === 0) return <p className="text-muted-foreground">No depots or customers in the network yet.</p>

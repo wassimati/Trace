@@ -20,8 +20,8 @@ export function ShortAnswer({ runId, run, world }: { runId: string; run: RunView
   const saved = recommended ? baseline.metrics.objective_eur - recommended.metrics.objective_eur : 0
 
   return (
-    <section aria-labelledby="short-h" className="rounded-md border-2 border-recovery bg-card">
-      <h2 id="short-h" className="border-b border-border-strong bg-recovery-soft px-5 py-3 text-lg font-semibold">
+    <section aria-labelledby="short-h" className="overflow-hidden rounded-card border border-recovery bg-card shadow-card">
+      <h2 id="short-h" className="border-b border-border bg-recovery-soft px-5 py-3 text-[15px] font-semibold">
         The short answer
       </h2>
       <dl className="divide-y divide-border">

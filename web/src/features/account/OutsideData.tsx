@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { getFuelPrices, getIntegrationStatus, type FuelPriceObservation, type ProviderStatus } from '@/api/v2'
+import { Card } from '@/ui/card'
 import { Button } from '@/ui/primitives/button'
 import { cn } from '@/ui/utils'
+import { qk } from '@/api/queryKeys'
 
 const STATE: Record<ProviderStatus['state'], { label: string; className: string }> = {
   OK: { label: 'Working', className: 'text-success' },
@@ -38,7 +40,7 @@ export function OutsideData({
   canSeePrices: boolean
 }) {
   const providers = useQuery({
-    queryKey: ['v2', 'integrations', orgId],
+    queryKey: qk.v2.integrations(orgId),
     queryFn: ({ signal }) => getIntegrationStatus(orgId, { signal }),
     retry: false,
     enabled: canSeeProviders,
@@ -46,30 +48,27 @@ export function OutsideData({
   const [country, setCountry] = useState<string | null>(null)
   const [pick, setPick] = useState('FR')
   const prices = useQuery({
-    queryKey: ['v2', 'fuel', orgId, country],
+    queryKey: qk.v2.fuel(orgId, country),
     queryFn: ({ signal }) => getFuelPrices(orgId, country!, { signal }),
     retry: false,
     enabled: country !== null,
   })
   if (!canSeeProviders && !canSeePrices) return null
   return (
-    <section aria-labelledby="outside-h" className="rounded-md border border-border-strong bg-card">
-      <h2 id="outside-h" className="border-b border-border-strong bg-panel-header px-5 py-3 text-lg font-semibold">
-        Outside data
-      </h2>
-      <div className="space-y-5 p-5 text-sm">
+    <Card title="Outside data" subtitle="Sources TRACE reads from, and the last stored fuel prices. Read-only.">
+      <div className="space-y-5 text-[13px]">
         {canSeeProviders && (
           <div className="space-y-2">
-            <h3 className="font-medium">Sources</h3>
+            <h3 className="text-[12px] font-medium tracking-wide text-muted-foreground uppercase">Sources</h3>
             {providers.isError && (
               <p role="alert" className="text-destructive">
                 Could not load the sources: {providers.error.message}
               </p>
             )}
             {providers.data && (
-              <ul className="divide-y divide-border rounded-md border border-border">
+              <ul className="divide-y divide-border rounded-lg border border-border">
                 {providers.data.map((p) => (
-                  <li key={`${p.provider}-${p.capability}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+                  <li key={`${p.provider}-${p.capability}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                     <span>
                       <span className="font-medium">{p.provider}</span>
                       <span className="ml-2 text-muted-foreground">{p.capability}</span>
@@ -85,14 +84,14 @@ export function OutsideData({
         )}
         {canSeePrices && (
           <div className="space-y-2">
-            <h3 className="font-medium">Fuel prices</h3>
+            <h3 className="text-[12px] font-medium tracking-wide text-muted-foreground uppercase">Fuel prices</h3>
             <div className="flex flex-wrap items-end gap-3">
               <label className="flex flex-col gap-1">
                 Country
                 <select
                   value={pick}
                   onChange={(e) => setPick(e.target.value)}
-                  className="h-9 rounded-md border border-input bg-background px-3"
+                  className="h-9 rounded-lg border border-input bg-background px-3"
                 >
                   {COUNTRIES.map(([code, name]) => (
                     <option key={code} value={code}>
@@ -118,11 +117,11 @@ export function OutsideData({
                     Last stored refresh. Source and licence as published; no conversion.
                   </caption>
                   <thead>
-                    <tr className="border-b border-border text-left">
-                      <th scope="col" className="py-1 pr-3">Station</th>
-                      <th scope="col" className="py-1 pr-3">Fuel</th>
-                      <th scope="col" className="py-1 pr-3 text-right">Per litre</th>
-                      <th scope="col" className="py-1">Source</th>
+                    <tr className="bg-surface-2 text-left text-[12px] text-muted-foreground">
+                      <th scope="col" className="rounded-l-md px-2 py-1.5 font-medium">Station</th>
+                      <th scope="col" className="px-2 py-1.5 font-medium">Fuel</th>
+                      <th scope="col" className="px-2 py-1.5 text-right font-medium">Per litre</th>
+                      <th scope="col" className="rounded-r-md px-2 py-1.5 font-medium">Source</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -130,10 +129,10 @@ export function OutsideData({
                       const synthetic = o.licence.toUpperCase().startsWith('SYNTHETIC')
                       return (
                         <tr key={i} className="border-b border-border">
-                          <td className="py-1 pr-3">{o.station_ref ?? '—'}</td>
-                          <td className="py-1 pr-3">{o.fuel_type}</td>
-                          <td className="py-1 pr-3 text-right font-mono">{perLitre(o)}</td>
-                          <td className="py-1 text-muted-foreground">
+                          <td className="px-2 py-1.5">{o.station_ref ?? '—'}</td>
+                          <td className="px-2 py-1.5">{o.fuel_type}</td>
+                          <td className="figure px-2 py-1.5 text-right">{perLitre(o)}</td>
+                          <td className="px-2 py-1.5 text-muted-foreground">
                             {synthetic ? (
                               <span className="rounded border border-warning bg-warning-soft px-1.5 text-xs text-warning">
                                 Synthetic reference, not an observed price
@@ -152,6 +151,6 @@ export function OutsideData({
           </div>
         )}
       </div>
-    </section>
+    </Card>
   )
 }

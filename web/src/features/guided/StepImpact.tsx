@@ -44,7 +44,7 @@ export function StepImpact({ runId, run, world }: { runId: string; run: RunView;
   return (
     <div className="space-y-6">
       {impact.none ? (
-        <p className="flex items-center gap-3 rounded-md border border-recovery/40 bg-recovery-soft p-4 text-lg font-medium">
+        <p className="flex items-center gap-3 rounded-lg border border-recovery/40 bg-recovery-soft p-4 text-[15px] font-medium">
           <CircleCheck className="size-6 text-recovery" aria-hidden /> Nothing is affected: every shipment still arrives on time.
         </p>
       ) : (
@@ -64,19 +64,19 @@ export function StepImpact({ runId, run, world }: { runId: string; run: RunView;
 
       {shipments.length > 0 && (
         <section aria-labelledby="affected-h">
-          <h2 id="affected-h" className="mb-2 text-sm font-semibold">
+          <h2 id="affected-h" className="mb-2 text-[13px] font-semibold">
             Shipments that suffer
           </h2>
           <ul className="grid gap-2 sm:grid-cols-2">
             {shipments.map((o) => (
-              <li key={o.shipment_id} className="flex items-start justify-between gap-3 rounded-md border border-border-strong bg-card p-3">
+              <li key={o.shipment_id} className="flex items-start justify-between gap-3 rounded-lg border border-border bg-card p-3">
                 <EntityTag id={o.shipment_id} world={world} />
                 {o.status === 'UNFULFILLED' ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-danger">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-danger">
                     <CircleX className="size-4" aria-hidden /> Not delivered
                   </span>
                 ) : (
-                  <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-warning">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-warning">
                     <Clock className="size-4" aria-hidden /> {o.late_min} min late
                     {o.delivered_at != null && <span className="sr-only">, arrives {formatSimTime(o.delivered_at)}</span>}
                   </span>
@@ -89,7 +89,7 @@ export function StepImpact({ runId, run, world }: { runId: string; run: RunView;
 
       <section aria-labelledby="chain-h" className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="chain-h" className="flex items-center gap-2 text-sm font-semibold">
+          <h2 id="chain-h" className="flex items-center gap-2 text-[13px] font-semibold">
             <Network className="size-4 text-muted-foreground" aria-hidden />
             {affectedOnly ? 'The chain reaction on the map' : 'The whole network on the map'}
           </h2>
@@ -105,12 +105,12 @@ export function StepImpact({ runId, run, world }: { runId: string; run: RunView;
           </div>
         </div>
         {showMap && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             Each box is a truck, a route or a shipment; the highlighted ones are what the breakdown affects.
           </p>
         )}
         {showMap && !hasOverlay && !detail.isPending && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             The details of what happens if nothing is done are not available here, so the map shows the network as planned.
           </p>
         )}
@@ -124,7 +124,7 @@ export function StepImpact({ runId, run, world }: { runId: string; run: RunView;
         ) : graph.isPending ? (
           <LoadingState label="Loading the map…" />
         ) : (
-          <p className="text-sm text-muted-foreground">The network map is not available right now.</p>
+          <p className="text-[13px] text-muted-foreground">The network map is not available right now.</p>
         )}
       </section>
     </div>
@@ -146,12 +146,12 @@ function Figure({
 }) {
   const color = tone === 'danger' ? 'border-danger/40 bg-danger-soft text-danger' : 'border-warning/40 bg-warning-soft text-warning'
   return (
-    <li className={`flex min-w-36 flex-col justify-center rounded-md border p-3 ${color}`}>
+    <li className={`flex min-w-36 flex-col justify-center rounded-lg border p-3 ${color}`}>
       <span className="flex items-center gap-2">
         <Icon className="size-5" aria-hidden />
         <span className={`font-mono font-semibold text-foreground ${big ? 'text-4xl' : 'text-3xl'}`}>{value}</span>
       </span>
-      <span className="mt-1 text-sm font-medium">{label}</span>
+      <span className="mt-1 text-[13px] font-medium">{label}</span>
     </li>
   )
 }

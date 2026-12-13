@@ -63,13 +63,13 @@ export function ClarificationForm({ runId, clarification, mode }: ClarificationF
   return (
     <section
       aria-labelledby={ids.heading}
-      className="shrink-0 rounded-md border border-warning/40 bg-warning-soft/40 p-4"
+      className="shrink-0 rounded-lg border border-warning/40 bg-warning-soft/40 p-4"
     >
-      <h2 id={ids.heading} className="flex items-center gap-2 text-sm font-semibold">
+      <h2 id={ids.heading} className="flex items-center gap-2 text-[13px] font-semibold">
         <MessageCircleQuestion className="size-4 text-warning" aria-hidden />
         Clarification needed
       </h2>
-      <p className="mt-2 text-sm">{clarification.question}</p>
+      <p className="mt-2 text-[13px]">{clarification.question}</p>
       {clarification.missing_fields.length > 0 && (
         <p className="mt-1 text-xs text-muted-foreground">
           Missing: <span className="font-mono">{clarification.missing_fields.join(', ')}</span>
@@ -79,7 +79,7 @@ export function ClarificationForm({ runId, clarification, mode }: ClarificationF
       <form onSubmit={submit} className="mt-4 space-y-4" aria-busy={start.isPending}>
         {candidates.length > 0 && (
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Choose one</legend>
+            <legend className="text-[13px] font-medium">Choose one</legend>
             <RadioGroup
               value={answer ?? ''}
               onValueChange={setAnswer}
@@ -92,7 +92,7 @@ export function ClarificationForm({ runId, clarification, mode }: ClarificationF
                   <Label
                     key={id}
                     htmlFor={itemId}
-                    className="flex cursor-pointer items-center gap-2 rounded-md border bg-card px-3 py-2 font-mono font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary-soft"
+                    className="flex cursor-pointer items-center gap-2 rounded-lg border bg-card px-3 py-2 font-mono font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary-soft"
                   >
                     <RadioGroupItem id={itemId} value={id} />
                     {id}
@@ -126,7 +126,7 @@ export function ClarificationForm({ runId, clarification, mode }: ClarificationF
           </p>
           <pre
             aria-labelledby={ids.preview}
-            className="rounded-md border bg-card p-2 font-mono text-xs whitespace-pre-wrap"
+            className="rounded-lg border bg-card p-2 font-mono text-xs whitespace-pre-wrap"
           >
             {composed || '—'}
           </pre>
