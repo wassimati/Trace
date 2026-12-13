@@ -48,6 +48,15 @@ services:
       TRACE_WORKER_METRICS_PORT: "9101"
       TRACE_WORKER_METRICS_HOST: 0.0.0.0
       TRACE_METRICS_TOKEN: ${TRACE_METRICS_TOKEN:-}
+      # AI-assisted analyses (D-91): off unless .env enables them; the daily limit is the one
+      # shared PostgreSQL budget of every process (D-90). The key is passed, never printed.
+      TRACE_LLM_ENABLED: ${TRACE_LLM_ENABLED:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      TRACE_DAILY_LLM_CALL_LIMIT: ${TRACE_DAILY_LLM_CALL_LIMIT:-0}
+      TRACE_MAX_LLM_CALLS: ${TRACE_MAX_LLM_CALLS:-2}
+      TRACE_LLM_TIMEOUT_SECONDS: ${TRACE_LLM_TIMEOUT_SECONDS:-20}
+      TRACE_AI_STRATEGIST: ${TRACE_AI_STRATEGIST:-strategist/1}
     # SIGTERM lets the worker finish its current job; an unfinished job is recovered by
     # another worker when its lease expires (docs/architecture/job-platform.md).
     stop_grace_period: 60s

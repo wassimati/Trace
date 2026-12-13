@@ -59,41 +59,23 @@ class AiUnprocessable(TraceDomainError):
         self.code = code
 
 
-def _llm(ctx: RequestContext, validator):
-    """The model client for one request, wrapped so the answer's source is known; or None
-    (deterministic rules only). Live: Gemini through the budget and the durable daily quota
-    (optionally recording replies). Replay: recorded replies only, no provider, no quota."""
-    from app.agents.budget import BudgetedLLM
-    from app.platform import llm_sources as src
+def _llm(ctx: RequestContext, validator, purpose: str):
+    """The model client for one request (live through the shared daily budget, recorded
+    replies, or None for the deterministic rules), wrapped so the answer's source is known."""
+    from app.platform.llm_budget import model_client, shared_daily_limit
 
-    s = ctx.settings
-    if s.llm_enabled:
-        from app.agents.gemini_adapter import GeminiAdapter
-        from app.platform.llm_quota import PgDailyLimit
-
-        inner = GeminiAdapter(s.gemini_api_key.get_secret_value(), s.gemini_model)
-        if s.trace_llm_record_path is not None:
-            inner = src.RecordingLLM(inner, s.trace_llm_record_path)
-        daily = PgDailyLimit(s.trace_daily_llm_call_limit, ctx.engine)
-        budgeted = BudgetedLLM(
-            inner,
-            max_calls=s.trace_max_llm_calls,
-            timeout_s=s.trace_llm_timeout_seconds,
-            daily=daily,
-        )
-        return src.TrackedLLM(budgeted, src.LIVE, validator)
-    if s.trace_llm_replay_path is not None:
-        recorded = src.ReplayLLM(s.trace_llm_replay_path)
-        replay = BudgetedLLM(recorded, max_calls=s.trace_max_llm_calls)
-        return src.TrackedLLM(replay, src.RECORDED, validator)
-    return None
+    daily = shared_daily_limit(ctx.settings, ctx.engine) if ctx.settings.llm_enabled else None
+    return model_client(ctx.settings, purpose=purpose, validator=validator, daily=daily)
 
 
 AI_SOURCE_HEADER = "X-TRACE-AI-Source"
 
 
 def _label(response: Response, endpoint: str, source: str) -> str:
+    from app.platform.ai_metrics import AI
+
     response.headers[AI_SOURCE_HEADER] = source
+    AI.answers.inc(purpose=endpoint, source=source)
     log.info("ai answer endpoint=%s source=%s", endpoint, source)  # no content, no ids
     return source
 
@@ -253,7 +235,7 @@ def build_ai_router() -> APIRouter:
                 "the snapshot is not the active one",
                 active_snapshot_id=snapshot.snapshot_id,
             )
-        llm = _llm(ctx, RawDraft)
+        llm = _llm(ctx, RawDraft, "intake")
         out = asyncio.run(
             draft_incident(
                 snapshot_to_world(snapshot).world,
@@ -306,7 +288,7 @@ def build_ai_router() -> APIRouter:
             raise AiUnprocessable(
                 "COPILOT_BREAKDOWN_ONLY", "the assistant answers about vehicle breakdowns only"
             )
-        llm = _llm(ctx, Intent)
+        llm = _llm(ctx, Intent, "copilot")
         reply = asyncio.run(answer(c.port, c.world, c.incident, body.text, c.candidates(), llm=llm))
         # The copilot reports parser="llm" even when the model failed; what counts is whether a
         # valid model reply became the answer: a model "unsupported" is used as such, any other

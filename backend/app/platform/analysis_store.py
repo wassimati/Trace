@@ -76,6 +76,11 @@ class IncidentSnapshotMismatch(Conflict):
     code = "INCIDENT_SNAPSHOT_MISMATCH"
 
 
+AI_ASSISTED = "ai_assisted"
+"""Analysis mode (D-91): `recover` only; the job kind is analysis.recover_ai, the stored kind
+stays `recover` so explanations, approval and replay treat both modes alike."""
+
+
 @dataclass(frozen=True)
 class NewAnalysis:
     kind: str
@@ -84,6 +89,7 @@ class NewAnalysis:
     idempotency_key: str
     plan_analysis_id: UUID | None = None
     plan_id: str | None = None
+    mode: str = "deterministic"
 
     def body(self) -> dict[str, Any]:
         body: dict[str, Any] = {
@@ -93,6 +99,8 @@ class NewAnalysis:
         }
         if self.plan_id is not None:  # absent for other kinds: their stored bodies are unchanged
             body["plan"] = {"analysis_id": str(self.plan_analysis_id), "plan_id": self.plan_id}
+        if self.mode == AI_ASSISTED:  # absent for deterministic: stored bodies are unchanged
+            body["mode"] = AI_ASSISTED
         return body
 
 
@@ -102,6 +110,7 @@ class StoredScenario:
     plan_id: str
     metrics: ScenarioMetricsV2
     feasible: bool
+    source: str | None = None
 
 
 @dataclass(frozen=True)
@@ -112,6 +121,7 @@ class AnalysisRecord:
     snapshot_hash: str
     scenarios: tuple[StoredScenario, ...] = ()
     recommended_plan_id: str | None = None
+    mode: str = "deterministic"
 
 
 @dataclass(frozen=True)
@@ -151,6 +161,8 @@ class AnalysisStore:
         registered computation before calling this (app.jobs.analysis_reports)."""
         if request.kind not in JOB_KIND_OF:
             raise TraceDomainError(f"analysis kind {request.kind} is not handled by this store")
+        if request.mode == AI_ASSISTED and request.kind != "recover":
+            raise TraceDomainError("only a recover analysis has an AI-assisted mode")
         if (request.incident_uuid is None) == (request.kind in NEEDS_INCIDENT):
             raise TraceDomainError(f"incident_uuid does not match analysis kind {request.kind}")
         if (request.plan_id is None or request.plan_analysis_id is None) == (
@@ -220,7 +232,9 @@ class AnalysisStore:
                 conn,
                 tenant_id,
                 JobRequest(
-                    kind=JOB_KIND_OF[request.kind],
+                    kind=JobKind.ANALYSIS_RECOVER_AI
+                    if request.mode == AI_ASSISTED
+                    else JOB_KIND_OF[request.kind],
                     idempotency_key=request.idempotency_key,
                     max_attempts=max_attempts,
                     payload=payload,
@@ -246,7 +260,9 @@ class AnalysisStore:
                 },
             )
             return (
-                AnalysisRecord(analysis_id, request.kind, job, request.snapshot_hash),
+                AnalysisRecord(
+                    analysis_id, request.kind, job, request.snapshot_hash, mode=request.mode
+                ),
                 True,
             )
 
@@ -289,6 +305,7 @@ class AnalysisStore:
         row = conn.execute(
             text(
                 "SELECT a.kind AS analysis_kind, a.snapshot_hash, a.recommended_plan_id,"
+                " COALESCE(a.request ->> 'mode', 'deterministic') AS analysis_mode,"
                 f" {cols} FROM analyses a JOIN jobs j ON j.id = a.job_id WHERE a.id = :a"
             ),
             {"a": analysis_id},
@@ -297,7 +314,7 @@ class AnalysisStore:
             return None
         scenarios = conn.execute(
             text(
-                "SELECT scenario_id, plan_id, metrics, feasible FROM analysis_scenarios"
+                "SELECT scenario_id, plan_id, metrics, feasible, source FROM analysis_scenarios"
                 " WHERE analysis_id = :a ORDER BY position"
             ),
             {"a": analysis_id},
@@ -313,10 +330,12 @@ class AnalysisStore:
                     s.plan_id,
                     ScenarioMetricsV2.model_validate(s.metrics),
                     s.feasible,
+                    s.source,
                 )
                 for s in scenarios
             ),
             recommended_plan_id=row.recommended_plan_id,
+            mode=row.analysis_mode,
         )
 
     def scenario(

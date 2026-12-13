@@ -18,6 +18,7 @@ class JobKind(StrEnum):
     SNAPSHOT_COMPILE = "snapshot.compile"
     IMPORT_VALIDATE = "import.validate"
     ANALYSIS_RECOVER = "analysis.recover"
+    ANALYSIS_RECOVER_AI = "analysis.recover_ai"
     ANALYSIS_N1_SCAN = "analysis.n1_scan"
     ANALYSIS_ROBUSTNESS = "analysis.robustness"
     ANALYSIS_SAFETY_ENVELOPE = "analysis.safety_envelope"
@@ -34,6 +35,7 @@ QUEUE_OF: dict[JobKind, JobQueue] = {
     JobKind.SNAPSHOT_COMPILE: JobQueue.CPU,
     JobKind.IMPORT_VALIDATE: JobQueue.CPU,
     JobKind.ANALYSIS_RECOVER: JobQueue.CPU,
+    JobKind.ANALYSIS_RECOVER_AI: JobQueue.CPU,
     JobKind.ANALYSIS_N1_SCAN: JobQueue.CPU,
     JobKind.ANALYSIS_ROBUSTNESS: JobQueue.CPU,
     JobKind.ANALYSIS_SAFETY_ENVELOPE: JobQueue.CPU,

@@ -139,13 +139,14 @@ def api() -> dict:
                 7,
                 "LLM calls today vs daily cap",
                 [
-                    ("max(trace_llm_calls_reserved_today)", "reserved today"),
-                    ("max(trace_llm_daily_call_limit)", "daily cap"),
+                    ("max(trace_llm_budget_used_today)", "used today (all processes)"),
+                    ("max(trace_llm_budget_limit)", "daily cap"),
                 ],
                 18,
                 18,
                 w=6,
-                desc="Gemini free tier; the cap is TRACE_DAILY_LLM_CALL_LIMIT (0 = no calls).",
+                desc="Gemini free tier; one shared PostgreSQL budget for API, workers, V1 runs"
+                " and benchmarks (D-90). The cap is TRACE_DAILY_LLM_CALL_LIMIT (0 = no calls).",
             ),
             panel(
                 8,
@@ -155,6 +156,76 @@ def api() -> dict:
                 26,
             ),
             panel(9, "Demo runs active", [("sum(trace_demo_runs_active)", "active")], 12, 26),
+            row(102, "AI requests (all processes, D-90/D-91)", 34),
+            panel(
+                20,
+                "Model requests by outcome",
+                [
+                    (
+                        "sum by (purpose, outcome) (increase(trace_llm_requests_total[1h]))",
+                        "{{purpose}} {{outcome}}",
+                    )
+                ],
+                0,
+                35,
+                w=8,
+                desc="reply = valid typed reply; budget_refused = refused before provider"
+                " contact. No prompt, reply, tenant or key is ever a label.",
+            ),
+            panel(
+                21,
+                "Model request latency p95",
+                [
+                    (
+                        "histogram_quantile(0.95, sum by (le, purpose)"
+                        " (rate(trace_llm_request_seconds_bucket[15m])))",
+                        "{{purpose}}",
+                    )
+                ],
+                8,
+                35,
+                w=8,
+                unit="s",
+            ),
+            panel(
+                22,
+                "Answers by source (live / recorded / rules fallback)",
+                [
+                    (
+                        "sum by (purpose, source) (increase(trace_ai_answers_total[1h]))",
+                        "{{purpose}} {{source}}",
+                    )
+                ],
+                16,
+                35,
+                w=8,
+            ),
+            panel(
+                23,
+                "AI plans: engine verdict",
+                [
+                    (
+                        "sum by (verdict) (increase(trace_ai_candidates_total[24h]))",
+                        "{{verdict}}",
+                    )
+                ],
+                0,
+                43,
+                desc="Every AI-proposed plan is evaluated by the deterministic engine.",
+            ),
+            panel(
+                24,
+                "AI vs TRACE search (per AI-assisted analysis)",
+                [
+                    (
+                        "sum by (effect) (increase(trace_ai_search_effect_total[24h]))",
+                        "{{effect}}",
+                    )
+                ],
+                12,
+                43,
+                desc="Counts of analyses, not a benchmark: AI-08/AI-09 are the evaluations.",
+            ),
         ],
         ["api"],
     )

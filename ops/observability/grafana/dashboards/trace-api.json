@@ -232,16 +232,16 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "max(trace_llm_calls_reserved_today)",
-     "legendFormat": "reserved today"
+     "expr": "max(trace_llm_budget_used_today)",
+     "legendFormat": "used today (all processes)"
     },
     {
      "refId": "B",
-     "expr": "max(trace_llm_daily_call_limit)",
+     "expr": "max(trace_llm_budget_limit)",
      "legendFormat": "daily cap"
     }
    ],
-   "description": "Gemini free tier; the cap is TRACE_DAILY_LLM_CALL_LIMIT (0 = no calls)."
+   "description": "Gemini free tier; one shared PostgreSQL budget for API, workers, V1 runs and benchmarks (D-90). The cap is TRACE_DAILY_LLM_CALL_LIMIT (0 = no calls)."
   },
   {
    "id": 8,
@@ -298,6 +298,162 @@
      "legendFormat": "active"
     }
    ]
+  },
+  {
+   "id": 102,
+   "type": "row",
+   "title": "AI requests (all processes, D-90/D-91)",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 34
+   },
+   "panels": []
+  },
+  {
+   "id": 20,
+   "type": "timeseries",
+   "title": "Model requests by outcome",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 35
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (purpose, outcome) (increase(trace_llm_requests_total[1h]))",
+     "legendFormat": "{{purpose}} {{outcome}}"
+    }
+   ],
+   "description": "reply = valid typed reply; budget_refused = refused before provider contact. No prompt, reply, tenant or key is ever a label."
+  },
+  {
+   "id": 21,
+   "type": "timeseries",
+   "title": "Model request latency p95",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 35
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.95, sum by (le, purpose) (rate(trace_llm_request_seconds_bucket[15m])))",
+     "legendFormat": "{{purpose}}"
+    }
+   ]
+  },
+  {
+   "id": 22,
+   "type": "timeseries",
+   "title": "Answers by source (live / recorded / rules fallback)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 35
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (purpose, source) (increase(trace_ai_answers_total[1h]))",
+     "legendFormat": "{{purpose}} {{source}}"
+    }
+   ]
+  },
+  {
+   "id": 23,
+   "type": "timeseries",
+   "title": "AI plans: engine verdict",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 43
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (verdict) (increase(trace_ai_candidates_total[24h]))",
+     "legendFormat": "{{verdict}}"
+    }
+   ],
+   "description": "Every AI-proposed plan is evaluated by the deterministic engine."
+  },
+  {
+   "id": 24,
+   "type": "timeseries",
+   "title": "AI vs TRACE search (per AI-assisted analysis)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "trace-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 43
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (effect) (increase(trace_ai_search_effect_total[24h]))",
+     "legendFormat": "{{effect}}"
+    }
+   ],
+   "description": "Counts of analyses, not a benchmark: AI-08/AI-09 are the evaluations."
   }
  ]
 }

@@ -17,6 +17,7 @@ from app.api.v2.context import RequestContext, requires
 from app.api.v2.jobs_api import _endpoint, _route_args, _uuid
 from app.api.v2.schemas import (
     AnalysisKind,
+    AnalysisMode,
     AnalysisScenario,
     AnalysisView,
     CreateAnalysis,
@@ -52,9 +53,14 @@ def _analysis_view(r: AnalysisRecord) -> AnalysisView:
         kind=AnalysisKind(r.kind),
         job=r.job,
         snapshot_hash=r.snapshot_hash,
+        mode=AnalysisMode(r.mode),
         scenarios=[
             AnalysisScenario(
-                scenario_id=s.scenario_id, plan_id=s.plan_id, metrics=s.metrics, feasible=s.feasible
+                scenario_id=s.scenario_id,
+                plan_id=s.plan_id,
+                metrics=s.metrics,
+                feasible=s.feasible,
+                source=s.source,
             )
             for s in r.scenarios
         ],
@@ -185,6 +191,11 @@ def build_analyses_router() -> APIRouter:
                 f"a {kind} analysis takes no incident_uuid",
                 errors=[{"loc": ["incident_uuid"], "msg": f"must be null for kind {kind}"}],
             )
+        if body.mode == AnalysisMode.AI_ASSISTED and kind != "recover":
+            raise InvalidAnalysisRequest(
+                "only a recover analysis has an AI-assisted mode",
+                errors=[{"loc": ["mode"], "msg": "ai_assisted needs kind recover"}],
+            )
         if kind in NEEDS_PLAN and body.plan is None:
             raise InvalidAnalysisRequest(
                 f"a {kind} analysis needs plan",
@@ -206,6 +217,7 @@ def build_analyses_router() -> APIRouter:
                 idempotency_key=body.idempotency_key,
                 plan_analysis_id=None if body.plan is None else body.plan.analysis_id,
                 plan_id=None if body.plan is None else body.plan.plan_id,
+                mode=body.mode.value,
             ),
             max_simulations=ctx.settings.trace_analysis_max_simulations,
             created_by=ctx.tenant.user_id,

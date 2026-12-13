@@ -84,7 +84,15 @@ class TraceService:
         self.graph = world_graph(self.world)
         db = Database(self.settings.db_path)
         self.repo = Repository(db)
-        self.daily = PersistentDailyLimit(self.settings.trace_daily_llm_call_limit, db)
+        # One authoritative daily budget (D-90): PostgreSQL whenever the platform database is
+        # configured (shared with the V2 API, workers and benchmarks); the SQLite counter only
+        # for the stand-alone V1 demo, which is a single process.
+        shared = None
+        if self.settings.trace_database_url is not None:
+            from app.platform.llm_budget import shared_daily_limit
+
+            shared = shared_daily_limit(self.settings)
+        self.daily = shared or PersistentDailyLimit(self.settings.trace_daily_llm_call_limit, db)
         self.llm_lock = asyncio.Lock()
         self.instance_id = uuid.uuid4().hex
         self.limits = RunLimits(MAX_ACTIVE_RUNS_PER_SESSION, MAX_ACTIVE_RUNS)

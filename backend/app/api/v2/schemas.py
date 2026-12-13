@@ -131,6 +131,14 @@ class AnalysisKind(StrEnum):
     SAFETY_ENVELOPE = "safety_envelope"
 
 
+class AnalysisMode(StrEnum):
+    """D-91. `ai_assisted` (kind `recover` only): the deterministic plans plus AI-proposed
+    plans, every one evaluated and ranked by the deterministic engine."""
+
+    DETERMINISTIC = "deterministic"
+    AI_ASSISTED = "ai_assisted"
+
+
 class PlanRef(V2Api):
     """A plan already evaluated by a succeeded `recover` analysis (one of its scenarios)."""
 
@@ -143,6 +151,10 @@ class CreateAnalysis(V2Api):
     incident_uuid: UUID | None = None
     snapshot_hash: str
     idempotency_key: str = Field(min_length=8, max_length=80)
+    mode: AnalysisMode = AnalysisMode.DETERMINISTIC
+    """`ai_assisted` only for kind `recover` (422 otherwise). Without a model configured, or
+    when the daily AI budget is spent, the analysis still runs and `job.result.ai.source` says
+    that no model was used (D-91)."""
     plan: PlanRef | None = None
     """`safety_envelope` only (required there, 422 elsewhere): the candidate plan, from a
     succeeded `recover` analysis of the same incident on the same snapshot (D-89)."""
@@ -153,6 +165,9 @@ class AnalysisScenario(V2Api):
     plan_id: EntityId
     metrics: ScenarioMetricsV2
     feasible: bool
+    source: str | None = None
+    """Who proposed the plan: NO_ACTION, GREEDY, SEARCH (deterministic) or LLM (AI-proposed,
+    then evaluated by the engine). Null only from servers before D-91."""
 
 
 class AnalysisView(V2Api):
@@ -160,6 +175,7 @@ class AnalysisView(V2Api):
     kind: AnalysisKind
     job: JobView
     snapshot_hash: str
+    mode: AnalysisMode = AnalysisMode.DETERMINISTIC
     scenarios: list[AnalysisScenario] = []
     recommended_plan_id: EntityId | None = None
     pareto: ParetoResult | None = None
