@@ -1,53 +1,44 @@
-"""Replay a stored recover analysis without calling any model (ENG-02).
+"""Re-run a stored recover analysis from its replay record (ENG-02, D-91) and compare.
 
-    TRACE_DATABASE_URL=<app role url> uv run --directory backend --group platform \\
-        python ../scripts/replay_analysis.py --tenant <org uuid> --analysis <analysis uuid>
+    cd backend
+    uv run --group platform python ../scripts/replay_analysis.py <org_id> <analysis_id>
 
-Re-runs the deterministic workflow from the replay record stored with the analysis and compares
-it with the stored result (app.platform.replay). Read-only: writes nothing, emits nothing.
-Prints a JSON outcome (no secrets). Exit code: 0 IDENTICAL, 1 DIFFERENT, 3 RESIMULATED (the
-engine version changed: the output is a new computation, not the original), 2 unavailable.
+AI-assisted analyses replay from their stored model replies: no provider, no request, no quota.
+Read-only (nothing is written). Uses TRACE_DATABASE_URL (app role, RLS) from <repo>/.env.
 """
 
 from __future__ import annotations
 
-import argparse
-import json
-import os
 import sys
-import uuid
 from pathlib import Path
+from uuid import UUID
 
-BACKEND = Path(__file__).resolve().parents[1] / "backend"
-sys.path.insert(0, str(BACKEND))
-
-EXIT = {"IDENTICAL": 0, "DIFFERENT": 1, "RESIMULATED": 3}
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--tenant", required=True, type=uuid.UUID)
-    parser.add_argument("--analysis", required=True, type=uuid.UUID)
-    args = parser.parse_args(argv)
-    url = os.environ.get("TRACE_DATABASE_URL")
-    if not url:
-        print("Set TRACE_DATABASE_URL (the app role URL).", file=sys.stderr)
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        print(__doc__)
         return 2
-
+    from app.config import get_settings
     from app.platform.db import make_engine
     from app.platform.replay import ReplayUnavailable, replay_analysis
 
-    engine = make_engine(url, pool_size=1)
-    try:
-        replay = replay_analysis(engine, args.tenant, args.analysis)
-    except ReplayUnavailable as exc:
-        print(json.dumps({"status": "UNAVAILABLE", "reason": exc.reason, "message": exc.message}))
+    url = get_settings().trace_database_url
+    if url is None:
+        print("TRACE_DATABASE_URL is not set")
         return 2
-    finally:
-        engine.dispose()
-    print(json.dumps(replay.outcome.model_dump(mode="json"), indent=2))
-    return EXIT[replay.outcome.status.value]
+    try:
+        engine = make_engine(url.get_secret_value(), pool_size=1)
+        out = replay_analysis(engine, UUID(argv[0]), UUID(argv[1])).outcome
+    except ReplayUnavailable as exc:
+        print(f"replay unavailable: {exc}")
+        return 1
+    print(f"{out.status}: {out.label} (model calls {out.model_calls})")
+    for line in out.differences[:20]:
+        print("  -", line)
+    return 0 if out.status == "IDENTICAL" else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main(sys.argv[1:]))

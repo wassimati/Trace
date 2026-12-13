@@ -315,7 +315,7 @@
   {
    "id": 20,
    "type": "timeseries",
-   "title": "Model requests by outcome",
+   "title": "Model requests by outcome (per last hour)",
    "datasource": {
     "type": "prometheus",
     "uid": "trace-prom"
@@ -372,7 +372,7 @@
   {
    "id": 22,
    "type": "timeseries",
-   "title": "Answers by source (live / recorded / rules fallback)",
+   "title": "Answers by source, per last hour (live / recorded / rules fallback)",
    "datasource": {
     "type": "prometheus",
     "uid": "trace-prom"
@@ -400,7 +400,7 @@
   {
    "id": 23,
    "type": "timeseries",
-   "title": "AI plans: engine verdict",
+   "title": "AI plans: engine verdict (per last 24 h)",
    "datasource": {
     "type": "prometheus",
     "uid": "trace-prom"
@@ -429,7 +429,7 @@
   {
    "id": 24,
    "type": "timeseries",
-   "title": "AI vs TRACE search (per AI-assisted analysis)",
+   "title": "AI vs TRACE search, per last 24 h (per AI-assisted analysis)",
    "datasource": {
     "type": "prometheus",
     "uid": "trace-prom"

@@ -263,8 +263,11 @@ export function analyzeIncident(
   incidentUuid: string,
   snapshotHash: string,
   mode: AnalysisMode = 'deterministic',
+  attempt = 0,
 ): Promise<AnalysisView> {
   const prefix = mode === 'ai_assisted' ? 'ai' : 'an'
+  // a retry after a failed or cancelled check needs a new key (else: the same finished job)
+  const retry = attempt > 0 ? `-r${attempt}` : ''
   return v2<AnalysisView>(orgPath(orgId, 'analyses'), {
     method: 'POST',
     body: JSON.stringify({
@@ -272,7 +275,7 @@ export function analyzeIncident(
       incident_uuid: incidentUuid,
       snapshot_hash: snapshotHash,
       ...(mode === 'ai_assisted' ? { mode } : {}),
-      idempotency_key: `${prefix}-${incidentUuid.slice(0, 18)}-${snapshotHash.replace(/^sha256:/, '').slice(0, 24)}`,
+      idempotency_key: `${prefix}-${incidentUuid.slice(0, 18)}-${snapshotHash.replace(/^sha256:/, '').slice(0, 24)}${retry}`,
     }),
   })
 }
@@ -413,8 +416,11 @@ export function getAttribution(
 }
 
 /** The operator's own plan, evaluated by the same engine. Read-only: nothing is applied. */
-export function evaluateMyPlan(orgId: string, analysisId: string, actions: Action[]): Promise<ScenarioDetail> {
-  return v2<ScenarioDetail>(analysisPath(orgId, analysisId, 'my-plan'), {
+/** The operator's plan, evaluated, plus its comparison with the recommendation (D-94). */
+export type MyPlanDetail = components['schemas']['MyPlanDetail']
+
+export function evaluateMyPlan(orgId: string, analysisId: string, actions: Action[]): Promise<MyPlanDetail> {
+  return v2<MyPlanDetail>(analysisPath(orgId, analysisId, 'my-plan'), {
     method: 'POST',
     body: JSON.stringify({ id: 'P-OPERATOR-draft', source: 'OPERATOR', actions, rationale: 'Operator plan' }),
   })
@@ -479,4 +485,124 @@ export async function askCopilot(
     (res) => (source = aiSource(res.headers.get('X-TRACE-AI-Source'))),
   )
   return { ...reply, source }
+}
+
+// ---- Completion of the V2 screens (audit 2026-12-12): envelope, links, jobs, data checks ----
+
+type S2 = components['schemas']
+export type SafetyEnvelope = S2['SafetyEnvelope']
+export type ConnectionEnvelope = S2['ConnectionEnvelope']
+export type AcknowledgementLinkStatus = S2['AcknowledgementLinkStatus']
+export type IssuedAcknowledgementLink = S2['IssuedAcknowledgementLink']
+export type ProviderStatus = S2['ProviderStatus']
+export type FuelPriceObservation = S2['FuelPriceObservation']
+export type JobEvent = S2['JobEvent']
+
+/** Starts (or finds) the safety envelope of one plan of a recover analysis (RES-03, D-89). */
+export function startSafetyEnvelope(
+  orgId: string,
+  snapshotHash: string,
+  incidentUuid: string,
+  plan: { analysis_id: string; plan_id: string },
+  attempt = 0,
+): Promise<AnalysisView> {
+  const hash = snapshotHash.replace(/^sha256:/, '').slice(0, 16)
+  const planSig = plan.plan_id.replace(/[^A-Za-z0-9]/g, '').slice(-12)
+  return v2<AnalysisView>(orgPath(orgId, 'analyses'), {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'safety_envelope',
+      snapshot_hash: snapshotHash,
+      incident_uuid: incidentUuid,
+      plan,
+      idempotency_key: `env-${incidentUuid.slice(0, 13)}-${planSig}-${hash}${attempt > 0 ? `-r${attempt}` : ''}`,
+    }),
+  })
+}
+
+/** Newest safety envelope on the active snapshot; 404 when none has finished yet. */
+export function getSafetyEnvelope(orgId: string, opts: { signal?: AbortSignal } = {}): Promise<SafetyEnvelope> {
+  return v2<SafetyEnvelope>(orgPath(orgId, 'safety-envelope'), { signal: opts.signal })
+}
+
+/** Asks a queued or running job to stop (PLT-03). The worker stops at its next checkpoint. */
+export function cancelJob(orgId: string, jobId: string): Promise<JobView> {
+  return v2<JobView>(orgPath(orgId, `jobs/${encodeURIComponent(jobId)}/cancel`), { method: 'POST' })
+}
+
+/**
+ * Live progress of a job over Server-Sent Events (session cookie, same origin). Closes itself
+ * after the terminal event, so the browser does not reconnect to a finished job. Returns a
+ * function that stops listening. Without EventSource (old browsers, tests) it does nothing:
+ * the caller keeps polling the job, which stays the source of truth.
+ */
+const TERMINAL_EVENTS = new Set(['SUCCEEDED', 'FAILED', 'CANCELLED'])
+export function watchJob(orgId: string, jobId: string, onEvent: (e: JobEvent) => void): () => void {
+  if (typeof EventSource === 'undefined' || getDataMode() === 'mock' || isPractice()) return () => {}
+  const source = new EventSource(`/api/v2${orgPath(orgId, `jobs/${encodeURIComponent(jobId)}/events`)}`)
+  source.addEventListener('job', (msg) => {
+    let event: JobEvent
+    try {
+      event = JSON.parse((msg as MessageEvent<string>).data) as JobEvent
+    } catch {
+      return
+    }
+    onEvent(event)
+    if (TERMINAL_EVENTS.has(event.type)) source.close()
+  })
+  return () => source.close()
+}
+
+/** Checks a whole network file without importing it (PLT-02); nothing is stored. */
+export function validateSnapshot(orgId: string, snapshot: unknown): Promise<ImportValidationReport> {
+  return v2<ImportValidationReport>(orgPath(orgId, 'snapshots:validate'), {
+    method: 'POST',
+    body: JSON.stringify(snapshot),
+  })
+}
+
+export function getIntegrationStatus(orgId: string, opts: { signal?: AbortSignal } = {}): Promise<ProviderStatus[]> {
+  return v2<ProviderStatus[]>(orgPath(orgId, 'integrations/status'), { signal: opts.signal })
+}
+
+export async function getFuelPrices(
+  orgId: string,
+  country: string,
+  opts: { signal?: AbortSignal } = {},
+): Promise<FuelPriceObservation[]> {
+  const q = new URLSearchParams({ country, limit: '50' })
+  return (await v2<Page<FuelPriceObservation>>(orgPath(orgId, `fuel-prices?${q}`), { signal: opts.signal })).items
+}
+
+// Driver acknowledgement links (TEN-08). The token is returned once, at creation; the list only
+// shows each link's state. The URL puts the token in the fragment (D-78), never in a path.
+const linksPath = (orgId: string, decisionId: string, rest = '') =>
+  orgPath(orgId, `decisions/${encodeURIComponent(decisionId)}/acknowledgement-links${rest}`)
+
+export function listAckLinks(orgId: string, decisionId: string, opts: { signal?: AbortSignal } = {}) {
+  return v2<AcknowledgementLinkStatus[]>(linksPath(orgId, decisionId), { signal: opts.signal })
+}
+
+export function createAckLinks(orgId: string, decisionId: string, driverIds: string[], hours?: number) {
+  return v2<S2['AcknowledgementLinks']>(linksPath(orgId, decisionId), {
+    method: 'POST',
+    body: JSON.stringify({ driver_ids: driverIds, ...(hours ? { hours } : {}) }),
+  })
+}
+
+export function revokeAckLink(orgId: string, decisionId: string, linkId: string): Promise<void> {
+  return v2<void>(linksPath(orgId, decisionId, `/${encodeURIComponent(linkId)}`), { method: 'DELETE' })
+}
+
+/**
+ * Starts an idempotent analysis and skips runs that already ended failed or cancelled: the key
+ * of attempt n is derived from the inputs plus `-r<n>`, so asking again after a cancel would
+ * otherwise return the same dead run, on every visit. A succeeded or running run is reused.
+ */
+export async function startLive(start: (attempt: number) => Promise<AnalysisView>, maxAttempts = 20): Promise<AnalysisView> {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const view = await start(attempt)
+    if (view.job.status !== 'failed' && view.job.status !== 'cancelled') return view
+  }
+  throw new ApiRequestError(0, 'TOO_MANY_RETRIES', 'This check failed or was cancelled too often. Ask an admin to look at the job log.')
 }

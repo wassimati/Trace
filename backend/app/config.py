@@ -92,6 +92,8 @@ class Settings(BaseSettings):
     trace_sse_poll_s: float = Field(default=0.5, gt=0, le=10)
     trace_sse_heartbeat_s: float = Field(default=15, gt=0, le=60)
     trace_sse_max_duration_s: float = Field(default=300, gt=0, le=3600)
+    trace_sse_recheck_s: float = Field(default=5, gt=0, le=60)
+    """How often an open job event stream re-checks the session and membership (revocation)."""
     """A stream closes after this long; the client resumes with Last-Event-ID (re-auth)."""
     trace_sse_max_streams: int = Field(default=200, ge=1, le=10_000)
     trace_sse_max_streams_per_tenant: int = Field(default=20, ge=1, le=10_000)

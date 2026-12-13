@@ -3069,6 +3069,19 @@
               }
             ]
           },
+          "display_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The member's name as their login provider gave it at their last sign-in (D-93). Null when unknown or empty. Read-only: never part of MembershipUpsert.",
+            "title": "Display Name"
+          },
           "membership_id": {
             "format": "uuid",
             "title": "Membership Id",
@@ -3162,6 +3175,80 @@
           "amount_minor"
         ],
         "title": "Money",
+        "type": "object"
+      },
+      "MyPlanDetail": {
+        "additionalProperties": false,
+        "description": "POST /analyses/{id}/my-plan (AI-11, D-94): the operator plan's ScenarioDetail, unchanged,\nplus the comparison with the analysis's recommended plan. A superset of ScenarioDetail: a\nclient that reads only ScenarioDetail fields is unaffected (additive).",
+        "properties": {
+          "added_edges": {
+            "default": [],
+            "description": "Edges that exist only in this scenario (e.g. a new TRANSFER after a transfer action).",
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "title": "Added Edges",
+            "type": "array"
+          },
+          "added_nodes": {
+            "default": [],
+            "description": "Nodes that exist only in this scenario (e.g. an inserted DEADHEAD leg).",
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "title": "Added Nodes",
+            "type": "array"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/ContrastiveExplanation",
+            "description": "Why the recommended plan (`chosen_plan_id`) rather than the operator's\n(`alternative_plan_id`): engine metrics of both and grounded statements."
+          },
+          "edge_overlay": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EdgeOverlay"
+            },
+            "title": "Edge Overlay",
+            "type": "array"
+          },
+          "matches_plan_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the operator's actions equal a plan the analysis already evaluated: that plan's\nid (its stored scenario is returned). Null for a new plan (id and source OPERATOR).",
+            "title": "Matches Plan Id"
+          },
+          "node_overlay": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NodeOverlay"
+            },
+            "title": "Node Overlay",
+            "type": "array"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/RecoveryPlan"
+          },
+          "result": {
+            "$ref": "#/components/schemas/SimulationResult"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ScenarioSummary"
+          }
+        },
+        "required": [
+          "summary",
+          "plan",
+          "result",
+          "comparison"
+        ],
+        "title": "MyPlanDetail",
         "type": "object"
       },
       "NetworkEntity": {
@@ -7116,7 +7203,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ScenarioDetail"
+                  "$ref": "#/components/schemas/MyPlanDetail"
                 }
               }
             },

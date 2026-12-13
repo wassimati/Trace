@@ -27,4 +27,17 @@ first) in a commit **before** the first live run; spread live runs over days wit
 limit exactly as AI-08 (`--cases`, combiner with identical conditions); publish all files,
 including invalid runs. Results are reported as measured, pass or fail.
 
-Status: **not run.** Harness not yet written; no request spent.
+Status: **not run; no request spent.** Harness committed: `bench/ai09.py` (offline tests
+`backend/tests/agents/test_ai09.py`; a live run refuses another model, a changed
+`strategist_v2.py` (sha256 pinned at 56565de8…) or a missing shared budget). The `--fake` run
+(FakeLLM, 18/18, not a result) only checks the harness.
+
+Interpretation fixed with the harness, before any run (the protocol's own words): a reply
+that fails validation is an answer, so the run is valid and its AI arm has no AI plan; the
+"best known plan" for menu coverage is the exhaustive enumeration's best (AI-08's
+certificate). Control budget = the AI arm's total evaluations, so the control also spends
+its no-action and greedy evaluations on top (in the control's favour).
+
+Menu coverage, computed 2026-12-12 before any request (deterministic): all 6 cases covered,
+best known EUR 65 in each, menu size 12. Note for reading the result later: on
+`v2_early_0745` the deterministic search alone stops at EUR 160 (AI-08 runs and `--fake`).

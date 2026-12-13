@@ -159,7 +159,7 @@ def api() -> dict:
             row(102, "AI requests (all processes, D-90/D-91)", 34),
             panel(
                 20,
-                "Model requests by outcome",
+                "Model requests by outcome (per last hour)",
                 [
                     (
                         "sum by (purpose, outcome) (increase(trace_llm_requests_total[1h]))",
@@ -189,7 +189,7 @@ def api() -> dict:
             ),
             panel(
                 22,
-                "Answers by source (live / recorded / rules fallback)",
+                "Answers by source, per last hour (live / recorded / rules fallback)",
                 [
                     (
                         "sum by (purpose, source) (increase(trace_ai_answers_total[1h]))",
@@ -202,7 +202,7 @@ def api() -> dict:
             ),
             panel(
                 23,
-                "AI plans: engine verdict",
+                "AI plans: engine verdict (per last 24 h)",
                 [
                     (
                         "sum by (verdict) (increase(trace_ai_candidates_total[24h]))",
@@ -215,7 +215,7 @@ def api() -> dict:
             ),
             panel(
                 24,
-                "AI vs TRACE search (per AI-assisted analysis)",
+                "AI vs TRACE search, per last 24 h (per AI-assisted analysis)",
                 [
                     (
                         "sum by (effect) (increase(trace_ai_search_effect_total[24h]))",

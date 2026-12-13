@@ -72,7 +72,7 @@ export function MembersPage() {
             practice={practice}
             onEdit={() => setSaved(null)}
             onSaved={(view) => {
-              setSaved(`Saved. ${sampleName(view.user_id) ?? 'This person'} is now: ${roleName(view.permissions)}.`)
+              setSaved(`Saved. ${sampleName(view.user_id) ?? view.display_name ?? 'This person'} is now: ${roleName(view.permissions)}.`)
               setEditing(null)
             }}
             onDone={() => setEditing(null)}
@@ -92,7 +92,7 @@ function MembersError({ error, onRetry }: { error: Error; onRetry: () => void })
 }
 
 function money(m: MembershipView['approval_limit']): string {
-  if (!m) return 'No limit'
+  if (!m) return 'Cannot approve' // D-85: no limit set = may not approve (server-enforced)
   return new Intl.NumberFormat('en-IE', { style: 'currency', currency: m.currency ?? 'EUR' }).format(
     m.amount_minor / 100,
   )
@@ -128,7 +128,12 @@ function MembersTable({
             return (
               <tr key={m.membership_id}>
                 <td className="px-5 py-2">
-                  {sampleName(m.user_id) ?? <code title={m.user_id}>{m.user_id.slice(0, 8)}…</code>}
+                  {sampleName(m.user_id) ??
+                    (m.display_name ? (
+                      <span title={m.user_id}>{m.display_name}</span>
+                    ) : (
+                      <code title={m.user_id}>{m.user_id.slice(0, 8)}…</code>
+                    ))}
                   {me && <span className="ml-2 text-muted-foreground">(you)</span>}
                 </td>
                 <td className="px-5 py-2">{roleName(m.permissions)}</td>
@@ -335,7 +340,7 @@ function MemberForm({
               value={limit}
               onChange={(e) => setLimit(e.target.value)}
               inputMode="decimal"
-              placeholder="Empty = no limit"
+              placeholder="Empty = cannot approve plans"
               aria-invalid={!validLimit}
               className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal"
             />

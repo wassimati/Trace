@@ -18,6 +18,8 @@ function renderAt(path: string) {
           { path: 'workspace/:runId', element: <h1>Workspace of a run</h1> },
           { path: 'guided/:runId/:step', element: <h1>Guided step</h1> },
           { path: 'account/orgs/:orgId', element: <h1>Members</h1> },
+          { path: 'account/orgs/:orgId/data', element: <h1>Data</h1> },
+          { path: 'account/orgs/:orgId/network', element: <h1>Network</h1> },
           { path: 'fleet', element: <h1>Fleet page</h1> },
           { path: 'report', element: <h1>Report page</h1> },
           { path: 'impact/:runId?', element: <h1>Impact page</h1> },
@@ -50,9 +52,23 @@ describe('AppShell', () => {
     const href = (name: string) => within(nav).getByRole('link', { name }).getAttribute('href')
     expect(within(nav).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
     expect(
-      ['Report incident', 'Impact', 'Plans', 'Proof', 'Fleet', 'Shipments', 'Hubs', 'The AI, honestly', 'Your team', '1-minute demo'].map(href),
-    ).toEqual(['/report', '/impact', '/plans', '/proof', '/fleet', '/shipments', '/hubs', '/ai', '/account', '/demo'])
+      ['Report incident', 'Decisions', 'Resilience', 'Fleet', 'Shipments', 'Hubs', 'Data', 'The AI, honestly', 'Your team', '1-minute demo'].map(href),
+    ).toEqual(['/report', '/decisions', '/resilience', '/fleet', '/shipments', '/hubs', '/data', '/ai', '/account', '/demo'])
     expect(screen.getByText('Semicolon Logistics (fictional)')).toBeInTheDocument()
+  })
+
+  it('highlights the entry of the organization page that is open, not "Your team"', () => {
+    renderAt('/account/orgs/o-1/data')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: 'Data' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Your team' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('highlights Fleet on the network page\'s trucks tab and Your team on a team page', () => {
+    renderAt('/account/orgs/o-1/network?tab=vehicles')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: 'Fleet' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Your team' })).not.toHaveAttribute('aria-current')
   })
 
   it('the top bar has one primary action, "Report incident", and no stepper outside an incident', () => {

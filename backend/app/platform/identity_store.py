@@ -117,6 +117,30 @@ def _money(minor: int | None, currency: str) -> Money | None:
     return None if minor is None else Money(amount_minor=minor, currency=currency.strip())
 
 
+def _refuse_stronger_member(caller: TenantContext, current) -> None:
+    """No demoting a member whose access reaches beyond the caller's (app/identity/orgs.py):
+    a permission the caller lacks, sites outside the caller's scope, or a higher approval limit.
+    Without this an admin limited to some sites, or with a lower limit, could cut back a member
+    with the same permissions but wider access (TEN-02 review, M-1)."""
+    stronger = set(current.permissions) - set(caller.permissions)
+    if stronger:
+        raise Forbidden(
+            "this member holds permissions you do not have", permissions=sorted(stronger)
+        )
+    if caller.site_ids is not None and (
+        current.site_ids is None or not set(current.site_ids) <= set(caller.site_ids)
+    ):
+        raise Forbidden("this member has access to sites outside your scope")
+    if current.approval_limit_minor is not None:
+        own = caller.approval_limit
+        if (
+            own is None
+            or own.currency != current.currency.strip()
+            or current.approval_limit_minor > own.amount_minor
+        ):
+            raise Forbidden("this member may approve more than you may")
+
+
 def _view(row) -> MembershipView:
     return MembershipView(
         membership_id=row.membership_id,
@@ -125,6 +149,7 @@ def _view(row) -> MembershipView:
         permissions=sorted(row.permissions),
         site_ids=None if row.site_ids is None else sorted(row.site_ids),
         approval_limit=_money(row.approval_limit_minor, row.currency),
+        display_name=getattr(row, "display_name", None) or None,
     )
 
 
@@ -204,9 +229,10 @@ class OrgStore:
         with tenant_tx(self.engine, tenant_id) as conn:
             rows = conn.execute(
                 text(
-                    "SELECT id AS membership_id, tenant_id, user_id, permissions, site_ids,"
-                    " approval_limit_minor, currency FROM memberships"
-                    " ORDER BY created_at DESC, id DESC LIMIT 500"
+                    "SELECT m.id AS membership_id, m.tenant_id, m.user_id, m.permissions,"
+                    " m.site_ids, m.approval_limit_minor, m.currency, u.display_name"
+                    " FROM memberships m LEFT JOIN users u ON u.id = m.user_id"
+                    " ORDER BY m.created_at DESC, m.id DESC LIMIT 500"
                 )
             ).all()
         return [_view(r) for r in rows]
@@ -224,16 +250,14 @@ class OrgStore:
         limit = body.approval_limit
         with tenant_tx(self.engine, caller.tenant_id) as conn:
             current = conn.execute(
-                text("SELECT permissions FROM memberships WHERE user_id = :u FOR UPDATE"),
+                text(
+                    "SELECT permissions, site_ids, approval_limit_minor, currency"
+                    " FROM memberships WHERE user_id = :u FOR UPDATE"
+                ),
                 {"u": body.user_id},
             ).first()
             if current is not None:
-                stronger = set(current.permissions) - set(caller.permissions)
-                if stronger:
-                    raise Forbidden(
-                        "this member holds permissions you do not have",
-                        permissions=sorted(stronger),
-                    )
+                _refuse_stronger_member(caller, current)
             row = conn.execute(
                 text(
                     "INSERT INTO memberships (id, tenant_id, user_id, permissions, site_ids,"

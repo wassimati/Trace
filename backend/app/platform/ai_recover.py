@@ -28,15 +28,18 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from app.agents.llm_port import FailureKind, ProviderUnavailable, Reply
 from app.domain.actions import PlanSource
 from app.engine.recover_run import ExtraCandidates, RecoverRun
 from app.engine.replay import LLMOutput
-from app.jobs.handlers import Finalize, JobContext
 from app.platform import llm_sources as src
 from app.platform.ai_metrics import AI
 from app.recovery.scoring import Evaluated, rank
+
+if TYPE_CHECKING:  # the job platform (SQLAlchemy) is not needed by benchmarks and replay
+    from app.jobs.handlers import Finalize, JobContext
 
 log = logging.getLogger("trace.ai")
 

@@ -79,6 +79,7 @@ describe('VulnerabilityView', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('not an engine result')
     expect(screen.queryAllByTestId('weak-spot')).toHaveLength(0)
     expect(screen.queryByText(/€/)).toBeNull()
+    expect(screen.queryByText(/simulations/)).toBeNull() // no engine counts either (RES-05 review)
   })
 })
 
@@ -90,6 +91,9 @@ describe('RobustnessView', () => {
     expect(within(rows[1]!).getByText('safest if unsure')).toBeInTheDocument()
     expect(within(rows[0]!).getByText('Do nothing')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: '90 min' })).toBeInTheDocument()
+    // RES-05 review: the cheapest cell is announced, not only bold (both columns: plan 2)
+    expect(within(rows[1]!).getAllByText('(cheapest for this duration)')).toHaveLength(2)
+    expect(within(rows[0]!).queryByText('(cheapest for this duration)')).toBeNull()
   })
 
   it('withholds figures that are not engine output', () => {
@@ -194,8 +198,14 @@ describe('Resilience page', () => {
       if (url.startsWith(`/api/v2/orgs/${ORG}/incidents`)) return json({ items: [], next_cursor: null })
       if (url === `/api/v2/orgs/${ORG}/vulnerabilities`) return json({ error: { code: 'NOT_FOUND', message: 'none', details: {} } }, 404)
       if (url === `/api/v2/orgs/${ORG}/analyses` && init.method === 'POST') {
-        keys.push(JSON.parse(String(init.body)).idempotency_key)
-        return json({ analysis_id: AN, kind: 'n1_scan', snapshot_hash: HASH, scenarios: [], job: { job_id: 'j', status: 'queued' } }, 202)
+        const key = JSON.parse(String(init.body)).idempotency_key as string
+        // like the server: a key it has seen returns that same run, here the failed one
+        const seen = keys.includes(key)
+        keys.push(key)
+        return json(
+          { analysis_id: AN, kind: 'n1_scan', snapshot_hash: HASH, scenarios: [], job: { job_id: 'j', status: seen ? 'failed' : 'queued' } },
+          seen ? 200 : 202,
+        )
       }
       if (url === `/api/v2/orgs/${ORG}/analyses/${AN}`)
         return json({ analysis_id: AN, kind: 'n1_scan', snapshot_hash: HASH, scenarios: [], job: { job_id: 'j', status: 'failed', error_code: 'X', error_message: 'boom' } })
@@ -206,7 +216,9 @@ describe('Resilience page', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Scan for weak spots' }))
     expect(await screen.findByText('Scan failed: boom')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Scan for weak spots' }))
-    await vi.waitFor(() => expect(keys).toHaveLength(2))
-    expect(keys[1]).toBe(`${keys[0]}-r1`)
+    // the failed run is skipped and a new one starts under the next key
+    await vi.waitFor(() => expect(keys).toHaveLength(3))
+    expect(keys[1]).toBe(keys[0])
+    expect(keys[2]).toBe(`${keys[0]}-r1`)
   })
 })

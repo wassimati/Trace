@@ -182,6 +182,22 @@ histogram_quantile(0.95, sum by (le, route) (rate(trace_http_request_duration_se
 (e.g. 1.22 for one event); `histogram_quantile` interpolates inside buckets (estimates, not
 measured maxima).
 
+### Alerts (RES-07)
+
+`ops/observability/alerts.yml`, loaded through `rule_files` in `prometheus.yml` and mounted by
+`compose.yaml` (profile `observability`). Ten rules in three groups: availability (API down,
+queue state unreadable, worker stalled > 2 min, > 5 % 5xx), jobs (oldest queued > 5 min,
+expired leases, worker database errors, > 3 failed jobs in 30 min) and AI (daily model budget
+used up: info; > 3 provider timeouts/errors in an hour). Thresholds are starting values, not
+measured SLOs. No Alertmanager is configured: firing alerts show on Prometheus `/alerts` and in
+Grafana; routing (e-mail, chat) is a deployment decision. Checks:
+
+```bash
+docker run --rm --entrypoint promtool -v "$PWD/ops/observability:/o:ro" \
+  prom/prometheus:v3.5.0 check rules /o/alerts.yml
+cd backend && uv run pytest tests/resilience/test_alerts.py   # names documented, file mounted
+```
+
 ## 6. OpenTelemetry traces (optional, OFF by default)
 
 Enabled only with `TRACE_OTEL_ENABLED=true` **and** the optional dependency group

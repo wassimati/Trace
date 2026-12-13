@@ -34,9 +34,8 @@ cd backend
 echo "SELECT trace_llm_used()" | docker exec -i trace-postgres-1 psql -U postgres -d trace -At
 # 0 -> about 20 requests available; each run uses about 2 (at most 4)
 
-TRACE_MAX_LLM_CALLS=4 \
-TRACE_DATABASE_URL="<the app role URL from .env / compose, never printed>" \
-uv run python ../bench/matrix.py --cases v2_late_0828,v2_transfer_25,v2_transfer_10
+# TRACE_DATABASE_URL (the shared budget) and the Gemini settings come from <repo>/.env
+TRACE_MAX_LLM_CALLS=4 uv run python ../bench/matrix.py --cases v2_late_0828,v2_transfer_25,v2_transfer_10
 ```
 
 9 runs, about 18 requests. Runs stopped by the limit are written as `BUDGET_EXHAUSTED` and
@@ -45,8 +44,7 @@ stay uncounted; repeat the same command for those cases on a later day.
 ## Day N+1
 
 ```bash
-TRACE_MAX_LLM_CALLS=4 TRACE_DATABASE_URL="..." \
-uv run python ../bench/matrix.py --cases v2_early_0745
+TRACE_MAX_LLM_CALLS=4 uv run python ../bench/matrix.py --cases v2_early_0745
 # plus any case of day N that still lacks valid runs, e.g. --cases v2_early_0745,v2_transfer_10
 ```
 

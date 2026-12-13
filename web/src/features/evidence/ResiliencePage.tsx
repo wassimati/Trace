@@ -3,12 +3,24 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiRequestError } from '@/api/client'
 import { isPractice } from '@/api/practice'
-import { getAnalysis, getMe, getRobustness, getVulnerabilities, listIncidents, listSnapshots, startReport } from '@/api/v2'
+import {
+  getAnalysis,
+  getMe,
+  getRobustness,
+  getSafetyEnvelope,
+  getVulnerabilities,
+  listIncidents,
+  listSnapshots,
+  startLive,
+  startReport,
+} from '@/api/v2'
 import { ME_KEY } from '@/features/account/keys'
+import { JobProgress } from '@/features/decision/JobProgress'
 import { Button } from '@/ui/primitives/button'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { RobustnessView } from './RobustnessView'
+import { SafetyEnvelopeView } from './SafetyEnvelopeView'
 import { VulnerabilityView } from './VulnerabilityView'
 
 const DONE = ['succeeded', 'failed', 'cancelled']
@@ -22,7 +34,8 @@ function useJob(orgId: string, analysisId: string | null) {
     queryFn: ({ signal }) => getAnalysis(orgId, analysisId!, { signal }),
     enabled: analysisId !== null,
     retry: false,
-    refetchInterval: (q) => (DONE.includes(q.state.data?.job.status ?? '') ? false : 1000),
+    // stop on a fetch error too: the page shows it with a retry instead of polling for ever
+    refetchInterval: (q) => (q.state.status === 'error' || DONE.includes(q.state.data?.job.status ?? '') ? false : 1000),
   })
 }
 
@@ -38,13 +51,6 @@ export function ResiliencePage() {
   const practice = isPractice()
   const me = useQuery({ queryKey: ME_KEY, queryFn: ({ signal }) => getMe({ signal }), retry: false })
   const canRun = (me.data?.memberships.find((m) => m.org_id === orgId)?.permissions ?? []).includes('analysis:run')
-  // A retry after a failed or cancelled run needs a new idempotency key (else: the same failed run).
-  const [attempts, setAttempts] = useState({ n1_scan: 0, robustness: 0 })
-  const nextAttempt = (kind: 'n1_scan' | 'robustness', status: string | undefined) => {
-    const n = status === 'failed' || status === 'cancelled' ? attempts[kind] + 1 : attempts[kind]
-    setAttempts((a) => ({ ...a, [kind]: n }))
-    return n
-  }
 
   const snapshots = useQuery({
     queryKey: ['v2', 'snapshots', orgId],
@@ -60,10 +66,17 @@ export function ResiliencePage() {
     retry: false,
     enabled: !practice,
   })
+  const envelope = useQuery({
+    queryKey: ['v2', 'safety-envelope', orgId],
+    queryFn: ({ signal }) => getSafetyEnvelope(orgId, { signal }),
+    retry: false,
+    enabled: !practice,
+  })
   const [scanId, setScanId] = useState<string | null>(null)
   const scanJob = useJob(orgId, scanId)
   const scan = useMutation({
-    mutationFn: () => startReport(orgId, 'n1_scan', active!.content_hash, undefined, nextAttempt('n1_scan', scanJob.data?.job.status)),
+    // a failed or cancelled earlier run is skipped, so the button always starts a live scan
+    mutationFn: () => startLive((n) => startReport(orgId, 'n1_scan', active!.content_hash, undefined, n)),
     onSuccess: (a) => setScanId(a.analysis_id),
   })
   const scanStatus = scanJob.data?.job.status
@@ -81,8 +94,7 @@ export function ResiliencePage() {
   const [robustId, setRobustId] = useState<string | null>(null)
   const robustJob = useJob(orgId, robustId)
   const robust = useMutation({
-    mutationFn: () =>
-      startReport(orgId, 'robustness', active!.content_hash, incident, nextAttempt('robustness', robustJob.data?.job.status)),
+    mutationFn: () => startLive((n) => startReport(orgId, 'robustness', active!.content_hash, incident, n)),
     onSuccess: (a) => setRobustId(a.analysis_id),
   })
   const robustReport = useQuery({
@@ -125,15 +137,28 @@ export function ResiliencePage() {
                 <Button onClick={() => scan.mutate()} disabled={scan.isPending || (scanId !== null && !DONE.includes(scanStatus ?? ''))}>
                   Scan for weak spots
                 </Button>
+              ) : me.isPending ? null : me.isError ? (
+                // RES-05 review: without /me the page cannot know the permissions; it must not
+                // claim the user lacks one
+                <p role="alert" className="text-sm text-danger">
+                  Your permissions could not be loaded: {message(me.error)}{' '}
+                  <Button variant="outline" size="sm" onClick={() => void me.refetch()}>
+                    Try again
+                  </Button>
+                </p>
               ) : (
                 <p role="note" className="text-sm text-muted-foreground">
                   You can read the reports. Running a scan or a duration check needs the "run analyses" permission
                   (analysis:run): ask an admin of your team.
                 </p>
               )}
-              {scanId && !DONE.includes(scanStatus ?? '') && (
-                <span role="status" className="text-sm text-muted-foreground">
-                  Scanning… {Math.round((scanJob.data?.job.progress ?? 0) * 100)}%
+              {scanStatus === 'cancelled' && <span className="text-sm text-muted-foreground">Scan cancelled.</span>}
+              {scanJob.isError && (
+                <span role="alert" className="text-sm text-danger">
+                  The scan could not be loaded: {message(scanJob.error)}{' '}
+                  <button type="button" className="underline" onClick={() => void scanJob.refetch()}>
+                    Try again
+                  </button>
                 </span>
               )}
               {scanStatus === 'failed' && (
@@ -147,6 +172,15 @@ export function ResiliencePage() {
                 </span>
               )}
             </div>
+            {scanJob.data && !DONE.includes(scanJob.data.job.status) && (
+              <JobProgress
+                orgId={orgId}
+                job={scanJob.data.job}
+                label="Scanning for weak spots…"
+                canCancel={canRun}
+                onCancelled={() => void scanJob.refetch()}
+              />
+            )}
             {vulns.data ? (
               <VulnerabilityView report={vulns.data} />
             ) : vulns.isError && !notFound(vulns.error) ? (
@@ -182,10 +216,20 @@ export function ResiliencePage() {
                 >
                   Check durations
                 </Button>
-                {robustId && !DONE.includes(robustJob.data?.job.status ?? '') && (
-                  <span role="status" className="text-sm text-muted-foreground">
-                    Checking…
+                {(robustJob.isError || robustReport.isError) && (
+                  <span role="alert" className="text-sm text-danger">
+                    {message(robustJob.error ?? robustReport.error)}{' '}
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={() => void (robustJob.isError ? robustJob.refetch() : robustReport.refetch())}
+                    >
+                      Try again
+                    </button>
                   </span>
+                )}
+                {robustJob.data?.job.status === 'cancelled' && (
+                  <span className="text-sm text-muted-foreground">Check cancelled.</span>
                 )}
                 {robustJob.data?.job.status === 'failed' && (
                   <span role="alert" className="text-sm text-danger">
@@ -198,9 +242,41 @@ export function ResiliencePage() {
                   </span>
                 )}
               </div>
+              {robustJob.data && !DONE.includes(robustJob.data.job.status) && (
+                <JobProgress
+                  orgId={orgId}
+                  job={robustJob.data.job}
+                  label="Checking durations…"
+                  canCancel={canRun}
+                  onCancelled={() => void robustJob.refetch()}
+                />
+              )}
               {robustReport.data && <RobustnessView report={robustReport.data} />}
             </div>
           )}
+
+          <div className="space-y-3">
+            {envelope.data ? (
+              <SafetyEnvelopeView envelope={envelope.data} />
+            ) : envelope.isError && !notFound(envelope.error) ? (
+              <p role="alert" className="text-sm text-danger">
+                {message(envelope.error)}
+              </p>
+            ) : (
+              !envelope.isLoading && (
+                <div>
+                  <h2 className="text-lg font-semibold">Safety margins</h2>
+                  <p className="text-sm text-muted-foreground">
+                    No safety-margin check on this snapshot yet. Start one from a checked incident on the{' '}
+                    <Link to={`/account/orgs/${encodeURIComponent(orgId)}/decisions`} className="font-medium text-primary hover:underline">
+                      Decisions page
+                    </Link>{' '}
+                    ("Check safety margins").
+                  </p>
+                </div>
+              )
+            )}
+          </div>
         </>
       )}
     </div>

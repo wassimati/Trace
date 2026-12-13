@@ -27,7 +27,7 @@ export function RobustnessView({ report }: { report: RobustnessReport }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="mb-2 text-left text-muted-foreground">
-              Cost of the day per plan, for each {param.toLowerCase()} (minutes). Bold = cheapest in that column.
+              Cost of the day per plan, for each {param.toLowerCase()} (minutes). ★ = cheapest in that column.
             </caption>
             <thead>
               <tr className="border-b border-border text-left">
@@ -56,6 +56,15 @@ export function RobustnessView({ report }: { report: RobustnessReport }) {
                     {r.costs.map((c, col) => (
                       <td key={col} className={cn('py-1 pr-3 text-right', best[col] === i && 'font-bold')}>
                         {eur(c)}
+                        {/* RES-05 review: not by weight alone */}
+                        {best[col] === i && (
+                          <>
+                            <span aria-hidden="true" className="ml-1 text-xs text-primary">
+                              ★
+                            </span>
+                            <span className="sr-only"> (cheapest for this duration)</span>
+                          </>
+                        )}
                       </td>
                     ))}
                     <td className="py-1 text-right">{eur(r.max_regret)}</td>

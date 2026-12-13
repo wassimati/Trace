@@ -21,6 +21,7 @@ import {
   listOrgs,
   listSnapshots,
   reportIncident,
+  startLive,
 } from '@/api/v2'
 import { ME_KEY, ORGS_KEY } from '@/features/account/keys'
 import { PracticeBanner } from '@/features/account/PracticeBanner'
@@ -28,6 +29,9 @@ import { Button } from '@/ui/primitives/button'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { DecisionAi } from './DecisionAi'
+import { AckLinks } from './AckLinks'
+import { JobProgress } from './JobProgress'
+import { SafetyEnvelopePanel } from '@/features/evidence/SafetyEnvelopePanel'
 import { aiErrorText, describeDraft, describeIncident } from './describeIncident'
 
 const eur = (minor: number, currency = 'EUR') =>
@@ -102,7 +106,7 @@ export function DecisionsPage() {
               canRun={perms.includes('analysis:run')}
             />
           )}
-          {perms.includes('decision:read') && <DecisionLog orgId={orgId} />}
+          {perms.includes('decision:read') && <DecisionLog orgId={orgId} canManage={perms.includes('decision:approve')} />}
         </>
       )}
     </div>
@@ -373,8 +377,10 @@ function IncidentCard({
   const [analysisId, setAnalysisId] = useState<string | null>(null)
   const [mode, setMode] = useState<AnalysisMode>('deterministic')
   const start = useMutation({
-    mutationFn: (m: AnalysisMode) => analyzeIncident(orgId, incident.incident_uuid, active.content_hash, m),
-    onSuccess: (a, m) => {
+    // a failed or cancelled earlier check is skipped: the button always gives a live or finished one
+    mutationFn: ({ m }: { m: AnalysisMode; retry: boolean }) =>
+      startLive((n) => analyzeIncident(orgId, incident.incident_uuid, active.content_hash, m, n)),
+    onSuccess: (a, { m }) => {
       setMode(m)
       setAnalysisId(a.analysis_id)
     },
@@ -385,13 +391,13 @@ function IncidentCard({
         <p className="font-medium">{describeIncident(incident)}</p>
         {!analysisId && (
           <span className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => start.mutate('deterministic')} disabled={start.isPending}>
+            <Button size="sm" onClick={() => start.mutate({ m: 'deterministic', retry: false })} disabled={start.isPending}>
               Find fixes
             </Button>
             <Button
               size="sm"
               variant="outline"
-              onClick={() => start.mutate('ai_assisted')}
+              onClick={() => start.mutate({ m: 'ai_assisted', retry: false })}
               disabled={start.isPending}
               title="TRACE's own search plus plans proposed by the AI model. Every plan is checked by the engine."
             >
@@ -409,10 +415,11 @@ function IncidentCard({
         <Analysis
           orgId={orgId}
           analysisId={analysisId}
+          incidentUuid={incident.incident_uuid}
           active={active}
           canApprove={canApprove}
           canRun={canRun}
-          onRecheck={() => start.mutate(mode)}
+          onRecheck={(retry) => start.mutate({ m: mode, retry })}
           rechecking={start.isPending}
         />
       )}
@@ -423,6 +430,7 @@ function IncidentCard({
 function Analysis({
   orgId,
   analysisId,
+  incidentUuid,
   active,
   canApprove,
   canRun,
@@ -431,10 +439,12 @@ function Analysis({
 }: {
   orgId: string
   analysisId: string
+  incidentUuid: string
   active: SnapshotSummary
   canApprove: boolean
   canRun: boolean
-  onRecheck: () => void
+  /** retry: the last check failed or was cancelled, so ask for a new one */
+  onRecheck: (retry: boolean) => void
   rechecking: boolean
 }) {
   const queryClient = useQueryClient()
@@ -442,7 +452,8 @@ function Analysis({
     queryKey: ['v2', 'analysis', orgId, analysisId],
     queryFn: ({ signal }) => getAnalysis(orgId, analysisId, { signal }),
     retry: false,
-    refetchInterval: (q) => (['succeeded', 'failed', 'cancelled'].includes(q.state.data?.job.status ?? '') ? false : 1000),
+    refetchInterval: (q) =>
+      q.state.status === 'error' || ['succeeded', 'failed', 'cancelled'].includes(q.state.data?.job.status ?? '') ? false : 1000,
   })
   const [staleFromServer, setStaleFromServer] = useState<string[] | null>(null)
   const approve = useMutation({
@@ -474,8 +485,29 @@ function Analysis({
       </p>
     )
   if (!a) return <LoadingState label="Starting the check…" />
-  if (a.job.status === 'failed') return <p className="mt-3 text-sm text-destructive">The check failed: {a.job.error_message}</p>
-  if (a.job.status !== 'succeeded') return <LoadingState label="TRACE is testing the fixes…" />
+  if (a.job.status === 'failed' || a.job.status === 'cancelled')
+    return (
+      <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+        <p className={a.job.status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}>
+          {a.job.status === 'failed' ? `The check failed: ${a.job.error_message ?? a.job.error_code ?? ''}` : 'The check was cancelled.'}
+        </p>
+        {canRun && (
+          <Button size="sm" variant="outline" onClick={() => onRecheck(true)} disabled={rechecking}>
+            <RefreshCw aria-hidden /> Check again
+          </Button>
+        )}
+      </div>
+    )
+  if (a.job.status !== 'succeeded')
+    return (
+      <JobProgress
+        orgId={orgId}
+        job={a.job}
+        label="TRACE is testing the fixes…"
+        canCancel={canRun}
+        onCancelled={() => void analysis.refetch()}
+      />
+    )
 
   const ai = analysisAi(a)
   const stale = staleFromServer !== null || a.snapshot_hash !== active.content_hash
@@ -500,7 +532,7 @@ function Analysis({
               'Check it again before approving.'
             )}
           </span>
-          <Button size="sm" variant="outline" onClick={onRecheck} disabled={rechecking}>
+          <Button size="sm" variant="outline" onClick={() => onRecheck(false)} disabled={rechecking}>
             <RefreshCw aria-hidden /> Check again
           </Button>
         </div>
@@ -538,12 +570,23 @@ function Analysis({
           Not approved: {approve.error.message}
         </p>
       )}
+      {!stale && a.recommended_plan_id && (
+        <SafetyEnvelopePanel
+          orgId={orgId}
+          snapshotHash={a.snapshot_hash}
+          incidentUuid={incidentUuid}
+          analysisId={a.analysis_id}
+          planId={a.recommended_plan_id}
+          canRun={canRun}
+        />
+      )}
       {!stale && <DecisionAi orgId={orgId} analysis={a} canRun={canRun} />}
     </div>
   )
 }
 
-function DecisionLog({ orgId }: { orgId: string }) {
+function DecisionLog({ orgId, canManage }: { orgId: string; canManage: boolean }) {
+  const [open, setOpen] = useState<string | null>(null)
   const log = useQuery({ queryKey: ['v2', 'decisions', orgId], queryFn: ({ signal }) => listDecisions(orgId, { signal }), retry: false })
   if (log.isPending) return <LoadingState label="Loading approved plans…" />
   if (log.isError)
@@ -556,13 +599,26 @@ function DecisionLog({ orgId }: { orgId: string }) {
       </h2>
       <ul className="divide-y divide-border">
         {log.data.map((d) => (
-          <li key={d.decision_id} className="flex flex-wrap justify-between gap-3 px-5 py-2 text-sm">
-            <span className="font-medium">
-              #{d.sequence} · {d.plan_id} · {eur(d.objective.amount_minor, d.objective.currency ?? 'EUR')}
-            </span>
-            <span className="text-muted-foreground">
-              {d.status.toLowerCase()} · {new Date(d.approved_at).toLocaleString()}
-            </span>
+          <li key={d.decision_id}>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-2 text-sm">
+              <span className="font-medium">
+                #{d.sequence} · {d.plan_id} · {eur(d.objective.amount_minor, d.objective.currency ?? 'EUR')}
+              </span>
+              <span className="flex flex-wrap items-center gap-3 text-muted-foreground">
+                {d.status.toLowerCase()} · {new Date(d.approved_at).toLocaleString()}
+                {d.status === 'APPROVED' && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-expanded={open === d.decision_id}
+                    onClick={() => setOpen(open === d.decision_id ? null : d.decision_id)}
+                  >
+                    Driver links
+                  </Button>
+                )}
+              </span>
+            </div>
+            {open === d.decision_id && <AckLinks orgId={orgId} decisionId={d.decision_id} canManage={canManage} />}
           </li>
         ))}
       </ul>

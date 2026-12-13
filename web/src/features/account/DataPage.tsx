@@ -4,7 +4,18 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { isPractice, practiceApi } from '@/api/practice'
 import type { ImportValidationReport, NetworkEntity } from '@/api/types'
-import { activateSnapshot, compileSnapshot, getMe, listOrgs, listSnapshots, uploadImport, waitForImport } from '@/api/v2'
+import {
+  activateSnapshot,
+  compileSnapshot,
+  getMe,
+  listOrgs,
+  listSnapshots,
+  uploadImport,
+  validateSnapshot,
+  waitForImport,
+} from '@/api/v2'
+import { ApiRequestError } from '@/api/client'
+import { OutsideData } from './OutsideData'
 import { Button } from '@/ui/primitives/button'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
@@ -51,7 +62,7 @@ export function DataPage() {
   const orgs = useQuery({ queryKey: ORGS_KEY, queryFn: ({ signal }) => listOrgs({ signal }), retry: false })
   const org = orgs.data?.find((o) => o.org_id === orgId)
   const perms = me.data?.memberships.find((m) => m.org_id === orgId)?.permissions ?? []
-  const [report, setReport] = useState<ImportValidationReport | null>(null)
+  const [report, setReport] = useState<{ report: ImportValidationReport; checkOnly: boolean } | null>(null)
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
@@ -62,25 +73,47 @@ export function DataPage() {
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Data{org ? ` of ${org.name}` : ''}</h1>
       </div>
       {isPractice() && <PracticeBanner>Pick a sample file. The results are the real checker's saved answers.</PracticeBanner>}
-      {perms.includes('import:run') && <ImportBox orgId={orgId} onReport={setReport} />}
-      {report && <Report report={report} />}
+      {perms.includes('import:run') && <ImportBox orgId={orgId} onReport={(r, checkOnly) => setReport({ report: r, checkOnly })} />}
+      {report && <Report report={report.report} checkOnly={report.checkOnly} />}
       <Snapshots orgId={orgId} canActivate={perms.includes('snapshot:activate')} />
+      {!isPractice() && (
+        <OutsideData orgId={orgId} canSeeProviders={perms.includes('integration:admin')} canSeePrices={perms.includes('network:read')} />
+      )}
     </div>
   )
 }
 
-function ImportBox({ orgId, onReport }: { orgId: string; onReport: (r: ImportValidationReport) => void }) {
+function ImportBox({
+  orgId,
+  onReport,
+}: {
+  orgId: string
+  onReport: (r: ImportValidationReport, checkOnly: boolean) => void
+}) {
   const queryClient = useQueryClient()
   const [file, setFile] = useState<File | null>(null)
   const [entity, setEntity] = useState<NetworkEntity>('vehicles')
   const done = (r: ImportValidationReport) => {
-    onReport(r)
+    onReport(r, false)
     void queryClient.invalidateQueries({ queryKey: ['v2', 'snapshots', orgId] })
     void queryClient.invalidateQueries({ queryKey: ['v2', 'network', orgId] })
   }
   const run = useMutation({
     mutationFn: async () => waitForImport(orgId, await uploadImport(orgId, file!, entity)),
     onSuccess: done,
+  })
+  // A whole-network JSON file can be checked first without saving anything (PLT-02 validate).
+  const check = useMutation({
+    mutationFn: async () => {
+      let doc: unknown
+      try {
+        doc = JSON.parse(await file!.text())
+      } catch {
+        throw new ApiRequestError(422, 'SCHEMA_INVALID', 'This is not a JSON file: check it is the whole-network export.')
+      }
+      return validateSnapshot(orgId, doc)
+    },
+    onSuccess: (r) => onReport(r, true),
   })
   const csv = file?.name.toLowerCase().endsWith('.csv') ?? false
   const submit = (e: FormEvent) => {
@@ -108,7 +141,7 @@ function ImportBox({ orgId, onReport }: { orgId: string; onReport: (r: ImportVal
               type="file"
               accept=".json,.csv,application/json,text/csv"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="text-sm font-normal"
+              className="text-sm font-normal text-muted-foreground file:mr-3 file:h-9 file:cursor-pointer file:rounded-md file:border file:border-input file:bg-background file:px-3 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted"
             />
           </label>
           {csv && (
@@ -127,6 +160,11 @@ function ImportBox({ orgId, onReport }: { orgId: string; onReport: (r: ImportVal
               </select>
             </label>
           )}
+          {file && !csv && (
+            <Button type="button" variant="outline" disabled={check.isPending || run.isPending} onClick={() => check.mutate()}>
+              {check.isPending ? 'Checking…' : 'Check only'}
+            </Button>
+          )}
           <Button type="submit" disabled={!file || run.isPending}>
             <Upload aria-hidden /> {run.isPending ? 'Checking…' : 'Upload and check'}
           </Button>
@@ -137,11 +175,16 @@ function ImportBox({ orgId, onReport }: { orgId: string; onReport: (r: ImportVal
           {run.error.message}
         </p>
       )}
+      {check.isError && (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          {check.error.message}
+        </p>
+      )}
     </section>
   )
 }
 
-function Report({ report }: { report: ImportValidationReport }) {
+function Report({ report, checkOnly }: { report: ImportValidationReport; checkOnly: boolean }) {
   return (
     <section aria-labelledby="report-h" className="rounded-md border border-border-strong bg-card">
       <h2
@@ -153,7 +196,9 @@ function Report({ report }: { report: ImportValidationReport }) {
       >
         {report.valid ? <CircleCheck aria-hidden className="size-5" /> : <CircleAlert aria-hidden className="size-5" />}
         {report.valid
-          ? 'The file is good. A new snapshot is ready to switch on.'
+          ? checkOnly
+            ? 'The file is good. Nothing was saved: upload it to make a snapshot.'
+            : 'The file is good. A new snapshot is ready to switch on.'
           : `${report.errors} ${report.errors === 1 ? 'mistake' : 'mistakes'} to fix. Nothing was saved.`}
       </h2>
       <div className="space-y-3 p-5">

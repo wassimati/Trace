@@ -49,6 +49,10 @@ export const routes: RouteObject[] = [
           { path: 'account', element: <AccountPage /> },
           // menu items: the matching page of the organization the user works in
           { path: 'report', element: <OrgShortcut title="Report incident" to="decisions#report" /> },
+          { path: 'decisions', element: <OrgShortcut title="Decisions" to="decisions" /> },
+          { path: 'resilience', element: <OrgShortcut title="Resilience" to="resilience" /> },
+          { path: 'data', element: <OrgShortcut title="Data" to="data" /> },
+          // older menu entries and links: the same Decisions page
           { path: 'impact/:runId?', element: <OrgShortcut title="Impact" to="decisions" /> },
           { path: 'plans/:runId?', element: <OrgShortcut title="Plans" to="decisions" /> },
           { path: 'proof/:runId?', element: <OrgShortcut title="Proof" to="decisions" /> },

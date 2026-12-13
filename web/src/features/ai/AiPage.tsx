@@ -172,7 +172,9 @@ function BenchmarkResults({ report }: { report: BenchmarkReport }) {
         </Finding>
       </div>
 
-      <div className="overflow-x-auto rounded-md border border-border-strong bg-card">
+      {/* relative: keeps the absolutely positioned sr-only caption inside the scroll box (else
+          it widens the page on phones) */}
+      <div className="relative overflow-x-auto rounded-md border border-border-strong bg-card">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">Cost of each approach per test case, computed by the engine</caption>
           <thead className="bg-panel-header">

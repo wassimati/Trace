@@ -6,7 +6,8 @@ outcome changes (feasibility, critical breaches or objective €). FEATURE_SPECS
 
 Delay is injected with engine v1's own HOLD_DEPARTURE on the inbound leg, set to the leg's
 current delay plus d: a hold fixes the earliest departure at planned + hold, so the inbound leg
-departs exactly d minutes later than in the plan. Then:
+departs exactly d minutes later than in the plan. The injected hold's own fee is not a
+consequence of the delay, so it is taken out of every compared and reported objective. Then:
 
 1. evaluate a coarse grid d = 0, step, 2·step, … up to the probe limit;
 2. if the outcome is monotone over the grid (unchanged, then changed and never back), bisect
@@ -61,12 +62,17 @@ def connections(world: World, plan: RecoveryPlan) -> list[tuple[str, str]]:
     return sorted(pairs)
 
 
-def _outcome(r: SimulationResult) -> tuple[bool, int, int]:
-    return (r.feasible, r.metrics.critical_breaches, to_minor(r.metrics.objective_eur, "objective"))
+def _outcome(r: SimulationResult, probe_fee: float = 0.0) -> tuple[bool, int, int]:
+    """(feasible, critical breaches, objective in minor units). `probe_fee` is the action cost
+    the probe itself added: the injected HOLD_DEPARTURE only models a late arrival, so its own
+    hold fee is not a consequence of the delay and is taken out (RES-03 review: with any hold
+    fee > 0 every connection otherwise "changed" at 1 minute)."""
+    objective = to_minor(r.metrics.objective_eur - probe_fee, "objective")
+    return (r.feasible, r.metrics.critical_breaches, objective)
 
 
-def _point(d: int, r: SimulationResult) -> EnvelopePoint:
-    feasible, breaches, objective = _outcome(r)
+def _point(d: int, r: SimulationResult, probe_fee: float = 0.0) -> EnvelopePoint:
+    feasible, breaches, objective = _outcome(r, probe_fee)
     return EnvelopePoint(
         delay_min=d,
         feasible=feasible,
@@ -110,8 +116,19 @@ class _Probe:
             self.cache[d] = self.engine.evaluate(self.world, self.incident, variant)
         return self.cache[d]
 
+    def fee(self, d: int) -> float:
+        """Action cost the injected hold added at delay d (0 at d = 0, or when the plan already
+        holds this leg: the probe then only lengthens that hold)."""
+        return max(0.0, self.at(d).metrics.action_cost_eur - self.base.metrics.action_cost_eur)
+
+    def outcome(self, d: int) -> tuple[bool, int, int]:
+        return _outcome(self.at(d), self.fee(d))
+
+    def point(self, d: int) -> EnvelopePoint:
+        return _point(d, self.at(d), self.fee(d))
+
     def unchanged(self, d: int) -> bool:
-        return _outcome(self.at(d)) == _outcome(self.base)
+        return self.outcome(d) == _outcome(self.base)
 
 
 def _binding(base: SimulationResult, changed: SimulationResult, target: str) -> str:
@@ -142,7 +159,7 @@ def _unavailable(source: str, target: str, reason: str) -> ConnectionEnvelope:
 
 def _probe_connection(probe: _Probe, source: str, target: str, room: int, step: int):
     points = [*range(0, room, step), room]
-    grid = tuple(_point(d, probe.at(d)) for d in points)
+    grid = tuple(probe.point(d) for d in points)
     changed = [not probe.unchanged(d) for d in points]
     common = {
         "source_leg_id": source,
@@ -178,7 +195,7 @@ def _probe_connection(probe: _Probe, source: str, target: str, room: int, step: 
         status=EnvelopeStatus.THRESHOLD,
         absorbable_delay_min=lo,
         binding_constraint=_binding(probe.base, probe.at(hi), target),
-        first_changed=_point(hi, probe.at(hi)),
+        first_changed=probe.point(hi),
         evaluations_used=len(probe.cache),
     )
 

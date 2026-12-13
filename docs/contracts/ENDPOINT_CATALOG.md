@@ -47,7 +47,7 @@ Rules for every v2 endpoint:
 | POST | `/api/v2/orgs/{org_id}/analyses` | analysis:run | CreateAnalysis | AnalysisView | 202 | 401, 403, 409, 422, 429 | no | body idempotency_key | snapshot_hash is the active snapshot | ENG-05 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}` | analysis:read | — | AnalysisView | 200 | 401, 403, 404 | no | — | — | ENG-05 / Wassim | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/scenarios/{scenario_id}` | analysis:read | — | ScenarioDetail | 200 | 401, 403, 404 | no | — | — | ENG-05 / Wassim | IMPLEMENTED |
-| POST | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/my-plan` | analysis:run | RecoveryPlan | ScenarioDetail | 200 | 401, 403, 404, 409, 422 | no | — | — | AI-11 / Soultane | IMPLEMENTED |
+| POST | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/my-plan` | analysis:run | RecoveryPlan | MyPlanDetail | 200 | 401, 403, 404, 409, 422 | no | — | — | AI-11 / Soultane | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/why-not/{plan_id}` | analysis:read | — | ContrastiveExplanation | 200 | 401, 403, 404 | no | — | — | AI-10 / Soultane | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/attribution/{plan_id}` | analysis:read | — | ActionAttribution | 200 | 401, 403, 404 | no | — | — | AI-10 / Soultane | IMPLEMENTED |
 | GET | `/api/v2/orgs/{org_id}/analyses/{analysis_id}/robustness` | analysis:read | — | RobustnessReport | 200 | 401, 403, 404 | no | — | — | RES-04 / Aya 2 | IMPLEMENTED |

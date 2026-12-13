@@ -431,3 +431,38 @@ def test_metrics_have_bounded_labels(client, member, tenants):
     assert "trace_sse_streams 0" in text_
     assert str(a) not in text_ and str(b) not in text_
     assert 'route="/api/v2/orgs/{org_id}/jobs"' in text_  # templates, never raw ids
+
+
+def test_sse_ends_when_the_membership_is_revoked_mid_stream(make_client, member, tenants, engines):
+    """security-tenancy.md: revoking a membership ends an open event stream (RES-06 finding)."""
+    from sqlalchemy import text
+
+    a, _ = tenants
+    client = make_client(
+        trace_sse_heartbeat_s=0.1, trace_sse_max_duration_s=30, trace_sse_recheck_s=0.2
+    )
+    cookies = member(a)
+    user = cookies["Cookie"].split("dev.", 1)[1]
+    job = client.post(jobs_url(a), json=smoke("sse-revoke-01"), headers=cookies).json()["job_id"]
+    _, migrator = engines
+
+    def revoke() -> None:
+        with migrator.begin() as c:
+            c.execute(text("DELETE FROM memberships WHERE user_id = :u"), {"u": user})
+
+    timer = threading.Timer(0.5, revoke)
+    started = time.monotonic()
+    timer.start()
+    with client.stream(
+        "GET", jobs_url(a, job, "events"), headers={**cookies, "Accept": "text/event-stream"}
+    ) as r:
+        records = sse(r)
+    timer.join()
+    elapsed = time.monotonic() - started
+    assert event_ids(records) == [1]  # QUEUED; nobody works on the job
+    assert elapsed < 5, elapsed  # ended by the revocation, not by the 30 s maximum
+    # and a reconnect is refused
+    again = client.get(
+        jobs_url(a, job, "events"), headers={**cookies, "Accept": "text/event-stream"}
+    )
+    assert again.status_code == 404
