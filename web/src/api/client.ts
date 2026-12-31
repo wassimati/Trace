@@ -15,6 +15,7 @@ import { getDataMode } from './mode'
 import { SseParser } from './sse'
 import type {
   ApiError,
+  BenchmarkReport,
   Incident,
   ScenarioSummary,
   CreateRunRequest,
@@ -124,6 +125,16 @@ async function sessionRequest<T>(path: string, init: RequestInit = {}): Promise<
 export function getHealth(): Promise<HealthResponse> {
   if (isMock()) return fromMock((m) => m.health())
   return request<HealthResponse>('/health')
+}
+
+/**
+ * The latest real benchmark report (bench/run.py on the deterministic engine, origin ENGINE).
+ * Mock mode has no benchmark: fixtures are never presented as engine results, so it answers
+ * NOT_FOUND like a backend where no benchmark has been run.
+ */
+export async function getLatestBenchmark({ signal }: RequestOptions = {}): Promise<BenchmarkReport> {
+  if (isMock()) throw new ApiRequestError(404, 'NOT_FOUND', 'Benchmarks come from the backend only (mock mode has none)')
+  return request<BenchmarkReport>('/benchmarks/latest', { signal })
 }
 
 export interface CreateRunOptions {
@@ -267,6 +278,8 @@ export async function streamEvents(runId: string, options: StreamEventsOptions):
 
 /** The T-07 story told on the Overview: the incident, the no-action baseline, the recommendation. */
 export interface DemoStory {
+  /** The demo run (in the Overview's own session: read its details with getDemoScenario). */
+  runId: string
   incident: Incident
   baseline: ScenarioSummary
   /** The feasible greedy plan, if the run evaluated one. */
@@ -279,7 +292,7 @@ function demoStoryFrom(run: RunView): DemoStory | null {
   const recommended = run.candidates.find((s) => s.scenario_id === run.recommendation?.scenario_id)
   if (run.status !== 'COMPLETED' || !run.incident || !run.baseline || !recommended) return null
   const greedy = run.candidates.find((s) => s.source === 'GREEDY' && s.feasible) ?? null
-  return { incident: run.incident, baseline: run.baseline, greedy, recommended }
+  return { runId: run.run_id, incident: run.incident, baseline: run.baseline, greedy, recommended }
 }
 
 /** The Overview's own session: its run never counts against the user's one-run-per-session cap. */
@@ -358,6 +371,19 @@ export async function getDemoWorld({ signal }: RequestOptions = {}): Promise<Wor
     sessionStorage.removeItem(DEMO_SESSION_KEY)
     return read()
   }
+}
+
+/** A scenario of the Overview's demo run (DemoStory.runId), read with the demo session. */
+export async function getDemoScenario(
+  runId: string,
+  scenarioId: string,
+  { signal }: RequestOptions = {},
+): Promise<ScenarioDetail> {
+  if (isMock()) return fromMock((m) => m.getScenario(runId, scenarioId))
+  return request<ScenarioDetail>(`/runs/${encodeURIComponent(runId)}/scenarios/${encodeURIComponent(scenarioId)}`, {
+    signal,
+    headers: { 'X-Trace-Session': await demoSession() },
+  })
 }
 
 export async function getDemoStory(incident: Incident, { signal }: RequestOptions = {}): Promise<DemoStory | null> {

@@ -140,6 +140,731 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/acknowledgements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Driver acknowledges an instruction (signed link; token in the body)
+         * @description Permission: none (public link). Idempotency: repeatable. Pagination: none. Ticket: TEN-08. No login. The token goes in the body (never in the URL path). Pressing again returns the first time. Acknowledgement = receipt confirmed, not proof of execution.
+         */
+        post: operations["acknowledge_api_v2_acknowledgements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** API v2 status and endpoint implementation matrix */
+        get: operations["v2_health_api_v2_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current user and memberships
+         * @description Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-02. The signed-in user and their memberships (401 without a session).
+         */
+        get: operations["get_me_api_v2_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Organizations the user belongs to
+         * @description Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-03. Organizations the caller is a member of, newest first.
+         */
+        get: operations["list_orgs_api_v2_orgs_get"];
+        put?: never;
+        /**
+         * Create an organization (creator becomes org:admin)
+         * @description Permission: `none (signed-in user)`. Idempotency: n/a. Pagination: none. Ticket: TEN-03. Creates an organization; the caller becomes its member with every permission and the deployment's creator approval limit (none by default: may not approve). Requires the X-TRACE-CSRF: 1 header.
+         */
+        post: operations["create_org_api_v2_orgs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a recover / N-1 / robustness analysis
+         * @description Permission: `analysis:run`. Idempotency: body idempotency_key. Pagination: none. Ticket: ENG-05. kind `recover` runs the deterministic recover analysis on the worker (no action, greedy, bounded beam search, ranked: the best evaluated feasible alternative, never a claimed optimum); it needs `incident_uuid`. `n1_scan` (no `incident_uuid`, else 422) and `robustness` (needs `incident_uuid`) run on the worker and store one typed report as `job.result.report` (schema analysis.<kind>/1). `safety_envelope` (RES-03) needs `incident_uuid` and `plan` (a scenario of a succeeded recover analysis of that incident and snapshot; 422 UNKNOWN_PLAN otherwise). Each report kind answers 501 NOT_IMPLEMENTED until its computation is registered (RES-02 / RES-04, Aya 2). 202: new analysis with its queued job; 200: idempotent replay (same key, same request); 409 IDEMPOTENCY_CONFLICT, SNAPSHOT_NOT_ACTIVE, NO_ACTIVE_SNAPSHOT, INCIDENT_SNAPSHOT_MISMATCH; 422 UNKNOWN_INCIDENT; 429 too many active jobs. Follow progress with GET /jobs/{job.job_id}/events (SSE).
+         */
+        post: operations["create_analysis_api_v2_orgs__org_id__analyses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/analyses/{analysis_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Analysis with verified scenarios, Pareto set, coverage
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: ENG-05. While the job runs, `scenarios` is empty; they appear, all at once, when `job.status` is `succeeded`. Provenance (origin, snapshot hash, engine version), search budget and usage, unchecked loads and not-modelled inputs are in `job.result` (schema analysis.recover/1). For `n1_scan` and `robustness`, `scenarios` stays empty and the typed report is `job.result.report` (schema analysis.<kind>/1). `pareto` and `coverage` are not produced by ENG-05 (AI-* tickets).
+         */
+        get: operations["get_analysis_api_v2_orgs__org_id__analyses__analysis_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/analyses/{analysis_id}/attribution/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Per-action contribution
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: AI-10. Leave-one-out: for each action of the plan, how much more the plan would cost (and how many more critical breaches) without it, evaluated by the engine. 422 PLAN_INFEASIBLE for a plan that is not allowed.
+         */
+        get: operations["attribute_plan_api_v2_orgs__org_id__analyses__analysis_id__attribution__plan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/analyses/{analysis_id}/my-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate an operator-built plan
+         * @description Permission: `analysis:run`. Idempotency: n/a. Pagination: none. Ticket: AI-11. Evaluates the operator's own actions (`actions`; `id` and `source` are set by the server: OPERATOR) on the analysis's snapshot and incident, read-only. An invalid plan comes back infeasible with the engine's typed violations. Not stored, not approvable: to approve it, it must come out of an analysis.
+         */
+        post: operations["my_plan_api_v2_orgs__org_id__analyses__analysis_id__my_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/analyses/{analysis_id}/robustness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Robust grid over uncertain durations
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: RES-04. 404 until the `robustness` analysis has succeeded.
+         */
+        get: operations["robustness_report_api_v2_orgs__org_id__analyses__analysis_id__robustness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/analyses/{analysis_id}/scenarios/{scenario_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scenario detail
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: ENG-05. The v1-shaped ScenarioDetail (plan, result with timings, events and causal paths, graph overlay). Money in the detail is in EUR for display; the authoritative figures are the integer `metrics` of the analysis scenario.
+         */
+        get: operations["get_scenario_api_v2_orgs__org_id__analyses__analysis_id__scenarios__scenario_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/analyses/{analysis_id}/why-not/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contrastive explanation vs the recommendation
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: AI-10. Why the recommended plan rather than `plan_id`: metric deltas and the decisive differences, each citing engine scenario and event ids; `grounded` is false when a figure could not be matched to the cited results. Both plans are evaluated again and must equal the stored analysis (409 otherwise). 422 SAME_PLAN for the recommended plan itself.
+         */
+        get: operations["why_not_api_v2_orgs__org_id__analyses__analysis_id__why_not__plan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/copilot/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Operator question -> grounded answer or typed what-if
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: AI-14. A question about one analysis becomes a typed what-if that the engine evaluates (a repair time, a hold, another truck). The reply's sentences come from the engine results and cite them; `proposed_what_if` is never applied. Unsupported questions get a fixed answer listing what can be asked. Breakdown incidents only.
+         */
+        post: operations["copilot_message_api_v2_orgs__org_id__copilot_messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Decision log (append-only)
+         * @description Permission: `decision:read`. Idempotency: n/a. Pagination: cursor. Ticket: ENG-06. Append-only decision log, newest first (chain sequence). Each record carries `previous_record_hash` and `record_hash` (sha256 chain per tenant): tamper-evident, not tamper-proof.
+         */
+        get: operations["list_decisions_api_v2_orgs__org_id__decisions_get"];
+        put?: never;
+        /**
+         * Approve a plan with fresh-state validation
+         * @description Permission: `decision:approve`. Idempotency: body idempotency_key. Pagination: none. Ticket: ENG-06. Approves one stored plan of a succeeded analysis (never client-supplied actions or metrics). The server re-evaluates the plan on its snapshot and requires: the snapshot is still active and the network records still compile to it (409 STALE_SNAPSHOT, with `changed` entities); the fresh evaluation equals the stored one (409 EVALUATION_CHANGED / ENGINE_VERSION_CHANGED) and `expected_objective` (409 OBJECTIVE_MISMATCH); the plan is feasible (422 PLAN_INFEASIBLE) and every applicable hard constraint was verified (422 UNVERIFIED_CONSTRAINTS); objective within the approval limit and sites within the scope (403 APPROVAL_LIMIT_EXCEEDED / OUTSIDE_SITE_SCOPE); no other approved decision on the snapshot (409 DECISION_EXISTS). 201 new decision; 200 idempotent replay (same key, same body); 409 IDEMPOTENCY_CONFLICT. Requires the X-TRACE-CSRF: 1 header. Approval is not execution: nothing is dispatched.
+         */
+        post: operations["approve_plan_api_v2_orgs__org_id__decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Receipt status per driver (no tokens)
+         * @description Permission: `decision:read`. Idempotency: n/a. Pagination: none. Ticket: TEN-08. Never returns tokens.
+         */
+        get: operations["list_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_get"];
+        put?: never;
+        /**
+         * Issue one receipt link per driver of an approved decision (tokens shown once)
+         * @description Permission: `decision:approve`. Idempotency: no: a retry answers 409 for drivers with a live link (revoke, then reissue). Pagination: none. Ticket: TEN-08. Tokens are in this response only (Cache-Control: no-store); TRACE keeps their SHA-256. Requires the X-TRACE-CSRF: 1 header.
+         */
+        post: operations["issue_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/decisions/{decision_id}/acknowledgement-links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a pending link (audited); a new link may then be issued
+         * @description Permission: `decision:approve`. Idempotency: repeatable: revoking a revoked link answers 204. Pagination: none. Ticket: TEN-08. Requires the X-TRACE-CSRF: 1 header.
+         */
+        delete: operations["revoke_link_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/fuel-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fuel price observations for one country (shared reference data, last good refresh)
+         * @description Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Ticket: PLT-09. Observations of the last successful refresh, ordered by station then time; never fetched on request. FR: open data (Licence Ouverte 2.0; show `source` and `observed_at`). ES: 503 SOURCE_DISABLED (licence unverified). MA: one SYNTHETIC fixture reference value (`source` trace-synthetic-fixture, `licence` SYNTHETIC...), never an observed price. Other countries: 404. Prices are thousandths of `currency` per litre; no conversion. `cursor` is opaque.
+         */
+        get: operations["list_fuel_prices_api_v2_orgs__org_id__fuel_prices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a CSV/JSON network file; validation runs as a job
+         * @description Permission: `import:run`. Idempotency: Idempotency-Key header. Pagination: none. Ticket: TEN-05. Body = the file: JSON (whole network) or CSV (one kind, `?entity=`). Max 2 MB. Returns the validation job; the same file again returns the same job.
+         */
+        post: operations["create_import_api_v2_orgs__org_id__imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/imports/{import_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Validation report and preview counts
+         * @description Permission: `import:run`. Idempotency: n/a. Pagination: none. Ticket: TEN-05. 404 until the validation job has finished.
+         */
+        get: operations["import_report_api_v2_orgs__org_id__imports__import_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List incidents
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: cursor. Ticket: ENG-04. Newest first.
+         */
+        get: operations["list_incidents_api_v2_orgs__org_id__incidents_get"];
+        put?: never;
+        /**
+         * Report an incident (typed form)
+         * @description Permission: `incident:report`. Idempotency: Idempotency-Key header. Pagination: none. Ticket: ENG-04. Kinds: VEHICLE_BREAKDOWN, DRIVER_UNAVAILABLE (subject: vehicle / driver; expected_duration_min null = rest of horizon), LEG_DELAY, SITE_DISRUPTION (subject: leg / site; expected_duration_min required, else 422 DURATION_REQUIRED; a delay reported after the leg's planned arrival is 422 INCIDENT_AFTER_ARRIVAL). The draft must name the active snapshot (409 SNAPSHOT_NOT_ACTIVE / NO_ACTIVE_SNAPSHOT), an entity of it (422 UNKNOWN_SUBJECT) and a minute inside its horizon and <= 2880 (422 INCIDENT_OUTSIDE_HORIZON / INCIDENT_TIME_NOT_SUPPORTED). With an Idempotency-Key header, a replay returns 200 with the stored incident; a different draft is 409.
+         */
+        post: operations["report_incident_api_v2_orgs__org_id__incidents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/incidents:intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Free text -> IncidentDraft or ClarificationRequest (AI)
+         * @description Permission: `incident:report`. Idempotency: n/a. Pagination: none. Ticket: AI-12. Free text -> an IncidentDraft for the active snapshot (to review, then report with POST /incidents). Only ids or site names written in the text are used. When something is missing: 422 CLARIFICATION_NEEDED with `question`, `missing_fields` and `candidate_ids`. Rules first; the model (if enabled) only reads the text.
+         */
+        post: operations["intake_incident_api_v2_orgs__org_id__incidents_intake_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/integrations/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Provider status (fuel, geo, telematics, notifications)
+         * @description Permission: `integration:admin`. Idempotency: n/a. Pagination: none. Ticket: PLT-09. Every registered provider (fuel FR/ES, geo OSRM for this tenant) and the Morocco fixture entry. `state`: OK, DEGRADED (last attempt failed or data older than the threshold: fuel 24 h, lanes 30 days), DISABLED (licence unverified, or no source), UNCONFIGURED (never refreshed in this process). `detail` is `key=value` pairs (source, last_success, age_s, error code, failures, stale); never error text, URLs or secrets. Process-local: resets on restart (D-73).
+         */
+        get: operations["integration_status_api_v2_orgs__org_id__integrations_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enqueue a job
+         * @description Permission: `analysis:run`. Idempotency: idempotency_key (200 on replay). Pagination: none. Ticket: PLT-03. Returns 202 with a new job, or 200 with the existing job when the same idempotency_key is replayed with the same request; 409 IDEMPOTENCY_CONFLICT when the key was used for a different kind, payload or max_attempts. Kinds without a registered handler answer 501.
+         */
+        post: operations["create_job_api_v2_orgs__org_id__jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a job
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: PLT-03.
+         */
+        get: operations["get_job_api_v2_orgs__org_id__jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/jobs/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request cooperative cancellation
+         * @description Permission: `analysis:run`. Idempotency: repeatable. Pagination: none. Ticket: PLT-03. Queued: cancelled at once. Running: cancel_requested is set and the worker stops at its next checkpoint. Already cancelled: unchanged. Succeeded/failed: 409 JOB_FINISHED.
+         */
+        post: operations["cancel_job_api_v2_orgs__org_id__jobs__job_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/jobs/{job_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Job events (JSON ?after_seq= or SSE with Last-Event-ID)
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: PLT-03. JSON (default): events with seq > after_seq, at most `limit`. With `Accept: text/event-stream`: Server-Sent Events, `id` = seq, `event: job`; resume with the Last-Event-ID header; `: keep-alive` comments while idle; the stream closes after the terminal event or after the server's maximum stream duration (reconnect with Last-Event-ID). Authentication uses the session cookie, never a query parameter.
+         */
+        get: operations["job_events_api_v2_orgs__org_id__jobs__job_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List memberships
+         * @description Permission: `member:admin`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-03. Members of the organization.
+         */
+        get: operations["list_members_api_v2_orgs__org_id__memberships_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/memberships/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Create or update a membership
+         * @description Permission: `member:admin`. Idempotency: PUT. Pagination: none. Ticket: TEN-03. Creates or replaces a membership. 403 when it would grant a permission, a site or an approval limit the caller does not hold, when the caller targets themselves, or when the member holds a permission the caller lacks. 404 unknown user. 422 when the path and body user differ. Requires the X-TRACE-CSRF: 1 header.
+         */
+        put: operations["upsert_member_api_v2_orgs__org_id__memberships__user_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/network/{entity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List network records of one kind
+         * @description Permission: `network:read`. Idempotency: n/a. Pagination: cursor. Ticket: TEN-04. Ordered by id; `cursor` is the last id.
+         */
+        get: operations["list_records_api_v2_orgs__org_id__network__entity__get"];
+        put?: never;
+        /**
+         * Create a network record
+         * @description Permission: `network:write`. Idempotency: n/a. Pagination: none. Ticket: TEN-04. `id` is the record id; `version` is ignored (starts at 1).
+         */
+        post: operations["create_record_api_v2_orgs__org_id__network__entity__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/network/{entity}/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace a network record (If-Match)
+         * @description Permission: `network:write`. Idempotency: PUT + If-Match version. Pagination: none. Ticket: TEN-04. Send the version you read in `If-Match`; 412 if it changed.
+         */
+        put: operations["replace_record_api_v2_orgs__org_id__network__entity___record_id__put"];
+        post?: never;
+        /**
+         * Delete a network record
+         * @description Permission: `network:write`. Idempotency: DELETE. Pagination: none. Ticket: TEN-04. `If-Match` with the version you read; 409 if it changed.
+         */
+        delete: operations["delete_record_api_v2_orgs__org_id__network__entity___record_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/safety-envelope": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Absorbable delay per connection (active snapshot)
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: RES-03. The newest succeeded `safety_envelope` analysis on the active snapshot (404 when none, or when the snapshot changed since). Start one with POST /analyses (kind `safety_envelope`, `incident_uuid` and `plan`); `plan_id` says which plan it describes. Per connection: THRESHOLD (minutes absorbed, to 1 min), LOWER_BOUND (at least the probe limit), NON_MONOTONE (the outcome changes and changes back: the grid, no number) or UNAVAILABLE with a reason.
+         */
+        get: operations["latest_safety_envelope_api_v2_orgs__org_id__safety_envelope_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List snapshots
+         * @description Permission: `snapshot:read`. Idempotency: n/a. Pagination: cursor. Ticket: PLT-02. Newest first.
+         */
+        get: operations["list_snapshots_api_v2_orgs__org_id__snapshots_get"];
+        put?: never;
+        /**
+         * Compile an immutable snapshot from the network records
+         * @description Permission: `snapshot:activate`. Idempotency: body idempotency_key. Pagination: none. Ticket: PLT-02. Enqueues a snapshot.compile job that rebuilds the snapshot from the current network records with the settings of the organization's latest snapshot (revision +1 if the content changed, deduplicated otherwise). 409 NO_BASELINE_SNAPSHOT if the organization has no snapshot yet: create the first one with POST /jobs (kind snapshot.compile, explicit settings) or an import. The job result holds the validation report.
+         */
+        post: operations["compile_snapshot_api_v2_orgs__org_id__snapshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a snapshot
+         * @description Permission: `snapshot:read`. Idempotency: n/a. Pagination: none. Ticket: PLT-02.
+         */
+        get: operations["get_snapshot_api_v2_orgs__org_id__snapshots__snapshot_uuid__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/snapshots/{snapshot_uuid}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a valid snapshot the active one
+         * @description Permission: `snapshot:activate`. Idempotency: activating the active snapshot is a no-op. Pagination: none. Ticket: TEN-06. Re-validates the stored snapshot; emits snapshot.created.
+         */
+        post: operations["activate_snapshot_api_v2_orgs__org_id__snapshots__snapshot_uuid__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/snapshots:validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate a snapshot document (no side effects)
+         * @description Permission: `import:run`. Idempotency: n/a. Pagination: none. Ticket: TEN-05. Stores nothing.
+         */
+        post: operations["validate_document_api_v2_orgs__org_id__snapshots_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/orgs/{org_id}/vulnerabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest N-1 vulnerability report for the active snapshot
+         * @description Permission: `analysis:read`. Idempotency: n/a. Pagination: none. Ticket: RES-02. The newest succeeded `n1_scan` analysis on the active snapshot (404 when none, or when the snapshot changed since). Costs are the best *evaluated* recovery.
+         */
+        get: operations["latest_vulnerabilities_api_v2_orgs__org_id__vulnerabilities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/world": {
         parameters: {
             query?: never;
@@ -178,6 +903,144 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcknowledgeRequest
+         * @description The link token, sent in the body (D-78): never in a URL path, so it stays out of access
+         *     logs, proxies and `Referer`. The driver page reads it from the URL fragment (`/ack#...`).
+         */
+        AcknowledgeRequest: {
+            /** Token */
+            token: string;
+        };
+        /** Acknowledgement */
+        Acknowledgement: {
+            /** Acknowledged */
+            acknowledged: boolean;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /**
+         * AcknowledgementLinkState
+         * @enum {string}
+         */
+        AcknowledgementLinkState: "PENDING" | "ACKNOWLEDGED" | "EXPIRED" | "REVOKED";
+        /**
+         * AcknowledgementLinkStatus
+         * @description One link of a decision, without its token.
+         */
+        AcknowledgementLinkStatus: {
+            /** Acknowledged At */
+            acknowledged_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Driver Id */
+            driver_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /** Revoked At */
+            revoked_at?: string | null;
+            state: components["schemas"]["AcknowledgementLinkState"];
+        };
+        /** AcknowledgementLinks */
+        AcknowledgementLinks: {
+            /**
+             * Decision Id
+             * Format: uuid
+             */
+            decision_id: string;
+            /** Links */
+            links: components["schemas"]["IssuedAcknowledgementLink"][];
+        };
+        /** ActionAttribution */
+        ActionAttribution: {
+            /** Contributions */
+            contributions: components["schemas"]["ActionContribution"][];
+            /**
+             * Method
+             * @default leave-one-out
+             */
+            method: string;
+            /** Plan Id */
+            plan_id: string;
+            provenance: components["schemas"]["Provenance"];
+        };
+        /** ActionContribution */
+        ActionContribution: {
+            /** Action Index */
+            action_index: number;
+            /** Critical Breaches Delta */
+            critical_breaches_delta: number;
+            objective_delta: components["schemas"]["Money"];
+            /**
+             * Required For Feasibility
+             * @description True: without this action the plan breaks a hard constraint, so the action is required
+             *     and the deltas describe a plan that is not allowed. False: the plan stays feasible without
+             *     it (the deltas are its value as a recommendation). Null: not computed (servers before D-89).
+             *     The plan itself is engine-verified feasible: attribution is refused for infeasible plans.
+             */
+            required_for_feasibility?: boolean | null;
+        };
+        /**
+         * AnalysisKind
+         * @enum {string}
+         */
+        AnalysisKind: "recover" | "n1_scan" | "robustness" | "safety_envelope";
+        /**
+         * AnalysisMode
+         * @description D-91. `ai_assisted` (kind `recover` only): the deterministic plans plus AI-proposed
+         *     plans, every one evaluated and ranked by the deterministic engine.
+         * @enum {string}
+         */
+        AnalysisMode: "deterministic" | "ai_assisted";
+        /** AnalysisScenario */
+        AnalysisScenario: {
+            /** Feasible */
+            feasible: boolean;
+            metrics: components["schemas"]["ScenarioMetricsV2"];
+            /** Plan Id */
+            plan_id: string;
+            /** Scenario Id */
+            scenario_id: string;
+            /** Source */
+            source?: string | null;
+        };
+        /** AnalysisView */
+        AnalysisView: {
+            /**
+             * Analysis Id
+             * Format: uuid
+             */
+            analysis_id: string;
+            coverage?: components["schemas"]["SearchCoverage"] | null;
+            job: components["schemas"]["JobView"];
+            kind: components["schemas"]["AnalysisKind"];
+            /** @default deterministic */
+            mode: components["schemas"]["AnalysisMode"];
+            pareto?: components["schemas"]["ParetoResult"] | null;
+            /** Recommended Plan Id */
+            recommended_plan_id?: string | null;
+            /**
+             * Scenarios
+             * @default []
+             */
+            scenarios: components["schemas"]["AnalysisScenario"][];
+            /** Snapshot Hash */
+            snapshot_hash: string;
+        };
         /** ApiError */
         ApiError: {
             error: components["schemas"]["ErrorBody"];
@@ -265,6 +1128,23 @@ export interface components {
             run_id: string;
         };
         /**
+         * BindingConstraint
+         * @description One constraint that bound a leg's timing in the engine evidence (FEATURE_SPECS §1.1,
+         *     §1.2): the leg and the engine's own `binding_constraint` value for it (as in
+         *     `LegTiming.binding_constraint`, e.g. TRANSFER_CUTOFF, INCIDENT_DRIVER).
+         */
+        BindingConstraint: {
+            /** Constraint */
+            constraint: string;
+            /** Leg Id */
+            leg_id: string;
+        };
+        /**
+         * CapabilityState
+         * @enum {string}
+         */
+        CapabilityState: "IMPLEMENTED" | "NOT_IMPLEMENTED";
+        /**
          * CausalPath
          * @description Ordered chain of evidence from the root incident to an outcome.
          */
@@ -295,6 +1175,49 @@ export interface components {
             /** Question */
             question: string;
         };
+        /** CompileSnapshot */
+        CompileSnapshot: {
+            /** Idempotency Key */
+            idempotency_key: string;
+        };
+        /** ConnectionEnvelope */
+        ConnectionEnvelope: {
+            /**
+             * Absorbable Delay Min
+             * @description THRESHOLD: largest tested delay with an unchanged outcome. LOWER_BOUND: the tested
+             *     maximum (absorbs at least this). Null for NON_MONOTONE and UNAVAILABLE.
+             */
+            absorbable_delay_min?: number | null;
+            /**
+             * Binding Constraint
+             * @description THRESHOLD only: what the first changed outcome broke.
+             */
+            binding_constraint?: string | null;
+            /** Evaluations Used */
+            evaluations_used?: number | null;
+            first_changed?: components["schemas"]["EnvelopePoint"] | null;
+            /**
+             * Grid
+             * @description Coarse grid evaluated, ascending delay. Required for NON_MONOTONE.
+             * @default []
+             */
+            grid: components["schemas"]["EnvelopePoint"][];
+            /**
+             * Reason
+             * @description UNAVAILABLE only: a short code, e.g. LEG_DEPARTED, MAX_ACTIONS, HOLD_CAP.
+             */
+            reason?: string | null;
+            /** Resolution Min */
+            resolution_min?: number | null;
+            /** Source Leg Id */
+            source_leg_id: string;
+            /** @default THRESHOLD */
+            status: components["schemas"]["EnvelopeStatus"];
+            /** Target Leg Id */
+            target_leg_id: string;
+            /** Tested Max Delay Min */
+            tested_max_delay_min?: number | null;
+        };
         /**
          * ConstraintType
          * @description Causal dependency types between two legs. Only these propagate delay/eligibility.
@@ -316,6 +1239,59 @@ export interface components {
             entity_ids: string[];
             /** Message */
             message: string;
+        };
+        /** ContrastiveExplanation */
+        ContrastiveExplanation: {
+            /** Alternative Plan Id */
+            alternative_plan_id: string;
+            /** Chosen Plan Id */
+            chosen_plan_id: string;
+            /** Decisive Differences */
+            decisive_differences: string[];
+            /** Deltas */
+            deltas: components["schemas"]["MetricDelta"][];
+            /**
+             * Evidence Ids
+             * @default []
+             */
+            evidence_ids: string[];
+            /**
+             * Grounded
+             * @description True only when every statement was checked against the cited evidence.
+             */
+            grounded: boolean;
+            provenance: components["schemas"]["Provenance"];
+        };
+        /** CopilotMessage */
+        CopilotMessage: {
+            /**
+             * Analysis Id
+             * Format: uuid
+             */
+            analysis_id: string;
+            /** Text */
+            text: string;
+        };
+        /** CopilotReply */
+        CopilotReply: {
+            /** Answer Source */
+            answer_source?: ("live_model" | "recorded_model" | "rules" | "rules_after_model_failure" | "model_output_rejected") | null;
+            /**
+             * Evidence Ids
+             * @default []
+             */
+            evidence_ids: string[];
+            /**
+             * Grounded
+             * @default false
+             */
+            grounded: boolean;
+            /** Proposed What If */
+            proposed_what_if?: {
+                [key: string]: unknown;
+            } | null;
+            /** Text */
+            text: string;
         };
         /**
          * CostModel
@@ -374,6 +1350,95 @@ export interface components {
             transfer_eur: number;
         };
         /**
+         * CostModelV2
+         * @description Same terms as v1 CostModel, in integer minor units of `currency`.
+         */
+        CostModelV2: {
+            /**
+             * Critical Late Base
+             * @default 50000
+             */
+            critical_late_base: number;
+            /**
+             * Critical Late Per Min
+             * @default 2000
+             */
+            critical_late_per_min: number;
+            /**
+             * Critical Unfulfilled
+             * @default 300000
+             */
+            critical_unfulfilled: number;
+            /**
+             * Currency
+             * @default EUR
+             */
+            currency: string;
+            /**
+             * Deadhead Per Km
+             * @default 120
+             */
+            deadhead_per_km: number;
+            /**
+             * Hold
+             * @default 0
+             */
+            hold: number;
+            /**
+             * Reassign
+             * @default 4000
+             */
+            reassign: number;
+            /**
+             * Standard Late Base
+             * @default 5000
+             */
+            standard_late_base: number;
+            /**
+             * Standard Late Per Min
+             * @default 200
+             */
+            standard_late_per_min: number;
+            /**
+             * Standard Unfulfilled
+             * @default 40000
+             */
+            standard_unfulfilled: number;
+            /**
+             * Transfer
+             * @default 2500
+             */
+            transfer: number;
+        };
+        /** CreateAcknowledgementLinks */
+        CreateAcknowledgementLinks: {
+            /** Driver Ids */
+            driver_ids: string[];
+            /**
+             * Hours
+             * @default 24
+             */
+            hours: number;
+        };
+        /** CreateAnalysis */
+        CreateAnalysis: {
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Incident Uuid */
+            incident_uuid?: string | null;
+            kind: components["schemas"]["AnalysisKind"];
+            /** @default deterministic */
+            mode: components["schemas"]["AnalysisMode"];
+            plan?: components["schemas"]["PlanRef"] | null;
+            /** Snapshot Hash */
+            snapshot_hash: string;
+        };
+        /** CreateOrganization */
+        CreateOrganization: {
+            /** Name */
+            name: string;
+        };
+        /**
          * CreateRunRequest
          * @description Exactly one of `incident` (structured) or `incident_text` (free text).
          */
@@ -386,6 +1451,86 @@ export interface components {
             /** @default DETERMINISTIC */
             mode: components["schemas"]["RunMode"];
         };
+        /** DecisionApprovalRequest */
+        DecisionApprovalRequest: {
+            /**
+             * Analysis Id
+             * Format: uuid
+             */
+            analysis_id: string;
+            /**
+             * Base Snapshot Hash
+             * @description The snapshot the operator looked at. If the active snapshot changed, approval fails
+             *     with 409 STALE_SNAPSHOT and the plan must be re-evaluated.
+             */
+            base_snapshot_hash: string;
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /** @description Cost shown to the operator; re-checked against the fresh evaluation. */
+            expected_objective: components["schemas"]["Money"];
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Plan Id */
+            plan_id: string;
+        };
+        /** DecisionRecord */
+        DecisionRecord: {
+            /**
+             * Analysis Id
+             * Format: uuid
+             */
+            analysis_id: string;
+            /**
+             * Approved At
+             * Format: date-time
+             */
+            approved_at: string;
+            /**
+             * Approved By
+             * Format: uuid
+             */
+            approved_by: string;
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /**
+             * Decision Id
+             * Format: uuid
+             */
+            decision_id: string;
+            /** Engine Version */
+            engine_version: string;
+            objective: components["schemas"]["Money"];
+            /** Plan Id */
+            plan_id: string;
+            /** Previous Record Hash */
+            previous_record_hash?: string | null;
+            /**
+             * Record Hash
+             * @description sha256 chain over the tenant's records: tamper-evident, not tamper-proof.
+             */
+            record_hash: string;
+            /** Sequence */
+            sequence: number;
+            /** Snapshot Hash */
+            snapshot_hash: string;
+            status: components["schemas"]["DecisionStatus"];
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+        };
+        /**
+         * DecisionStatus
+         * @enum {string}
+         */
+        DecisionStatus: "APPROVED" | "INVALIDATED" | "EXECUTED";
         /**
          * DependencyConstraint
          * @description One typed causal constraint between two legs.
@@ -428,6 +1573,54 @@ export interface components {
             /** Shift Start */
             shift_start: number;
         };
+        /** DriverV2 */
+        DriverV2: {
+            /**
+             * Available
+             * @default true
+             */
+            available: boolean;
+            driving_rules?: components["schemas"]["DrivingRules"] | null;
+            /** Home Site Id */
+            home_site_id: string;
+            /** Id */
+            id: string;
+            /**
+             * Max Overtime Min
+             * @default 0
+             */
+            max_overtime_min: number;
+            /** Name */
+            name: string;
+            /** Shift End */
+            shift_end: number;
+            /** Shift Start */
+            shift_start: number;
+        };
+        /**
+         * DrivingRules
+         * @description A LIMITED driving-time model (e.g. continuous driving before a break). It supports
+         *     planning; it is not a legal compliance check and must never be presented as one.
+         */
+        DrivingRules: {
+            /** Jurisdiction */
+            jurisdiction: string;
+            /**
+             * Max Continuous Driving Min
+             * @default 270
+             */
+            max_continuous_driving_min: number;
+            /**
+             * Max Daily Driving Min
+             * @default 540
+             */
+            max_daily_driving_min: number;
+            /**
+             * Min Break Min
+             * @default 45
+             */
+            min_break_min: number;
+        };
         /** EdgeOverlay */
         EdgeOverlay: {
             /**
@@ -443,6 +1636,37 @@ export interface components {
             /** Edge Id */
             edge_id: string;
         };
+        /** EndpointStatus */
+        EndpointStatus: {
+            /** Method */
+            method: string;
+            /** Owner */
+            owner: string;
+            /** Path */
+            path: string;
+            status: components["schemas"]["CapabilityState"];
+            /** Ticket */
+            ticket: string;
+        };
+        /**
+         * EnvelopePoint
+         * @description The plan's outcome with `delay_min` extra minutes on the inbound leg.
+         */
+        EnvelopePoint: {
+            /** Critical Breaches */
+            critical_breaches: number;
+            /** Delay Min */
+            delay_min: number;
+            /** Feasible */
+            feasible: boolean;
+            objective: components["schemas"]["Money"];
+        };
+        /**
+         * EnvelopeStatus
+         * @description What a connection's envelope result means (FEATURE_SPECS §1.4).
+         * @enum {string}
+         */
+        EnvelopeStatus: "THRESHOLD" | "LOWER_BOUND" | "NON_MONOTONE" | "UNAVAILABLE";
         /** ErrorBody */
         ErrorBody: {
             /**
@@ -457,6 +1681,46 @@ export interface components {
             /** Message */
             message: string;
         };
+        /**
+         * FailureKind
+         * @enum {string}
+         */
+        FailureKind: "VEHICLE" | "DRIVER" | "TRANSFER" | "SITE";
+        /** FuelPriceObservation */
+        FuelPriceObservation: {
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string;
+            fuel_type: components["schemas"]["FuelType"];
+            /** Licence */
+            licence: string;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /**
+             * Price Per Litre Milli
+             * @description Thousandths of the currency unit per litre (1.759 EUR/l -> 1759).
+             */
+            price_per_litre_milli: number;
+            /** Site Id */
+            site_id?: string | null;
+            /** Source */
+            source: string;
+            /** Source Url */
+            source_url?: string | null;
+            /** Station Ref */
+            station_ref?: string | null;
+            /** Valid For */
+            valid_for?: string | null;
+        };
+        /**
+         * FuelType
+         * @enum {string}
+         */
+        FuelType: "DIESEL" | "HVO" | "LNG" | "ADBLUE";
         /** GraphEdge */
         GraphEdge: {
             /**
@@ -512,6 +1776,11 @@ export interface components {
          * @enum {string}
          */
         GraphNodeKind: "INCIDENT" | "VEHICLE" | "LEG" | "SHIPMENT";
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -555,6 +1824,250 @@ export interface components {
              * @enum {string}
              */
             type: "HOLD_DEPARTURE";
+        };
+        /** ImportValidationReport */
+        ImportValidationReport: {
+            /** Counts */
+            counts?: {
+                [key: string]: number;
+            };
+            /** Errors */
+            errors: number;
+            /** Issues */
+            issues: components["schemas"]["ValidationIssue"][];
+            /**
+             * Snapshot Hash
+             * @description Set only for a valid snapshot.
+             */
+            snapshot_hash?: string | null;
+            /**
+             * Valid
+             * @description True when there is no ERROR (warnings allowed).
+             */
+            valid: boolean;
+            /** Warnings */
+            warnings: number;
+        };
+        /** ImportView */
+        ImportView: {
+            /** Format */
+            format: string;
+            /**
+             * Import Id
+             * Format: uuid
+             */
+            import_id: string;
+            job: components["schemas"]["JobView"];
+        };
+        /** IncidentDraft */
+        IncidentDraft: {
+            /** At Min */
+            at_min: number;
+            /**
+             * Expected Duration Min
+             * @description None = unknown; analyses then use a grid of durations (RobustnessReport).
+             */
+            expected_duration_min?: number | null;
+            kind: components["schemas"]["IncidentKind"];
+            /**
+             * Missing Fields
+             * @default []
+             */
+            missing_fields: string[];
+            /** Proposed By */
+            proposed_by: string;
+            /**
+             * Reported At
+             * Format: date-time
+             */
+            reported_at: string;
+            /** Snapshot Id */
+            snapshot_id: string;
+            /** Source Text */
+            source_text?: string | null;
+            /**
+             * Subject Id
+             * @description Vehicle, driver, site or leg id in the referenced snapshot.
+             */
+            subject_id: string;
+        };
+        /**
+         * IncidentKind
+         * @enum {string}
+         */
+        IncidentKind: "VEHICLE_BREAKDOWN" | "DRIVER_UNAVAILABLE" | "SITE_DISRUPTION" | "LEG_DELAY";
+        /** IncidentView */
+        IncidentView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Draft */
+            draft: {
+                [key: string]: unknown;
+            };
+            /**
+             * Incident Uuid
+             * Format: uuid
+             */
+            incident_uuid: string;
+        };
+        /** IntakeRequest */
+        IntakeRequest: {
+            /** Snapshot Id */
+            snapshot_id: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * IssueSeverity
+         * @enum {string}
+         */
+        IssueSeverity: "ERROR" | "WARNING";
+        /** IssuedAcknowledgementLink */
+        IssuedAcknowledgementLink: {
+            /** Driver Id */
+            driver_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /** Token */
+            token: string;
+        };
+        /** JobEvent */
+        JobEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Progress */
+            progress?: number | null;
+            /**
+             * Seq
+             * @description Strictly increasing per job; SSE resumes with Last-Event-ID = seq.
+             */
+            seq: number;
+            type: components["schemas"]["JobEventType"];
+        };
+        /**
+         * JobEventType
+         * @enum {string}
+         */
+        JobEventType: "QUEUED" | "STARTED" | "PROGRESS" | "RETRY_SCHEDULED" | "CANCEL_REQUESTED" | "SUCCEEDED" | "FAILED" | "CANCELLED";
+        /**
+         * JobKind
+         * @enum {string}
+         */
+        JobKind: "smoke.echo" | "snapshot.compile" | "import.validate" | "analysis.recover" | "analysis.recover_ai" | "analysis.n1_scan" | "analysis.robustness" | "analysis.safety_envelope" | "ai.intake";
+        /**
+         * JobQueue
+         * @enum {string}
+         */
+        JobQueue: "cpu" | "io";
+        /** JobRequest */
+        JobRequest: {
+            /**
+             * Idempotency Key
+             * @description Unique per tenant: the same key returns the existing job (HTTP 200 instead of 202).
+             */
+            idempotency_key: string;
+            kind: components["schemas"]["JobKind"];
+            /**
+             * Max Attempts
+             * @default 3
+             */
+            max_attempts: number;
+            /** Payload */
+            payload?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        JobStatus: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+        /** JobView */
+        JobView: {
+            /** Attempt */
+            attempt: number;
+            /**
+             * Cancel Requested
+             * @default false
+             */
+            cancel_requested: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error Code */
+            error_code?: string | null;
+            /** Error Message */
+            error_message?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            kind: components["schemas"]["JobKind"];
+            /**
+             * Last Event Seq
+             * @default 0
+             */
+            last_event_seq: number;
+            /** Max Attempts */
+            max_attempts: number;
+            /**
+             * Progress
+             * @default 0
+             */
+            progress: number;
+            queue: components["schemas"]["JobQueue"];
+            /** Result */
+            result?: {
+                [key: string]: unknown;
+            } | null;
+            /** Started At */
+            started_at?: string | null;
+            status: components["schemas"]["JobStatus"];
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+        };
+        /** Lane */
+        Lane: {
+            /** Destination */
+            destination: string;
+            /** Distance Km */
+            distance_km: number;
+            /** Origin */
+            origin: string;
+            /** Travel Min */
+            travel_min: number;
         };
         /**
          * Leg
@@ -638,6 +2151,34 @@ export interface components {
             /** Vehicle Id */
             vehicle_id: string;
         };
+        /** LegV2 */
+        LegV2: {
+            /** Destination */
+            destination: string;
+            /** Driver Id */
+            driver_id: string;
+            /** Id */
+            id: string;
+            /** @default SERVICE */
+            kind: components["schemas"]["LegKind"];
+            /** Load Min */
+            load_min: number;
+            /** Origin */
+            origin: string;
+            /** Planned Dep */
+            planned_dep: number;
+            /**
+             * Shipment Ids
+             * @default []
+             */
+            shipment_ids: string[];
+            /** Travel Min */
+            travel_min: number;
+            /** Unload Min */
+            unload_min: number;
+            /** Vehicle Id */
+            vehicle_id: string;
+        };
         /** LlmUsage */
         LlmUsage: {
             /**
@@ -684,6 +2225,96 @@ export interface components {
          * @enum {string}
          */
         LocationKind: "HUB" | "CUSTOMER";
+        /** Me */
+        Me: {
+            /** Display Name */
+            display_name: string;
+            /** Memberships */
+            memberships: components["schemas"]["MembershipView"][];
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** MembershipUpsert */
+        MembershipUpsert: {
+            approval_limit?: components["schemas"]["Money"] | null;
+            /** Permissions */
+            permissions: string[];
+            /** Site Ids */
+            site_ids?: string[] | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** MembershipView */
+        MembershipView: {
+            approval_limit?: components["schemas"]["Money"] | null;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Permissions */
+            permissions: string[];
+            /** Site Ids */
+            site_ids?: string[] | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** MetricDelta */
+        MetricDelta: {
+            /** Alternative */
+            alternative: number;
+            /** Chosen */
+            chosen: number;
+            /** Metric */
+            metric: string;
+        };
+        /** Money */
+        Money: {
+            /**
+             * Amount Minor
+             * @description Integer minor units (e.g. cents). May be negative for deltas.
+             */
+            amount_minor: number;
+            /**
+             * Currency
+             * @default EUR
+             */
+            currency: string;
+        };
+        /**
+         * NetworkEntity
+         * @enum {string}
+         */
+        NetworkEntity: "sites" | "lanes" | "vehicles" | "drivers" | "legs" | "shipments";
+        /**
+         * NetworkRecord
+         * @description One network record; `data` follows the matching WorldSnapshotV2 item schema.
+         */
+        NetworkRecord: {
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            entity: components["schemas"]["NetworkEntity"];
+            /** Id */
+            id: string;
+            /** Version */
+            version: number;
+        };
         /**
          * NoAction
          * @description Apply the incident only; outcomes are still calculated.
@@ -742,16 +2373,155 @@ export interface components {
              */
             vehicle_turnaround_min: number;
         };
+        /** Organization */
+        Organization: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Name */
+            name: string;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+        };
+        /** Page[DecisionRecord] */
+        Page_DecisionRecord_: {
+            /** Items */
+            items: components["schemas"]["DecisionRecord"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[FuelPriceObservation] */
+        Page_FuelPriceObservation_: {
+            /** Items */
+            items: components["schemas"]["FuelPriceObservation"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[IncidentView] */
+        Page_IncidentView_: {
+            /** Items */
+            items: components["schemas"]["IncidentView"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[MembershipView] */
+        Page_MembershipView_: {
+            /** Items */
+            items: components["schemas"]["MembershipView"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[NetworkRecord] */
+        Page_NetworkRecord_: {
+            /** Items */
+            items: components["schemas"]["NetworkRecord"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[Organization] */
+        Page_Organization_: {
+            /** Items */
+            items: components["schemas"]["Organization"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[SnapshotSummary] */
+        Page_SnapshotSummary_: {
+            /** Items */
+            items: components["schemas"]["SnapshotSummary"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** ParetoResult */
+        ParetoResult: {
+            /** Chosen Plan Id */
+            chosen_plan_id?: string | null;
+            /**
+             * Dominated
+             * @default []
+             */
+            dominated: string[];
+            /** Frontier */
+            frontier: string[];
+            /** Objectives */
+            objectives: string[];
+            provenance: components["schemas"]["Provenance"];
+            /**
+             * Tie Break
+             * @description Lexicographic order used to pick one plan from the frontier.
+             * @default []
+             */
+            tie_break: string[];
+        };
+        /**
+         * PlanRef
+         * @description A plan already evaluated by a succeeded `recover` analysis (one of its scenarios).
+         */
+        PlanRef: {
+            /**
+             * Analysis Id
+             * Format: uuid
+             */
+            analysis_id: string;
+            /** Plan Id */
+            plan_id: string;
+        };
         /**
          * PlanSource
          * @enum {string}
          */
-        PlanSource: "NO_ACTION" | "GREEDY" | "SEARCH" | "LLM";
+        PlanSource: "NO_ACTION" | "GREEDY" | "SEARCH" | "LLM" | "OPERATOR";
         /**
          * Priority
          * @enum {string}
          */
         Priority: "CRITICAL" | "STANDARD";
+        /** Provenance */
+        Provenance: {
+            /** Engine Version */
+            engine_version: string;
+            origin: components["schemas"]["ResultOrigin"];
+            /** Snapshot Hash */
+            snapshot_hash: string;
+        };
+        /**
+         * ProviderState
+         * @enum {string}
+         */
+        ProviderState: "OK" | "DEGRADED" | "DISABLED" | "UNCONFIGURED";
+        /** ProviderStatus */
+        ProviderStatus: {
+            /** Capability */
+            capability: string;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /**
+             * Detail
+             * @description Never contains secrets or raw provider error text.
+             * @default
+             */
+            detail: string;
+            /** Provider */
+            provider: string;
+            state: components["schemas"]["ProviderState"];
+        };
+        /** Quantity */
+        Quantity: {
+            /** Pallets */
+            pallets: number;
+            /** Volume M3 */
+            volume_m3?: number | string | null;
+            /** Weight Kg */
+            weight_kg?: number | null;
+        };
         /**
          * ReassignLegs
          * @description Move one or more not-yet-departed legs to another vehicle and driver.
@@ -827,6 +2597,29 @@ export interface components {
          * @enum {string}
          */
         ResultOrigin: "ENGINE" | "FAKE_ENGINE" | "FIXTURE";
+        /** RobustnessReport */
+        RobustnessReport: {
+            /** Grid Values */
+            grid_values: number[];
+            /** Minimax Regret Plan Id */
+            minimax_regret_plan_id?: string | null;
+            /** Parameter */
+            parameter: string;
+            provenance: components["schemas"]["Provenance"];
+            /** Rows */
+            rows: components["schemas"]["RobustnessRow"][];
+        };
+        /** RobustnessRow */
+        RobustnessRow: {
+            /**
+             * Costs
+             * @description One entry per grid value, same order as `grid_values`.
+             */
+            costs: components["schemas"]["Money"][];
+            max_regret: components["schemas"]["Money"];
+            /** Plan Id */
+            plan_id: string;
+        };
         /** RunAccepted */
         RunAccepted: {
             /** Run Id */
@@ -928,6 +2721,17 @@ export interface components {
             /** World Version */
             world_version: number;
         };
+        /** SafetyEnvelope */
+        SafetyEnvelope: {
+            /** Connections */
+            connections: components["schemas"]["ConnectionEnvelope"][];
+            /**
+             * Plan Id
+             * @description The plan the envelope was computed for (no action when null).
+             */
+            plan_id?: string | null;
+            provenance: components["schemas"]["Provenance"];
+        };
         /** ScenarioDetail */
         ScenarioDetail: {
             /**
@@ -996,6 +2800,52 @@ export interface components {
              */
             unfulfilled: number;
         };
+        /** ScenarioMetricsV2 */
+        ScenarioMetricsV2: {
+            action_cost: components["schemas"]["Money"];
+            /**
+             * Action Count
+             * @default 0
+             */
+            action_count: number;
+            /**
+             * Critical Breaches
+             * @default 0
+             */
+            critical_breaches: number;
+            /**
+             * Hard Violations
+             * @default 0
+             */
+            hard_violations: number;
+            /**
+             * Late
+             * @default 0
+             */
+            late: number;
+            /**
+             * Min Slack Min
+             * @description Smallest remaining slack on any connection of the plan (robustness proxy).
+             */
+            min_slack_min?: number | null;
+            objective: components["schemas"]["Money"];
+            /**
+             * On Time
+             * @default 0
+             */
+            on_time: number;
+            penalty: components["schemas"]["Money"];
+            /**
+             * Total Late Min
+             * @default 0
+             */
+            total_late_min: number;
+            /**
+             * Unfulfilled
+             * @default 0
+             */
+            unfulfilled: number;
+        };
         /**
          * ScenarioSummary
          * @description Compact row for the Scenario Lab.
@@ -1019,6 +2869,31 @@ export interface components {
             /** Scenario Id */
             scenario_id: string;
             source: components["schemas"]["PlanSource"];
+        };
+        /** SearchCoverage */
+        SearchCoverage: {
+            /** Evaluation Budget */
+            evaluation_budget: number;
+            /** Evaluations Used */
+            evaluations_used: number;
+            /**
+             * Exhaustive
+             * @description True only when every plan in the action space was evaluated (a certificate).
+             * @default false
+             */
+            exhaustive: boolean;
+            /**
+             * Nodes Expanded
+             * @default 0
+             */
+            nodes_expanded: number;
+            /**
+             * Pruned
+             * @default 0
+             */
+            pruned: number;
+            /** Strategy */
+            strategy: string;
         };
         /** SessionCreated */
         SessionCreated: {
@@ -1094,6 +2969,22 @@ export interface components {
          * @enum {string}
          */
         ShipmentStatus: "DELIVERED_ON_TIME" | "DELIVERED_LATE" | "UNFULFILLED";
+        /** ShipmentV2 */
+        ShipmentV2: {
+            /** Customer Ref */
+            customer_ref?: string | null;
+            /** Deadline */
+            deadline: number;
+            /** Id */
+            id: string;
+            /** Leg Ids */
+            leg_ids: string[];
+            priority: components["schemas"]["Priority"];
+            quantity: components["schemas"]["Quantity"];
+            /** Requires Reefer */
+            requires_reefer: boolean;
+            temperature?: components["schemas"]["TemperatureRange"] | null;
+        };
         /** SimulationEvent */
         SimulationEvent: {
             /** Cause Event Id */
@@ -1175,6 +3066,71 @@ export interface components {
             /** World Version */
             world_version: number;
         };
+        /** Site */
+        Site: {
+            /**
+             * Close Min
+             * @default 1440
+             */
+            close_min: number;
+            /** Id */
+            id: string;
+            kind: components["schemas"]["LocationKind"];
+            /** Name */
+            name: string;
+            /**
+             * Open Min
+             * @default 0
+             */
+            open_min: number;
+            /**
+             * Timezone
+             * @description IANA timezone name, used for display and opening hours; engine time stays UTC-based.
+             * @default Europe/Paris
+             */
+            timezone: string;
+        };
+        /** SnapshotSummary */
+        SnapshotSummary: {
+            /** Active */
+            active: boolean;
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Revision */
+            revision: number;
+            /** Snapshot Id */
+            snapshot_id: string;
+            /**
+             * Snapshot Uuid
+             * Format: uuid
+             */
+            snapshot_uuid: string;
+        };
+        /** SourceWatermark */
+        SourceWatermark: {
+            /** Name */
+            name: string;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /** Record Count */
+            record_count: number;
+            source: components["schemas"]["WatermarkSource"];
+        };
+        /** TemperatureRange */
+        TemperatureRange: {
+            /** Max C */
+            max_c: number | string;
+            /** Min C */
+            min_c: number | string;
+        };
         /**
          * TransferShipment
          * @description Move a shipment from one leg of its route to an alternative leg.
@@ -1205,6 +3161,46 @@ export interface components {
             origin: string;
             /** Travel Min */
             travel_min: number;
+        };
+        /** V2Health */
+        V2Health: {
+            /**
+             * Api Version
+             * @default 2
+             */
+            api_version: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Endpoints */
+            endpoints: components["schemas"]["EndpointStatus"][];
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+        };
+        /** ValidationIssue */
+        ValidationIssue: {
+            /** Code */
+            code: string;
+            /** Entity Id */
+            entity_id?: string | null;
+            /** Message */
+            message: string;
+            /**
+             * Path
+             * @description Location in the snapshot, e.g. "legs[3].vehicle_id".
+             */
+            path: string;
+            severity: components["schemas"]["IssueSeverity"];
         };
         /** Vehicle */
         Vehicle: {
@@ -1273,12 +3269,81 @@ export interface components {
          * @enum {string}
          */
         VehicleType: "DRY" | "REEFER";
+        /** VehicleV2 */
+        VehicleV2: {
+            /**
+             * Available From
+             * @default 0
+             */
+            available_from: number;
+            /**
+             * Available Until
+             * @default 1440
+             */
+            available_until: number;
+            capacity: components["schemas"]["Quantity"];
+            /**
+             * Cost Per Km Minor
+             * @default 0
+             */
+            cost_per_km_minor: number;
+            /** Id */
+            id: string;
+            /** Site Id */
+            site_id: string;
+            type: components["schemas"]["VehicleType"];
+        };
         /**
          * ViolationCode
          * @description Hard constraint violations. Any violation makes a plan infeasible (not ranked).
          * @enum {string}
          */
         ViolationCode: "UNKNOWN_ENTITY" | "ALREADY_DEPARTED" | "VEHICLE_UNAVAILABLE" | "VEHICLE_OVERLAP" | "REEFER_REQUIRED" | "CAPACITY_EXCEEDED" | "DRIVER_UNAVAILABLE" | "DRIVER_OVERLAP" | "DRIVER_SHIFT_EXCEEDED" | "LOCATION_MISMATCH" | "ROUTE_DISCONTINUITY" | "HOLD_OUT_OF_BOUNDS" | "CYCLE_DETECTED";
+        /** Vulnerability */
+        Vulnerability: {
+            /**
+             * @description Action cost of the best evaluated recovery (`best_plan_id`), same meaning as
+             *     `ScenarioMetricsV2.action_cost`. Null when no plan beat doing nothing or it was not
+             *     computed; never an invented zero.
+             */
+            action_cost?: components["schemas"]["Money"] | null;
+            /** Best Plan Id */
+            best_plan_id?: string | null;
+            /**
+             * Binding Constraints
+             * @description Constraints binding in the best evaluated outcome (no action when no plan helped).
+             *     Null = not computed; empty = computed and nothing binding.
+             */
+            binding_constraints?: components["schemas"]["BindingConstraint"][] | null;
+            cost_after_recovery: components["schemas"]["Money"];
+            cost_without_recovery: components["schemas"]["Money"];
+            /** @description Search coverage of this row's bounded recovery search (FEATURE_SPECS §1.1). */
+            coverage?: components["schemas"]["SearchCoverage"] | null;
+            /** Critical Breaches After Recovery */
+            critical_breaches_after_recovery: number;
+            failure: components["schemas"]["FailureKind"];
+            /** Subject Id */
+            subject_id: string;
+            /** Time To Recover Min */
+            time_to_recover_min?: number | null;
+            /** Time To Survive Min */
+            time_to_survive_min?: number | null;
+        };
+        /** VulnerabilityReport */
+        VulnerabilityReport: {
+            coverage: components["schemas"]["SearchCoverage"];
+            /**
+             * Failures
+             * @description Ordered by cost after recovery, worst first.
+             */
+            failures: components["schemas"]["Vulnerability"][];
+            provenance: components["schemas"]["Provenance"];
+        };
+        /**
+         * WatermarkSource
+         * @enum {string}
+         */
+        WatermarkSource: "SEED" | "MANUAL" | "IMPORT" | "INTEGRATION" | "GENERATOR";
         /**
          * World
          * @description Immutable world snapshot. The simulator forks it per scenario.
@@ -1362,6 +3427,99 @@ export interface components {
             world_id: string;
             /** World Version */
             world_version: number;
+        };
+        /** WorldSnapshotV2 */
+        WorldSnapshotV2: {
+            /**
+             * @default {
+             *       "critical_late_base": 50000,
+             *       "critical_late_per_min": 2000,
+             *       "critical_unfulfilled": 300000,
+             *       "currency": "EUR",
+             *       "deadhead_per_km": 120,
+             *       "hold": 0,
+             *       "reassign": 4000,
+             *       "standard_late_base": 5000,
+             *       "standard_late_per_min": 200,
+             *       "standard_unfulfilled": 40000,
+             *       "transfer": 2500
+             *     }
+             */
+            costs: components["schemas"]["CostModelV2"];
+            /**
+             * Drivers
+             * @default []
+             */
+            drivers: components["schemas"]["DriverV2"][];
+            /**
+             * Epoch
+             * Format: date-time
+             */
+            epoch: string;
+            /**
+             * Horizon Min
+             * @default 1440
+             */
+            horizon_min: number;
+            /**
+             * Lanes
+             * @default []
+             */
+            lanes: components["schemas"]["Lane"][];
+            /**
+             * Legs
+             * @default []
+             */
+            legs: components["schemas"]["LegV2"][];
+            /** Name */
+            name: string;
+            /**
+             * Revision
+             * @description Revision of this network's snapshot (v1 `World.version`).
+             * @default 1
+             */
+            revision: number;
+            /**
+             * @default {
+             *       "driver_gap_min": 5,
+             *       "max_hold_min": 60,
+             *       "transfer_processing_min": 20,
+             *       "vehicle_turnaround_min": 10
+             *     }
+             */
+            rules: components["schemas"]["OperationalRules"];
+            /**
+             * Schema Version
+             * @default 2
+             * @constant
+             */
+            schema_version: 2;
+            /**
+             * Shipments
+             * @default []
+             */
+            shipments: components["schemas"]["ShipmentV2"][];
+            /** Sites */
+            sites: components["schemas"]["Site"][];
+            /** Snapshot Id */
+            snapshot_id: string;
+            /** Synthetic */
+            synthetic: boolean;
+            /**
+             * Tenant Id
+             * @description None only for the anonymous synthetic demo.
+             */
+            tenant_id?: string | null;
+            /**
+             * Vehicles
+             * @default []
+             */
+            vehicles: components["schemas"]["VehicleV2"][];
+            /**
+             * Watermarks
+             * @default []
+             */
+            watermarks: components["schemas"]["SourceWatermark"][];
         };
     };
     responses: never;
@@ -1680,6 +3838,3010 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    acknowledge_api_v2_acknowledgements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcknowledgeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acknowledgement"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Link expired (GONE) */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Quota or rate limit (RATE_LIMITED) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    v2_health_api_v2_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Health"];
+                };
+            };
+        };
+    };
+    get_me_api_v2_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_orgs_api_v2_orgs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Organization_"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_org_api_v2_orgs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOrganization"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organization"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_analysis_api_v2_orgs__org_id__analyses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAnalysis"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay: existing job */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisView"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisView"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Quota or rate limit (RATE_LIMITED) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Planned, not implemented yet (NOT_IMPLEMENTED) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_analysis_api_v2_orgs__org_id__analyses__analysis_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisView"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    attribute_plan_api_v2_orgs__org_id__analyses__analysis_id__attribution__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+                plan_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionAttribution"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    my_plan_api_v2_orgs__org_id__analyses__analysis_id__my_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoveryPlan"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioDetail"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    robustness_report_api_v2_orgs__org_id__analyses__analysis_id__robustness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RobustnessReport"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_scenario_api_v2_orgs__org_id__analyses__analysis_id__scenarios__scenario_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+                scenario_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioDetail"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    why_not_api_v2_orgs__org_id__analyses__analysis_id__why_not__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+                plan_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContrastiveExplanation"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    copilot_message_api_v2_orgs__org_id__copilot_messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopilotMessage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopilotReply"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Quota or rate limit (RATE_LIMITED) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_decisions_api_v2_orgs__org_id__decisions_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DecisionRecord_"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    approve_plan_api_v2_orgs__org_id__decisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay: existing job */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionRecord"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionRecord"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcknowledgementLinkStatus"][];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    issue_links_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAcknowledgementLinks"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcknowledgementLinks"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Quota or rate limit (RATE_LIMITED) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    revoke_link_api_v2_orgs__org_id__decisions__decision_id__acknowledgement_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: string;
+                link_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_fuel_prices_api_v2_orgs__org_id__fuel_prices_get: {
+        parameters: {
+            query: {
+                country: string;
+                fuel_type?: components["schemas"]["FuelType"] | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FuelPriceObservation_"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_import_api_v2_orgs__org_id__imports_post: {
+        parameters: {
+            query?: {
+                entity?: components["schemas"]["NetworkEntity"] | null;
+            };
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorldSnapshotV2"];
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description Idempotent replay: existing job */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportView"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportView"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    import_report_api_v2_orgs__org_id__imports__import_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportValidationReport"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_incidents_api_v2_orgs__org_id__incidents_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_IncidentView_"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    report_incident_api_v2_orgs__org_id__incidents_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentDraft"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay: existing job */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentView"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentView"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    intake_incident_api_v2_orgs__org_id__incidents_intake_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntakeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDraft"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Quota or rate limit (RATE_LIMITED) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    integration_status_api_v2_orgs__org_id__integrations_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderStatus"][];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_job_api_v2_orgs__org_id__jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay: existing job */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobView"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobView"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Quota or rate limit (RATE_LIMITED) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_job_api_v2_orgs__org_id__jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobView"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    cancel_job_api_v2_orgs__org_id__jobs__job_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobView"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    job_events_api_v2_orgs__org_id__jobs__job_id__events_get: {
+        parameters: {
+            query?: {
+                after_seq?: number;
+                limit?: number;
+            };
+            header?: {
+                "last-event-id"?: string | null;
+            };
+            path: {
+                job_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobEvent"][];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_members_api_v2_orgs__org_id__memberships_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MembershipView_"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    upsert_member_api_v2_orgs__org_id__memberships__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembershipUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipView"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_records_api_v2_orgs__org_id__network__entity__get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                entity: components["schemas"]["NetworkEntity"];
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_NetworkRecord_"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_record_api_v2_orgs__org_id__network__entity__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity: components["schemas"]["NetworkEntity"];
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkRecord"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkRecord"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    replace_record_api_v2_orgs__org_id__network__entity___record_id__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                entity: components["schemas"]["NetworkEntity"];
+                record_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkRecord"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkRecord"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description If-Match version mismatch (PRECONDITION_FAILED) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_record_api_v2_orgs__org_id__network__entity___record_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                entity: components["schemas"]["NetworkEntity"];
+                record_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    latest_safety_envelope_api_v2_orgs__org_id__safety_envelope_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyEnvelope"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_snapshots_api_v2_orgs__org_id__snapshots_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SnapshotSummary_"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    compile_snapshot_api_v2_orgs__org_id__snapshots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompileSnapshot"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay: existing job */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobView"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobView"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_snapshot_api_v2_orgs__org_id__snapshots__snapshot_uuid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                snapshot_uuid: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorldSnapshotV2"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    activate_snapshot_api_v2_orgs__org_id__snapshots__snapshot_uuid__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                snapshot_uuid: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotSummary"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict, e.g. STALE_SNAPSHOT or idempotency mismatch (CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    validate_document_api_v2_orgs__org_id__snapshots_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorldSnapshotV2"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportValidationReport"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation failed (VALIDATION_ERROR) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    latest_vulnerabilities_api_v2_orgs__org_id__vulnerabilities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VulnerabilityReport"];
+                };
+            };
+            /** @description Not authenticated (UNAUTHORIZED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing permission or outside site scope / approval limit (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown or belongs to another organization (NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled in this deployment or provider unavailable (DISABLED / UNAVAILABLE) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

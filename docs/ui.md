@@ -14,7 +14,7 @@ Defined in `web/src/styles/tokens.css`; exposed to Tailwind v4 via `@theme inlin
 
 | Token | Hex | Tailwind | Meaning |
 |---|---|---|---|
-| `--trace-background` | `#F7F8F6` | `bg-background` | Canvas |
+| `--trace-background` | `#F4F3EF` | `bg-background` | Canvas (light stone) |
 | `--trace-surface` | `#FFFFFF` | `bg-card` | Panels / cards |
 | `--trace-primary` | `#356859` | `bg-primary`, `text-primary` | Single accent (sage) |
 | `--trace-primary-soft` | `#E7F0EB` | `bg-primary-soft` | Accent background |
@@ -25,7 +25,13 @@ Defined in `web/src/styles/tokens.css`; exposed to Tailwind v4 via `@theme inlin
 | `--trace-warning` / `-soft` | `#9A5B16` / `#FFF3DF` | `text-warning`, `bg-warning-soft` | At risk: simulated lateness |
 | `--trace-success` / `-soft` | `#26734D` / `#E8F3EC` | `text-success`, `bg-success-soft` | Recovered in selected scenario |
 | `--trace-info` | `#365D88` | `text-info` | Analysis / context |
-| `--trace-neutral` | `#6B7280` | `text-neutral-status` | Unaffected; cancelled (dashed) |
+| `--trace-neutral` | `#636A75` | `text-neutral-status` | Unaffected; cancelled (dashed) |
+| `--trace-graphite` | `#2B2F2E` | `text-graphite`, `bg-graphite` | Strong ink, illustration ground |
+| `--trace-sage-light` | `#B9D3C7` | `bg-sage-light` | Active nav, done step, chart band (graphite text on it) |
+| `--trace-amber` | `#D9912B` | `bg-amber` | At risk: **fill only** (2.6:1 on white); amber text uses `text-warning` |
+| `--trace-incident` / `-soft` | `#C2493D` / `#FEF5F3` | `text-incident`, `bg-incident-soft` | The incident itself; text only on white (4.4:1 on stone) |
+
+UI rebuild (2026-12): cards are `rounded-card` (1rem) with `shadow-card`, on the stone canvas.
 
 Added in the design pass ("logistics control room"): `--trace-border-strong` (card outlines),
 `--trace-panel-header` (header bands), `--trace-graphite` / `-raised` with `--trace-on-graphite`

@@ -11,6 +11,7 @@ an applied action). Overlays for the graph are derived from the same SimulationR
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from operator import attrgetter
 
 from app.domain.events import DetailValue, SimulationEvent, SimulationEventType
 from app.domain.results import (
@@ -28,6 +29,7 @@ from app.domain.results import (
     WorldGraph,
 )
 from app.domain.world import ConstraintType
+from app.engine.memo import ResultMemo, items_key
 
 E = SimulationEventType
 
@@ -52,13 +54,14 @@ _TYPE_ORDER = {
     )
 }
 ROOT_TYPES = {E.INCIDENT_APPLIED, E.ACTION_APPLIED}
+_ORDER = attrgetter("order")
 
 
 def hhmm(minute: int) -> str:
     return f"{minute // 60:02d}:{minute % 60:02d}"
 
 
-@dataclass
+@dataclass(slots=True)
 class _Raw:
     key: str
     t: int
@@ -66,6 +69,8 @@ class _Raw:
     entity_id: str
     cause: str | None
     detail: dict[str, DetailValue]
+    order: tuple = ()
+    """Sort key of `EventLog.finalize`, computed once when the event is recorded."""
 
 
 @dataclass
@@ -83,15 +88,17 @@ class EventLog:
         **detail: DetailValue,
     ) -> str:
         facts = {k: v for k, v in sorted(detail.items()) if v is not None}
-        self.raw[key] = _Raw(key, t, type_, entity_id, cause, facts)
+        order = (t, _TYPE_ORDER[type_], entity_id, key)
+        self.raw[key] = _Raw(key, t, type_, entity_id, cause, facts, order)
         return key
 
-    def finalize(self) -> tuple[SimulationEvent, ...]:
-        ordered = sorted(
-            self.raw.values(), key=lambda r: (r.t, _TYPE_ORDER[r.type], r.entity_id, r.key)
-        )
+    def _order(self) -> list[_Raw]:
+        ordered = sorted(self.raw.values(), key=_ORDER)
         width = max(2, len(str(len(ordered))))
         self.ids = {r.key: f"ev-{n:0{width}d}" for n, r in enumerate(ordered, start=1)}
+        return ordered
+
+    def finalize(self) -> tuple[SimulationEvent, ...]:
         return tuple(
             SimulationEvent(
                 id=self.ids[r.key],
@@ -101,16 +108,61 @@ class EventLog:
                 cause_event_id=self.ids.get(r.cause) if r.cause else None,
                 detail=r.detail,
             )
-            for r in ordered
+            for r in self._order()
         )
+
+    def finalize_shared(self, memo: ResultMemo) -> tuple[tuple[SimulationEvent, ...], list]:
+        """`finalize()` through `memo`: (events, their canonical JSON texts). An event whose
+        every field equals one built earlier is that same immutable instance."""
+        events, texts = [], []
+        table = memo.events
+        found = table.items.get
+        ordered = self._order()
+        ids = self.ids
+        for r in ordered:
+            eid = ids[r.key]
+            cause = ids.get(r.cause) if r.cause else None
+            key = (
+                eid,
+                r.t,
+                r.type,
+                r.entity_id,
+                cause,
+                type(r.t),
+                type(r.type),
+                type(r.entity_id),
+                type(cause),
+                items_key(r.detail),
+            )
+            hit = found(key) or table.put(
+                key,
+                SimulationEvent(
+                    id=eid,
+                    t=r.t,
+                    type=r.type,
+                    entity_id=r.entity_id,
+                    cause_event_id=cause,
+                    detail=r.detail,
+                ),
+            )
+            events.append(hit[0])
+            texts.append(hit[1])
+        return tuple(events), texts
 
     def id_of(self, key: str | None) -> str | None:
         return self.ids.get(key) if key else None
 
 
-def chain(events: tuple[SimulationEvent, ...], last_id: str) -> list[SimulationEvent]:
-    """Events from the root cause to `last_id`, following cause links."""
-    by_id = {e.id: e for e in events}
+def chain(
+    events: tuple[SimulationEvent, ...],
+    last_id: str,
+    by_id: dict[str, SimulationEvent] | None = None,
+) -> list[SimulationEvent]:
+    """Events from the root cause to `last_id`, following cause links. Pass `by_id` (the
+    events indexed by id) when calling this for many targets of one result (ENG-03 profile:
+    rebuilding it per call made causal paths quadratic in events x targets)."""
+    if by_id is None:
+        by_id = {e.id: e for e in events}
     out: list[SimulationEvent] = []
     seen: set[str] = set()
     current: str | None = last_id
@@ -121,18 +173,30 @@ def chain(events: tuple[SimulationEvent, ...], last_id: str) -> list[SimulationE
     return list(reversed(out))
 
 
+_INCIDENT_WORDS = {
+    "DRIVER_UNAVAILABLE": "unavailable",
+    "LEG_DELAY": "delayed",
+    "SITE_DISRUPTION": "closed",
+}
+
+
+def _incident_word(root: SimulationEvent) -> str:
+    return _INCIDENT_WORDS.get(str(root.detail.get("incident_type")), "breakdown")
+
+
 def causal_paths(
     events: tuple[SimulationEvent, ...], targets: list[tuple[str, str, str]]
 ) -> tuple[CausalPath, ...]:
     """targets: (entity_id, outcome event id, outcome text). Kept only if rooted in a cause."""
     paths = []
+    by_id = {e.id: e for e in events}
     for entity_id, event_id, text in targets:
-        steps = chain(events, event_id)
+        steps = chain(events, event_id, by_id)
         if len(steps) < 2 or steps[0].type not in ROOT_TYPES:
             continue
         root = steps[0]
         origin = (
-            f"{root.entity_id} breakdown at {hhmm(root.t)}"
+            f"{root.entity_id} {_incident_word(root)} at {hhmm(root.t)}"
             if root.type == E.INCIDENT_APPLIED
             else f"{root.detail.get('action')} on {root.entity_id}"
         )

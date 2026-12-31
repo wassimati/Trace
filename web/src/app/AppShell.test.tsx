@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, describe, expect, it } from 'vitest'
-import { isExpertView, setExpertView } from '@/state/viewMode'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { startPractice, practiceApi } from '@/api/practice'
 import { AppShell } from './AppShell'
 import { WorkspacePage } from './WorkspacePage'
 
@@ -12,71 +13,117 @@ function renderAt(path: string) {
       {
         element: <AppShell />,
         children: [
-          { index: true, element: <h1>Overview page</h1> },
+          { path: 'overview', element: <h1>Overview page</h1> },
           { path: 'workspace', element: <WorkspacePage /> },
           { path: 'workspace/:runId', element: <h1>Workspace of a run</h1> },
           { path: 'guided/:runId/:step', element: <h1>Guided step</h1> },
+          { path: 'account/orgs/:orgId', element: <h1>Members</h1> },
+          { path: 'fleet', element: <h1>Fleet page</h1> },
+          { path: 'report', element: <h1>Report page</h1> },
+          { path: 'impact/:runId?', element: <h1>Impact page</h1> },
+          { path: 'proof/:runId?', element: <h1>Proof page</h1> },
         ],
       },
     ],
     { initialEntries: [path] },
   )
-  render(<RouterProvider router={router} />)
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={qc}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
   return router
 }
 
-afterEach(() => setExpertView(false))
+afterEach(() => {
+  sessionStorage.clear()
+  localStorage.clear()
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+})
 
 describe('AppShell', () => {
-  it('marks the current route in the main navigation', () => {
-    renderAt('/')
+  it('shows every page in the main navigation, with no hidden screens', () => {
+    renderAt('/overview')
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    expect(nav).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Handle an incident' })).toHaveAttribute('href', '/guided')
+    const href = (name: string) => within(nav).getByRole('link', { name }).getAttribute('href')
+    expect(within(nav).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    expect(
+      ['Report incident', 'Impact', 'Plans', 'Proof', 'Fleet', 'Shipments', 'Hubs', 'The AI, honestly', 'Your team', '1-minute demo'].map(href),
+    ).toEqual(['/report', '/impact', '/plans', '/proof', '/fleet', '/shipments', '/hubs', '/ai', '/account', '/demo'])
     expect(screen.getByText('Semicolon Logistics (fictional)')).toBeInTheDocument()
   })
 
-  it('shows the technical screens in the navigation only in Expert view', async () => {
-    renderAt('/')
-    const toggle = screen.getByRole('switch', { name: 'Expert view' })
+  it('the top bar has one primary action, "Report incident", and no stepper outside an incident', () => {
+    renderAt('/overview')
+    const banner = screen.getByRole('banner')
+    expect(within(banner).getByRole('link', { name: 'Report incident' })).toHaveAttribute('href', '/report')
+    expect(screen.queryByRole('navigation', { name: 'Incident steps' })).not.toBeInTheDocument()
+  })
+
+  it('during an incident the stepper shows where you are; later steps open only once there is a run', () => {
+    renderAt('/report')
+    let steps = screen.getByRole('navigation', { name: 'Incident steps' })
+    expect(within(steps).getByText('Report incident').closest('[aria-current]')).toHaveAttribute('aria-current', 'step')
+    expect(within(steps).queryByRole('link', { name: /See the impact/ })).not.toBeInTheDocument() // no run yet
+    cleanup()
+
+    renderAt('/proof/run-0001')
+    steps = screen.getByRole('navigation', { name: 'Incident steps' })
+    expect(within(steps).getByRole('link', { name: /See the impact/ })).toHaveAttribute('href', '/impact/run-0001')
+    expect(within(steps).getByRole('link', { name: /Report incident/ })).toHaveTextContent('(done)')
+    expect(within(steps).getByText('Approve & proof').closest('[aria-current]')).toHaveAttribute('aria-current', 'step')
+  })
+
+  it('demo mode is a labelled switch; while on, every screen says the data is sample data', async () => {
+    renderAt('/overview')
+    const toggle = screen.getByRole('switch', { name: /Demo mode/ })
     expect(toggle).toHaveAttribute('aria-checked', 'false')
-    expect(screen.queryByRole('link', { name: 'Workspace' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'New incident' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/sample data from the playbook/)).not.toBeInTheDocument()
     await userEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-checked', 'true')
-    expect(isExpertView()).toBe(true)
-    expect(screen.getByRole('link', { name: 'Workspace' })).not.toHaveAttribute('aria-current')
-    expect(screen.getByRole('link', { name: 'New incident' })).toBeInTheDocument()
-  })
-
-  it('keeps the open run when switching between the guided steps and the workspace', async () => {
-    const router = renderAt('/guided/run-1/fixes')
-    await userEvent.click(screen.getByRole('switch', { name: 'Expert view' }))
-    expect(router.state.location.pathname).toBe('/workspace/run-1')
-    await userEvent.click(screen.getByRole('switch', { name: 'Expert view' }))
-    expect(router.state.location.pathname).toBe('/guided/run-1/happened')
-  })
-
-  it('shows one clear message with the demo button when no run is open', async () => {
-    setExpertView(true)
-    renderAt('/')
-    await userEvent.click(screen.getByRole('link', { name: 'Workspace' }))
-    expect(screen.getByRole('heading', { level: 1, name: 'No run open' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Load the demo incident/ })).toHaveAttribute('href', '/incident')
-    for (const region of ['Trace', 'Network', 'Scenario Lab', 'Inspector']) {
-      expect(screen.queryByRole('region', { name: region })).not.toBeInTheDocument()
-    }
-    expect(screen.getByRole('link', { name: 'Workspace' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('status')).toHaveTextContent('Demo mode: sample data from the playbook')
+    expect(localStorage.getItem('trace.demoMode')).toBe('on') // remembered
+    await userEvent.click(screen.getByRole('button', { name: 'Turn off' }))
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
   })
 
   it('offers a skip link to the main content as the first focusable element', async () => {
-    renderAt('/')
+    renderAt('/overview')
     await userEvent.tab()
     const skip = screen.getByRole('link', { name: 'Skip to main content' })
     expect(skip).toHaveFocus()
     expect(skip).toHaveAttribute('href', '#main')
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main')
   })
-})
 
+  it('signed out, the header keeps the fictional demo company (v1 demo unaffected)', async () => {
+    vi.stubEnv('VITE_TRACE_DATA_MODE', 'api')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'x' } }), { status: 401 })))
+    renderAt('/overview')
+    expect(await screen.findByText('Semicolon Logistics (fictional)')).toBeInTheDocument()
+  })
+
+  it('signed in, the header shows who you are and the organization you opened last', async () => {
+    startPractice('Dana Dispatcher')
+    const first = practiceApi.createOrg('North Freight')
+    const second = practiceApi.createOrg('South Freight') // newest is listed first
+    renderAt(`/account/orgs/${first.org_id}`)
+    const badge = await screen.findByRole('link', { name: /North Freight/ })
+    expect(badge).toHaveTextContent('Dana Dispatcher · North Freight · Admin (practice)')
+    expect(badge).toHaveAttribute('href', `/account/orgs/${first.org_id}`)
+    expect(second.name).toBe('South Freight')
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Overview' }))
+    expect(screen.getByRole('link', { name: /Dana Dispatcher/ })).toHaveTextContent('North Freight')
+  })
+
+  it('on a small screen the same menu opens from the top bar and closes after choosing a page', async () => {
+    renderAt('/overview')
+    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = screen.getByRole('dialog', { name: 'Menu' })
+    await userEvent.click(within(menu).getByRole('link', { name: 'Fleet' }))
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Fleet page' })).toBeInTheDocument()
+  })
+})

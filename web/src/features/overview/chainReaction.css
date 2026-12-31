@@ -23,6 +23,8 @@
 .cr-recover.cr-line { animation-name: cr-line-sage; }
 .cr-recover.cr-node { animation-name: cr-node-sage; }
 .cr-late.cr-node { animation-name: cr-node-late; }
+.cr-turn.cr-line { animation-name: cr-line-turn; }
+.cr-turn.cr-node { animation-name: cr-node-turn; }
 
 @keyframes cr-line-amber {
   0%, 8% { stroke: var(--trace-idle-line); }
@@ -44,6 +46,19 @@
   70%, 92% { stroke: var(--trace-recovery-line); fill: var(--trace-recovery-line); }
   100% { stroke: var(--trace-idle-line); fill: var(--trace-graphite); }
 }
+/* L-30 and the clinic: amber with the delay, sage once the recovery lands (like SH-21). */
+@keyframes cr-line-turn {
+  0%, 8% { stroke: var(--trace-idle-line); }
+  14%, 70% { stroke: var(--trace-disruption-line); }
+  76%, 92% { stroke: var(--trace-recovery-line); }
+  100% { stroke: var(--trace-idle-line); }
+}
+@keyframes cr-node-turn {
+  0%, 8% { stroke: var(--trace-idle-line); fill: var(--trace-graphite); }
+  14%, 70% { stroke: var(--trace-disruption-line); fill: var(--trace-disruption-line); }
+  76%, 92% { stroke: var(--trace-recovery-line); fill: var(--trace-recovery-line); }
+  100% { stroke: var(--trace-idle-line); fill: var(--trace-graphite); }
+}
 /* SH-21: amber when the delay reaches it, sage once the recovery lands. */
 @keyframes cr-node-late {
   0%, 30% { stroke: var(--trace-idle-line); fill: var(--trace-graphite); }
@@ -59,7 +74,9 @@
   }
   .cr-disrupt.cr-line { stroke: var(--trace-disruption-line); }
   .cr-disrupt.cr-node { stroke: var(--trace-disruption-line); fill: var(--trace-disruption-line); }
-  .cr-recover.cr-line { stroke: var(--trace-recovery-line); }
+  .cr-recover.cr-line,
+  .cr-turn.cr-line { stroke: var(--trace-recovery-line); }
   .cr-recover.cr-node,
+  .cr-turn.cr-node,
   .cr-late.cr-node { stroke: var(--trace-recovery-line); fill: var(--trace-recovery-line); }
 }

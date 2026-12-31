@@ -1,12 +1,19 @@
 import { useQueries } from '@tanstack/react-query'
-import { Ban, CircleCheck, Hourglass, Lightbulb, Wrench, Zap, type LucideIcon } from 'lucide-react'
+import { Ban, CircleCheck, Hourglass, Lightbulb, Scale, Wrench, Zap, type LucideIcon } from 'lucide-react'
+import { Suspense, lazy } from 'react'
 import type { RunView, ScenarioDetail, ScenarioSummary } from '@/api/types'
 import { scenarioDetailQuery } from '@/features/scenarios/scenarioDisplay'
 import { formatEur } from '@/features/trace/eventDisplay'
+import { LoadingState } from '@/ui/states'
 import { cn } from '@/ui/utils'
 import { EntityTag } from './EntityTag'
 import { labelIdsIn, type WorldIndex } from './labels'
-import { cardLine, fixCards, impactOf, planLabel, planSentence, rejections, tradeOff, type FixRole } from './story'
+import { cardLine, checkedIdeas, fixCards, impactOf, planLabel, planSentence, rejections, tradeOff, type FixRole } from './story'
+
+// Aya 2's comparison brings React Flow: load it on demand, like the other graph screens.
+const QuickFixVsTrace = lazy(() =>
+  import('@/features/graph/QuickFixVsTrace').then((m) => ({ default: m.QuickFixVsTrace })),
+)
 
 const ROLE_ICON: Record<FixRole, LucideIcon> = { nothing: Hourglass, quick: Zap, trace: Wrench }
 
@@ -20,8 +27,9 @@ export function StepFixes({ runId, run, world }: { runId: string; run: RunView; 
   const impact = impactOf(run.baseline!)
   const cards = fixCards(run)
   const refused = rejections(run)
+  const checked = checkedIdeas(run, cards)
   const details = useQueries({
-    queries: [...cards.map((c) => c.scenario), ...refused.map((r) => r.scenario)].map((s) =>
+    queries: [...cards.map((c) => c.scenario), ...checked.map((c) => c.scenario), ...refused.map((r) => r.scenario)].map((s) =>
       scenarioDetailQuery(runId, s.scenario_id),
     ),
   })
@@ -63,6 +71,37 @@ export function StepFixes({ runId, run, world }: { runId: string; run: RunView; 
           )
         })}
       </ul>
+      {/* Aya 2: the quick fix and TRACE's plan replayed side by side on one clock. */}
+      <Suspense fallback={<LoadingState label="Loading the two futures…" />}>
+        <QuickFixVsTrace runId={runId} />
+      </Suspense>
+
+      {checked.length > 0 && (
+        <section aria-labelledby="checked-h" className="space-y-3">
+          <h2 id="checked-h" className="text-sm font-semibold">
+            Ideas the engine checked but did not pick
+          </h2>
+          {checked.map((c) => (
+            <article key={c.scenario.scenario_id} className="rounded-md border border-border-strong bg-card p-4">
+              <p className="flex items-start gap-2">
+                <Lightbulb className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span>
+                  <span className="font-semibold">{c.who} suggested:</span>{' '}
+                  {describePlan(c.scenario, detailOf(c.scenario), world)}
+                  {c.scenario.origin !== 'ENGINE' && (
+                    <span className="ml-2 rounded-sm bg-muted px-1 font-mono text-xs">{c.scenario.origin}</span>
+                  )}
+                </span>
+              </p>
+              <p className="mt-2 flex items-start gap-2 font-medium">
+                <Scale className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span>{c.verdict}</span>
+              </p>
+              <p className="mt-1 pl-6 text-sm text-muted-foreground">{tradeOff(c.scenario.metrics)}</p>
+            </article>
+          ))}
+        </section>
+      )}
 
       {refused.length > 0 && (
         <section aria-labelledby="refused-h" className="space-y-3">

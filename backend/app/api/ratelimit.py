@@ -1,7 +1,7 @@
 """In-process sliding-window rate limiter for anonymous endpoints (ticket P0-03).
 
 Per process by design: the demo runs one API process. The multi-tenant platform enforces
-quotas in PostgreSQL (docs/adr/0003-durable-jobs.md).
+quotas in PostgreSQL (docs/adr/0005-durable-jobs.md).
 """
 
 from __future__ import annotations

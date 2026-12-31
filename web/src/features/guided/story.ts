@@ -137,6 +137,43 @@ export function cardLine(card: FixCard, run: RunView, impact: Impact): string {
   return 'Costs the same as doing nothing.'
 }
 
+export interface CheckedIdea {
+  scenario: ScenarioSummary
+  /** "The AI" */
+  who: string
+  /** One line comparing it with the recommendation, from the engine's costs. */
+  verdict: string
+}
+
+/**
+ * Plans the engine checked and found workable but did not pick, that no card already shows:
+ * typically an AI proposal that loses on cost. Shown so the comparison is visible: the AI
+ * proposes, the engine validates and ranks.
+ */
+export function checkedIdeas(run: RunView | undefined, cards: readonly FixCard[]): CheckedIdea[] {
+  if (!run?.baseline) return []
+  const recommendedId = run.recommendation?.scenario_id
+  const recommended =
+    run.candidates.find((s) => s.scenario_id === recommendedId) ??
+    (recommendedId === run.baseline.scenario_id ? run.baseline : undefined)
+  const onCards = cards.map((c) => c.scenario)
+  const byRank = (a: ScenarioSummary, b: ScenarioSummary) => (a.rank ?? Infinity) - (b.rank ?? Infinity)
+  return run.candidates
+    .filter((s) => s.feasible && s.scenario_id !== recommendedId && !onCards.some((c) => c.scenario_id === s.scenario_id || samePlan(c, s)))
+    .sort(byRank)
+    .map((s) => {
+      const cost = formatEur(s.metrics.objective_eur)
+      const versus = recommended?.scenario_id === run.baseline!.scenario_id ? 'waiting' : "TRACE's fix"
+      const diff = recommended ? s.metrics.objective_eur - recommended.metrics.objective_eur : 0
+      const verdict = !recommended
+        ? `The engine checked it: it works and costs ${cost}.`
+        : diff > 0
+          ? `The engine checked it: it works, but costs ${cost}, ${formatEur(diff)} more than ${versus}.`
+          : `The engine checked it: it works and costs ${cost}, but ${versus} ranks higher.`
+      return { scenario: s, who: proposer(s.source), verdict }
+    })
+}
+
 // ---------------------------------------------------------------------------------- rejected
 
 /** Plain meaning of each engine violation code (backend/app/domain/results.py ViolationCode). */

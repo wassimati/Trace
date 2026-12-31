@@ -43,6 +43,13 @@
   --color-recovery-soft: var(--trace-recovery-soft);
   --color-recovery-line: var(--trace-recovery-line);
   --color-idle-line: var(--trace-idle-line);
+  --color-sage-light: var(--trace-sage-light);
+  --color-amber: var(--trace-amber);
+  --color-incident: var(--trace-incident);
+  --color-incident-soft: var(--trace-incident-soft);
+
+  --shadow-card: var(--trace-shadow-card);
+  --radius-card: var(--trace-radius-card);
 
   --font-sans: var(--trace-font-sans);
   --font-mono: var(--trace-font-mono);

@@ -1,0 +1,46 @@
+{
+  "oracle": {
+    "id": "golden-v2-transfer-hold",
+    "method": "Computed by hand from transfer_hold.snapshot.json and the rules in docs/engine-spec.md (load start, transfer readiness = inbound unload end + 20, cargo must be ready by the outbound loading start, delivery = unload end of the final leg, standard late = 50 + 2/min, critical unfulfilled = 3000). Never produced by running the engine. Arithmetic: README.md in this folder.",
+    "status": "RE-CHECKED: hand-calculated by the foundation author (Wassim), independently recomputed by hand by Aya 2 on 2026-12-05 (RES-01); all values agree. Worked re-check: README.md in this folder.",
+    "incident": {"id": "INC-G2", "type": "VEHICLE_BREAKDOWN", "target_vehicle_id": "V-1", "at": 450, "repair_min": 60, "decision_time": 450}
+  },
+  "scenarios": {
+    "no_action": {
+      "plan": {"id": "P-NONE", "source": "NO_ACTION", "actions": [{"type": "NO_ACTION"}]},
+      "legs": {
+        "L-1": {"load_start": 510, "dep": 530, "arrival": 590, "unload_end": 610, "delay_min": 50},
+        "L-2": {"load_start": 600, "dep": 620, "arrival": 660, "unload_end": 670, "delay_min": 0}
+      },
+      "shipments": {
+        "SH-1": {"status": "UNFULFILLED", "delivered_at": null, "late_min": 0, "penalty_eur": 3000.0},
+        "SH-2": {"status": "DELIVERED_ON_TIME", "delivered_at": 670, "late_min": 0, "penalty_eur": 0.0}
+      },
+      "metrics": {"objective_eur": 3000.0, "action_cost_eur": 0.0, "penalty_eur": 3000.0, "on_time": 1, "late": 0, "unfulfilled": 1, "hard_violations": 0}
+    },
+    "hold_30": {
+      "plan": {"id": "P-HOLD30", "source": "SEARCH", "actions": [{"type": "HOLD_DEPARTURE", "leg_id": "L-2", "minutes": 30}]},
+      "legs": {
+        "L-1": {"load_start": 510, "dep": 530, "arrival": 590, "unload_end": 610, "delay_min": 50},
+        "L-2": {"load_start": 630, "dep": 650, "arrival": 690, "unload_end": 700, "delay_min": 30}
+      },
+      "shipments": {
+        "SH-1": {"status": "DELIVERED_ON_TIME", "delivered_at": 700, "late_min": 0, "penalty_eur": 0.0},
+        "SH-2": {"status": "DELIVERED_LATE", "delivered_at": 700, "late_min": 20, "penalty_eur": 90.0}
+      },
+      "metrics": {"objective_eur": 90.0, "action_cost_eur": 0.0, "penalty_eur": 90.0, "on_time": 1, "late": 1, "unfulfilled": 0, "hard_violations": 0}
+    },
+    "hold_20": {
+      "plan": {"id": "P-HOLD20", "source": "SEARCH", "actions": [{"type": "HOLD_DEPARTURE", "leg_id": "L-2", "minutes": 20}]},
+      "legs": {
+        "L-1": {"load_start": 510, "dep": 530, "arrival": 590, "unload_end": 610, "delay_min": 50},
+        "L-2": {"load_start": 620, "dep": 640, "arrival": 680, "unload_end": 690, "delay_min": 20}
+      },
+      "shipments": {
+        "SH-1": {"status": "UNFULFILLED", "delivered_at": null, "late_min": 0, "penalty_eur": 3000.0},
+        "SH-2": {"status": "DELIVERED_LATE", "delivered_at": 690, "late_min": 10, "penalty_eur": 70.0}
+      },
+      "metrics": {"objective_eur": 3070.0, "action_cost_eur": 0.0, "penalty_eur": 3070.0, "on_time": 0, "late": 1, "unfulfilled": 1, "hard_violations": 0}
+    }
+  }
+}

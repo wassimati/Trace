@@ -1,0 +1,3113 @@
+{
+ "costs": {
+  "critical_late_base": 50000,
+  "critical_late_per_min": 2000,
+  "critical_unfulfilled": 300000,
+  "currency": "EUR",
+  "deadhead_per_km": 120,
+  "hold": 0,
+  "reassign": 4000,
+  "standard_late_base": 5000,
+  "standard_late_per_min": 200,
+  "standard_unfulfilled": 40000,
+  "transfer": 2500
+ },
+ "drivers": [
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-1",
+   "id": "D-001",
+   "max_overtime_min": 0,
+   "name": "Driver 1",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-2",
+   "id": "D-002",
+   "max_overtime_min": 0,
+   "name": "Driver 2",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-3",
+   "id": "D-003",
+   "max_overtime_min": 0,
+   "name": "Driver 3",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-4",
+   "id": "D-004",
+   "max_overtime_min": 0,
+   "name": "Driver 4",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-1",
+   "id": "D-005",
+   "max_overtime_min": 0,
+   "name": "Driver 5",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-2",
+   "id": "D-006",
+   "max_overtime_min": 0,
+   "name": "Driver 6",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-3",
+   "id": "D-007",
+   "max_overtime_min": 0,
+   "name": "Driver 7",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-4",
+   "id": "D-008",
+   "max_overtime_min": 0,
+   "name": "Driver 8",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-1",
+   "id": "D-009",
+   "max_overtime_min": 0,
+   "name": "Driver 9",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-2",
+   "id": "D-010",
+   "max_overtime_min": 0,
+   "name": "Driver 10",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-3",
+   "id": "D-011",
+   "max_overtime_min": 0,
+   "name": "Driver 11",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-4",
+   "id": "D-012",
+   "max_overtime_min": 0,
+   "name": "Driver 12",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-1",
+   "id": "D-013",
+   "max_overtime_min": 0,
+   "name": "Driver 13",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-2",
+   "id": "D-014",
+   "max_overtime_min": 0,
+   "name": "Driver 14",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-3",
+   "id": "D-015",
+   "max_overtime_min": 0,
+   "name": "Driver 15",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-4",
+   "id": "D-016",
+   "max_overtime_min": 0,
+   "name": "Driver 16",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-1",
+   "id": "D-017",
+   "max_overtime_min": 0,
+   "name": "Driver 17",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-2",
+   "id": "D-018",
+   "max_overtime_min": 0,
+   "name": "Driver 18",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-3",
+   "id": "D-019",
+   "max_overtime_min": 0,
+   "name": "Driver 19",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-4",
+   "id": "D-020",
+   "max_overtime_min": 0,
+   "name": "Driver 20",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-1",
+   "id": "D-021",
+   "max_overtime_min": 0,
+   "name": "Driver 21",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-2",
+   "id": "D-022",
+   "max_overtime_min": 0,
+   "name": "Driver 22",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-3",
+   "id": "D-023",
+   "max_overtime_min": 0,
+   "name": "Driver 23",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-4",
+   "id": "D-024",
+   "max_overtime_min": 0,
+   "name": "Driver 24",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-1",
+   "id": "D-025",
+   "max_overtime_min": 0,
+   "name": "Driver 25",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-2",
+   "id": "D-026",
+   "max_overtime_min": 0,
+   "name": "Driver 26",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-3",
+   "id": "D-027",
+   "max_overtime_min": 0,
+   "name": "Driver 27",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-4",
+   "id": "D-028",
+   "max_overtime_min": 0,
+   "name": "Driver 28",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-1",
+   "id": "D-029",
+   "max_overtime_min": 0,
+   "name": "Driver 29",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-2",
+   "id": "D-030",
+   "max_overtime_min": 0,
+   "name": "Driver 30",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-3",
+   "id": "D-031",
+   "max_overtime_min": 0,
+   "name": "Driver 31",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-4",
+   "id": "D-032",
+   "max_overtime_min": 0,
+   "name": "Driver 32",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-1",
+   "id": "D-033",
+   "max_overtime_min": 0,
+   "name": "Driver 33",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-2",
+   "id": "D-034",
+   "max_overtime_min": 0,
+   "name": "Driver 34",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-3",
+   "id": "D-035",
+   "max_overtime_min": 0,
+   "name": "Driver 35",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-4",
+   "id": "D-036",
+   "max_overtime_min": 0,
+   "name": "Driver 36",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-1",
+   "id": "D-037",
+   "max_overtime_min": 0,
+   "name": "Driver 37",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-2",
+   "id": "D-038",
+   "max_overtime_min": 0,
+   "name": "Driver 38",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-3",
+   "id": "D-039",
+   "max_overtime_min": 0,
+   "name": "Driver 39",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-4",
+   "id": "D-040",
+   "max_overtime_min": 0,
+   "name": "Driver 40",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-1",
+   "id": "D-041",
+   "max_overtime_min": 0,
+   "name": "Driver 41",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-2",
+   "id": "D-042",
+   "max_overtime_min": 0,
+   "name": "Driver 42",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-3",
+   "id": "D-043",
+   "max_overtime_min": 0,
+   "name": "Driver 43",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-4",
+   "id": "D-044",
+   "max_overtime_min": 0,
+   "name": "Driver 44",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-1",
+   "id": "D-045",
+   "max_overtime_min": 0,
+   "name": "Driver 45",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-2",
+   "id": "D-046",
+   "max_overtime_min": 0,
+   "name": "Driver 46",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-3",
+   "id": "D-047",
+   "max_overtime_min": 0,
+   "name": "Driver 47",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-4",
+   "id": "D-048",
+   "max_overtime_min": 0,
+   "name": "Driver 48",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-1",
+   "id": "D-049",
+   "max_overtime_min": 0,
+   "name": "Driver 49",
+   "shift_end": 1020,
+   "shift_start": 300
+  },
+  {
+   "available": true,
+   "driving_rules": null,
+   "home_site_id": "H-2",
+   "id": "D-050",
+   "max_overtime_min": 0,
+   "name": "Driver 50",
+   "shift_end": 1020,
+   "shift_start": 300
+  }
+ ],
+ "epoch": "2026-12-06T23:00:00Z",
+ "horizon_min": 1440,
+ "lanes": [
+  {
+   "destination": "H-2",
+   "distance_km": 81.0,
+   "origin": "H-1",
+   "travel_min": 90
+  },
+  {
+   "destination": "H-1",
+   "distance_km": 81.0,
+   "origin": "H-2",
+   "travel_min": 90
+  },
+  {
+   "destination": "H-3",
+   "distance_km": 108.0,
+   "origin": "H-1",
+   "travel_min": 120
+  },
+  {
+   "destination": "H-1",
+   "distance_km": 108.0,
+   "origin": "H-3",
+   "travel_min": 120
+  },
+  {
+   "destination": "H-4",
+   "distance_km": 135.0,
+   "origin": "H-1",
+   "travel_min": 150
+  },
+  {
+   "destination": "H-1",
+   "distance_km": 135.0,
+   "origin": "H-4",
+   "travel_min": 150
+  },
+  {
+   "destination": "C-01",
+   "distance_km": 27.0,
+   "origin": "H-1",
+   "travel_min": 30
+  },
+  {
+   "destination": "H-1",
+   "distance_km": 27.0,
+   "origin": "C-01",
+   "travel_min": 30
+  },
+  {
+   "destination": "C-02",
+   "distance_km": 36.0,
+   "origin": "H-1",
+   "travel_min": 40
+  },
+  {
+   "destination": "H-1",
+   "distance_km": 36.0,
+   "origin": "C-02",
+   "travel_min": 40
+  },
+  {
+   "destination": "C-03",
+   "distance_km": 45.0,
+   "origin": "H-1",
+   "travel_min": 50
+  },
+  {
+   "destination": "H-1",
+   "distance_km": 45.0,
+   "origin": "C-03",
+   "travel_min": 50
+  },
+  {
+   "destination": "H-3",
+   "distance_km": 81.0,
+   "origin": "H-2",
+   "travel_min": 90
+  },
+  {
+   "destination": "H-2",
+   "distance_km": 81.0,
+   "origin": "H-3",
+   "travel_min": 90
+  },
+  {
+   "destination": "H-4",
+   "distance_km": 108.0,
+   "origin": "H-2",
+   "travel_min": 120
+  },
+  {
+   "destination": "H-2",
+   "distance_km": 108.0,
+   "origin": "H-4",
+   "travel_min": 120
+  },
+  {
+   "destination": "C-04",
+   "distance_km": 27.0,
+   "origin": "H-2",
+   "travel_min": 30
+  },
+  {
+   "destination": "H-2",
+   "distance_km": 27.0,
+   "origin": "C-04",
+   "travel_min": 30
+  },
+  {
+   "destination": "C-05",
+   "distance_km": 36.0,
+   "origin": "H-2",
+   "travel_min": 40
+  },
+  {
+   "destination": "H-2",
+   "distance_km": 36.0,
+   "origin": "C-05",
+   "travel_min": 40
+  },
+  {
+   "destination": "C-06",
+   "distance_km": 45.0,
+   "origin": "H-2",
+   "travel_min": 50
+  },
+  {
+   "destination": "H-2",
+   "distance_km": 45.0,
+   "origin": "C-06",
+   "travel_min": 50
+  },
+  {
+   "destination": "H-4",
+   "distance_km": 81.0,
+   "origin": "H-3",
+   "travel_min": 90
+  },
+  {
+   "destination": "H-3",
+   "distance_km": 81.0,
+   "origin": "H-4",
+   "travel_min": 90
+  },
+  {
+   "destination": "C-07",
+   "distance_km": 27.0,
+   "origin": "H-3",
+   "travel_min": 30
+  },
+  {
+   "destination": "H-3",
+   "distance_km": 27.0,
+   "origin": "C-07",
+   "travel_min": 30
+  },
+  {
+   "destination": "C-08",
+   "distance_km": 36.0,
+   "origin": "H-3",
+   "travel_min": 40
+  },
+  {
+   "destination": "H-3",
+   "distance_km": 36.0,
+   "origin": "C-08",
+   "travel_min": 40
+  },
+  {
+   "destination": "C-09",
+   "distance_km": 45.0,
+   "origin": "H-3",
+   "travel_min": 50
+  },
+  {
+   "destination": "H-3",
+   "distance_km": 45.0,
+   "origin": "C-09",
+   "travel_min": 50
+  },
+  {
+   "destination": "C-10",
+   "distance_km": 27.0,
+   "origin": "H-4",
+   "travel_min": 30
+  },
+  {
+   "destination": "H-4",
+   "distance_km": 27.0,
+   "origin": "C-10",
+   "travel_min": 30
+  },
+  {
+   "destination": "C-11",
+   "distance_km": 36.0,
+   "origin": "H-4",
+   "travel_min": 40
+  },
+  {
+   "destination": "H-4",
+   "distance_km": 36.0,
+   "origin": "C-11",
+   "travel_min": 40
+  },
+  {
+   "destination": "C-12",
+   "distance_km": 45.0,
+   "origin": "H-4",
+   "travel_min": 50
+  },
+  {
+   "destination": "H-4",
+   "distance_km": 45.0,
+   "origin": "C-12",
+   "travel_min": 50
+  }
+ ],
+ "legs": [
+  {
+   "destination": "H-2",
+   "driver_id": "D-001",
+   "id": "LH-001",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-1",
+   "planned_dep": 330,
+   "shipment_ids": [
+    "TS-001"
+   ],
+   "travel_min": 90,
+   "unload_min": 20,
+   "vehicle_id": "V-001"
+  },
+  {
+   "destination": "C-05",
+   "driver_id": "D-002",
+   "id": "DL-002",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-2",
+   "planned_dep": 615,
+   "shipment_ids": [
+    "DS-002",
+    "TS-001"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-002"
+  },
+  {
+   "destination": "C-09",
+   "driver_id": "D-003",
+   "id": "DL-003",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-3",
+   "planned_dep": 444,
+   "shipment_ids": [
+    "DS-003"
+   ],
+   "travel_min": 50,
+   "unload_min": 15,
+   "vehicle_id": "V-003"
+  },
+  {
+   "destination": "C-10",
+   "driver_id": "D-004",
+   "id": "DL-004",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-4",
+   "planned_dep": 456,
+   "shipment_ids": [
+    "DS-004"
+   ],
+   "travel_min": 30,
+   "unload_min": 15,
+   "vehicle_id": "V-004"
+  },
+  {
+   "destination": "C-02",
+   "driver_id": "D-005",
+   "id": "DL-005",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-1",
+   "planned_dep": 468,
+   "shipment_ids": [
+    "DS-005"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-005"
+  },
+  {
+   "destination": "H-3",
+   "driver_id": "D-006",
+   "id": "LH-006",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-2",
+   "planned_dep": 335,
+   "shipment_ids": [
+    "TS-006"
+   ],
+   "travel_min": 90,
+   "unload_min": 20,
+   "vehicle_id": "V-006"
+  },
+  {
+   "destination": "C-07",
+   "driver_id": "D-007",
+   "id": "DL-007",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-3",
+   "planned_dep": 600,
+   "shipment_ids": [
+    "DS-007",
+    "TS-006"
+   ],
+   "travel_min": 30,
+   "unload_min": 15,
+   "vehicle_id": "V-007"
+  },
+  {
+   "destination": "C-11",
+   "driver_id": "D-008",
+   "id": "DL-008",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-4",
+   "planned_dep": 504,
+   "shipment_ids": [
+    "DS-008"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-008"
+  },
+  {
+   "destination": "C-03",
+   "driver_id": "D-009",
+   "id": "DL-009",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-1",
+   "planned_dep": 516,
+   "shipment_ids": [
+    "DS-009"
+   ],
+   "travel_min": 50,
+   "unload_min": 15,
+   "vehicle_id": "V-009"
+  },
+  {
+   "destination": "C-04",
+   "driver_id": "D-010",
+   "id": "DL-010",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-2",
+   "planned_dep": 528,
+   "shipment_ids": [
+    "DS-010"
+   ],
+   "travel_min": 30,
+   "unload_min": 15,
+   "vehicle_id": "V-010"
+  },
+  {
+   "destination": "H-4",
+   "driver_id": "D-011",
+   "id": "LH-011",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-3",
+   "planned_dep": 340,
+   "shipment_ids": [
+    "TS-011"
+   ],
+   "travel_min": 90,
+   "unload_min": 20,
+   "vehicle_id": "V-011"
+  },
+  {
+   "destination": "C-12",
+   "driver_id": "D-012",
+   "id": "DL-012",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-4",
+   "planned_dep": 675,
+   "shipment_ids": [
+    "DS-012",
+    "TS-011"
+   ],
+   "travel_min": 50,
+   "unload_min": 15,
+   "vehicle_id": "V-012"
+  },
+  {
+   "destination": "C-01",
+   "driver_id": "D-013",
+   "id": "DL-013",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-1",
+   "planned_dep": 444,
+   "shipment_ids": [
+    "DS-013"
+   ],
+   "travel_min": 30,
+   "unload_min": 15,
+   "vehicle_id": "V-013"
+  },
+  {
+   "destination": "C-05",
+   "driver_id": "D-014",
+   "id": "DL-014",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-2",
+   "planned_dep": 456,
+   "shipment_ids": [
+    "DS-014"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-014"
+  },
+  {
+   "destination": "C-09",
+   "driver_id": "D-015",
+   "id": "DL-015",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-3",
+   "planned_dep": 468,
+   "shipment_ids": [
+    "DS-015"
+   ],
+   "travel_min": 50,
+   "unload_min": 15,
+   "vehicle_id": "V-015"
+  },
+  {
+   "destination": "H-1",
+   "driver_id": "D-016",
+   "id": "LH-016",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-4",
+   "planned_dep": 345,
+   "shipment_ids": [
+    "TS-016"
+   ],
+   "travel_min": 150,
+   "unload_min": 20,
+   "vehicle_id": "V-016"
+  },
+  {
+   "destination": "C-02",
+   "driver_id": "D-017",
+   "id": "DL-017",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-1",
+   "planned_dep": 660,
+   "shipment_ids": [
+    "DS-017",
+    "TS-016"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-017"
+  },
+  {
+   "destination": "C-06",
+   "driver_id": "D-018",
+   "id": "DL-018",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-2",
+   "planned_dep": 504,
+   "shipment_ids": [
+    "DS-018"
+   ],
+   "travel_min": 50,
+   "unload_min": 15,
+   "vehicle_id": "V-018"
+  },
+  {
+   "destination": "C-07",
+   "driver_id": "D-019",
+   "id": "DL-019",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-3",
+   "planned_dep": 516,
+   "shipment_ids": [
+    "DS-019"
+   ],
+   "travel_min": 30,
+   "unload_min": 15,
+   "vehicle_id": "V-019"
+  },
+  {
+   "destination": "C-11",
+   "driver_id": "D-020",
+   "id": "DL-020",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-4",
+   "planned_dep": 528,
+   "shipment_ids": [
+    "DS-020"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-020"
+  },
+  {
+   "destination": "H-2",
+   "driver_id": "D-021",
+   "id": "LH-021",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-1",
+   "planned_dep": 330,
+   "shipment_ids": [
+    "TS-021"
+   ],
+   "travel_min": 90,
+   "unload_min": 20,
+   "vehicle_id": "V-021"
+  },
+  {
+   "destination": "C-04",
+   "driver_id": "D-022",
+   "id": "DL-022",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-2",
+   "planned_dep": 645,
+   "shipment_ids": [
+    "DS-022",
+    "TS-021"
+   ],
+   "travel_min": 30,
+   "unload_min": 15,
+   "vehicle_id": "V-022"
+  },
+  {
+   "destination": "C-08",
+   "driver_id": "D-023",
+   "id": "DL-023",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-3",
+   "planned_dep": 444,
+   "shipment_ids": [
+    "DS-023"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-023"
+  },
+  {
+   "destination": "C-12",
+   "driver_id": "D-024",
+   "id": "DL-024",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-4",
+   "planned_dep": 456,
+   "shipment_ids": [
+    "DS-024"
+   ],
+   "travel_min": 50,
+   "unload_min": 15,
+   "vehicle_id": "V-024"
+  },
+  {
+   "destination": "C-01",
+   "driver_id": "D-025",
+   "id": "DL-025",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-1",
+   "planned_dep": 468,
+   "shipment_ids": [
+    "DS-025"
+   ],
+   "travel_min": 30,
+   "unload_min": 15,
+   "vehicle_id": "V-025"
+  },
+  {
+   "destination": "H-3",
+   "driver_id": "D-026",
+   "id": "LH-026",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-2",
+   "planned_dep": 335,
+   "shipment_ids": [
+    "TS-026"
+   ],
+   "travel_min": 90,
+   "unload_min": 20,
+   "vehicle_id": "V-026"
+  },
+  {
+   "destination": "C-09",
+   "driver_id": "D-027",
+   "id": "DL-027",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-3",
+   "planned_dep": 630,
+   "shipment_ids": [
+    "DS-027",
+    "TS-026"
+   ],
+   "travel_min": 50,
+   "unload_min": 15,
+   "vehicle_id": "V-027"
+  },
+  {
+   "destination": "C-10",
+   "driver_id": "D-028",
+   "id": "DL-028",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-4",
+   "planned_dep": 504,
+   "shipment_ids": [
+    "DS-028"
+   ],
+   "travel_min": 30,
+   "unload_min": 15,
+   "vehicle_id": "V-028"
+  },
+  {
+   "destination": "C-02",
+   "driver_id": "D-029",
+   "id": "DL-029",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-1",
+   "planned_dep": 516,
+   "shipment_ids": [
+    "DS-029"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-029"
+  },
+  {
+   "destination": "C-06",
+   "driver_id": "D-030",
+   "id": "DL-030",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-2",
+   "planned_dep": 528,
+   "shipment_ids": [
+    "DS-030"
+   ],
+   "travel_min": 50,
+   "unload_min": 15,
+   "vehicle_id": "V-030"
+  },
+  {
+   "destination": "H-4",
+   "driver_id": "D-031",
+   "id": "LH-031",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-3",
+   "planned_dep": 340,
+   "shipment_ids": [
+    "TS-031"
+   ],
+   "travel_min": 90,
+   "unload_min": 20,
+   "vehicle_id": "V-031"
+  },
+  {
+   "destination": "C-11",
+   "driver_id": "D-032",
+   "id": "DL-032",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-4",
+   "planned_dep": 615,
+   "shipment_ids": [
+    "DS-032",
+    "TS-031"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-032"
+  },
+  {
+   "destination": "C-03",
+   "driver_id": "D-033",
+   "id": "DL-033",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-1",
+   "planned_dep": 444,
+   "shipment_ids": [
+    "DS-033"
+   ],
+   "travel_min": 50,
+   "unload_min": 15,
+   "vehicle_id": "V-033"
+  },
+  {
+   "destination": "C-04",
+   "driver_id": "D-034",
+   "id": "DL-034",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-2",
+   "planned_dep": 456,
+   "shipment_ids": [
+    "DS-034"
+   ],
+   "travel_min": 30,
+   "unload_min": 15,
+   "vehicle_id": "V-034"
+  },
+  {
+   "destination": "C-08",
+   "driver_id": "D-035",
+   "id": "DL-035",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-3",
+   "planned_dep": 468,
+   "shipment_ids": [
+    "DS-035"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-035"
+  },
+  {
+   "destination": "H-1",
+   "driver_id": "D-036",
+   "id": "LH-036",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-4",
+   "planned_dep": 345,
+   "shipment_ids": [
+    "TS-036"
+   ],
+   "travel_min": 150,
+   "unload_min": 20,
+   "vehicle_id": "V-036"
+  },
+  {
+   "destination": "C-01",
+   "driver_id": "D-037",
+   "id": "DL-037",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-1",
+   "planned_dep": 600,
+   "shipment_ids": [
+    "DS-037",
+    "TS-036"
+   ],
+   "travel_min": 30,
+   "unload_min": 15,
+   "vehicle_id": "V-037"
+  },
+  {
+   "destination": "C-05",
+   "driver_id": "D-038",
+   "id": "DL-038",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-2",
+   "planned_dep": 504,
+   "shipment_ids": [
+    "DS-038"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-038"
+  },
+  {
+   "destination": "C-09",
+   "driver_id": "D-039",
+   "id": "DL-039",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-3",
+   "planned_dep": 516,
+   "shipment_ids": [
+    "DS-039"
+   ],
+   "travel_min": 50,
+   "unload_min": 15,
+   "vehicle_id": "V-039"
+  },
+  {
+   "destination": "C-10",
+   "driver_id": "D-040",
+   "id": "DL-040",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-4",
+   "planned_dep": 528,
+   "shipment_ids": [
+    "DS-040"
+   ],
+   "travel_min": 30,
+   "unload_min": 15,
+   "vehicle_id": "V-040"
+  },
+  {
+   "destination": "H-2",
+   "driver_id": "D-041",
+   "id": "LH-041",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-1",
+   "planned_dep": 330,
+   "shipment_ids": [
+    "TS-041"
+   ],
+   "travel_min": 90,
+   "unload_min": 20,
+   "vehicle_id": "V-041"
+  },
+  {
+   "destination": "C-06",
+   "driver_id": "D-042",
+   "id": "DL-042",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-2",
+   "planned_dep": 675,
+   "shipment_ids": [
+    "DS-042",
+    "TS-041"
+   ],
+   "travel_min": 50,
+   "unload_min": 15,
+   "vehicle_id": "V-042"
+  },
+  {
+   "destination": "C-07",
+   "driver_id": "D-043",
+   "id": "DL-043",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-3",
+   "planned_dep": 444,
+   "shipment_ids": [
+    "DS-043"
+   ],
+   "travel_min": 30,
+   "unload_min": 15,
+   "vehicle_id": "V-043"
+  },
+  {
+   "destination": "C-11",
+   "driver_id": "D-044",
+   "id": "DL-044",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-4",
+   "planned_dep": 456,
+   "shipment_ids": [
+    "DS-044"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-044"
+  },
+  {
+   "destination": "C-03",
+   "driver_id": "D-045",
+   "id": "DL-045",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-1",
+   "planned_dep": 468,
+   "shipment_ids": [
+    "DS-045"
+   ],
+   "travel_min": 50,
+   "unload_min": 15,
+   "vehicle_id": "V-045"
+  },
+  {
+   "destination": "H-3",
+   "driver_id": "D-046",
+   "id": "LH-046",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-2",
+   "planned_dep": 335,
+   "shipment_ids": [
+    "TS-046"
+   ],
+   "travel_min": 90,
+   "unload_min": 20,
+   "vehicle_id": "V-046"
+  },
+  {
+   "destination": "C-08",
+   "driver_id": "D-047",
+   "id": "DL-047",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-3",
+   "planned_dep": 660,
+   "shipment_ids": [
+    "DS-047",
+    "TS-046"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-047"
+  },
+  {
+   "destination": "C-12",
+   "driver_id": "D-048",
+   "id": "DL-048",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-4",
+   "planned_dep": 504,
+   "shipment_ids": [
+    "DS-048"
+   ],
+   "travel_min": 50,
+   "unload_min": 15,
+   "vehicle_id": "V-048"
+  },
+  {
+   "destination": "C-01",
+   "driver_id": "D-049",
+   "id": "DL-049",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-1",
+   "planned_dep": 516,
+   "shipment_ids": [
+    "DS-049"
+   ],
+   "travel_min": 30,
+   "unload_min": 15,
+   "vehicle_id": "V-049"
+  },
+  {
+   "destination": "C-05",
+   "driver_id": "D-050",
+   "id": "DL-050",
+   "kind": "SERVICE",
+   "load_min": 20,
+   "origin": "H-2",
+   "planned_dep": 528,
+   "shipment_ids": [
+    "DS-050"
+   ],
+   "travel_min": 40,
+   "unload_min": 15,
+   "vehicle_id": "V-050"
+  }
+ ],
+ "name": "Generated network (seed 7, 50 vehicles)",
+ "revision": 1,
+ "rules": {
+  "driver_gap_min": 5,
+  "max_hold_min": 60,
+  "transfer_processing_min": 20,
+  "vehicle_turnaround_min": 10
+ },
+ "schema_version": 2,
+ "shipments": [
+  {
+   "customer_ref": null,
+   "deadline": 730,
+   "id": "TS-001",
+   "leg_ids": [
+    "LH-001",
+    "DL-002"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 5,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 730,
+   "id": "DS-002",
+   "leg_ids": [
+    "DL-002"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 4,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 599,
+   "id": "DS-003",
+   "leg_ids": [
+    "DL-003"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 2,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 561,
+   "id": "DS-004",
+   "leg_ids": [
+    "DL-004"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 4,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 613,
+   "id": "DS-005",
+   "leg_ids": [
+    "DL-005"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 3,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 705,
+   "id": "TS-006",
+   "leg_ids": [
+    "LH-006",
+    "DL-007"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 5,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 705,
+   "id": "DS-007",
+   "leg_ids": [
+    "DL-007"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 4,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 619,
+   "id": "DS-008",
+   "leg_ids": [
+    "DL-008"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 8,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 671,
+   "id": "DS-009",
+   "leg_ids": [
+    "DL-009"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 5,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 618,
+   "id": "DS-010",
+   "leg_ids": [
+    "DL-010"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 4,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": true,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 785,
+   "id": "TS-011",
+   "leg_ids": [
+    "LH-011",
+    "DL-012"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 5,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 785,
+   "id": "DS-012",
+   "leg_ids": [
+    "DL-012"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 6,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 534,
+   "id": "DS-013",
+   "leg_ids": [
+    "DL-013"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 8,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": true,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 571,
+   "id": "DS-014",
+   "leg_ids": [
+    "DL-014"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 4,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 563,
+   "id": "DS-015",
+   "leg_ids": [
+    "DL-015"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 9,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 805,
+   "id": "TS-016",
+   "leg_ids": [
+    "LH-016",
+    "DL-017"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 8,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 805,
+   "id": "DS-017",
+   "leg_ids": [
+    "DL-017"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 8,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 599,
+   "id": "DS-018",
+   "leg_ids": [
+    "DL-018"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 9,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 591,
+   "id": "DS-019",
+   "leg_ids": [
+    "DL-019"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 5,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": true,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 628,
+   "id": "DS-020",
+   "leg_ids": [
+    "DL-020"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 3,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 720,
+   "id": "TS-021",
+   "leg_ids": [
+    "LH-021",
+    "DL-022"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 2,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 720,
+   "id": "DS-022",
+   "leg_ids": [
+    "DL-022"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 2,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": true,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 559,
+   "id": "DS-023",
+   "leg_ids": [
+    "DL-023"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 2,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 566,
+   "id": "DS-024",
+   "leg_ids": [
+    "DL-024"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 8,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 573,
+   "id": "DS-025",
+   "leg_ids": [
+    "DL-025"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 7,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": true,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 785,
+   "id": "TS-026",
+   "leg_ids": [
+    "LH-026",
+    "DL-027"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 2,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 785,
+   "id": "DS-027",
+   "leg_ids": [
+    "DL-027"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 9,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 609,
+   "id": "DS-028",
+   "leg_ids": [
+    "DL-028"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 3,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": true,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 631,
+   "id": "DS-029",
+   "leg_ids": [
+    "DL-029"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 9,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 638,
+   "id": "DS-030",
+   "leg_ids": [
+    "DL-030"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 10,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 730,
+   "id": "TS-031",
+   "leg_ids": [
+    "LH-031",
+    "DL-032"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 6,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 730,
+   "id": "DS-032",
+   "leg_ids": [
+    "DL-032"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 4,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 539,
+   "id": "DS-033",
+   "leg_ids": [
+    "DL-033"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 10,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 531,
+   "id": "DS-034",
+   "leg_ids": [
+    "DL-034"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 6,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": true,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 583,
+   "id": "DS-035",
+   "leg_ids": [
+    "DL-035"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 5,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 705,
+   "id": "TS-036",
+   "leg_ids": [
+    "LH-036",
+    "DL-037"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 8,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 705,
+   "id": "DS-037",
+   "leg_ids": [
+    "DL-037"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 5,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": true,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 604,
+   "id": "DS-038",
+   "leg_ids": [
+    "DL-038"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 5,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 626,
+   "id": "DS-039",
+   "leg_ids": [
+    "DL-039"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 5,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 633,
+   "id": "DS-040",
+   "leg_ids": [
+    "DL-040"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 2,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 800,
+   "id": "TS-041",
+   "leg_ids": [
+    "LH-041",
+    "DL-042"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 5,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 800,
+   "id": "DS-042",
+   "leg_ids": [
+    "DL-042"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 5,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 549,
+   "id": "DS-043",
+   "leg_ids": [
+    "DL-043"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 9,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 571,
+   "id": "DS-044",
+   "leg_ids": [
+    "DL-044"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 7,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 563,
+   "id": "DS-045",
+   "leg_ids": [
+    "DL-045"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 5,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 760,
+   "id": "TS-046",
+   "leg_ids": [
+    "LH-046",
+    "DL-047"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 4,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 760,
+   "id": "DS-047",
+   "leg_ids": [
+    "DL-047"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 9,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 599,
+   "id": "DS-048",
+   "leg_ids": [
+    "DL-048"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 9,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 621,
+   "id": "DS-049",
+   "leg_ids": [
+    "DL-049"
+   ],
+   "priority": "CRITICAL",
+   "quantity": {
+    "pallets": 3,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  },
+  {
+   "customer_ref": null,
+   "deadline": 673,
+   "id": "DS-050",
+   "leg_ids": [
+    "DL-050"
+   ],
+   "priority": "STANDARD",
+   "quantity": {
+    "pallets": 5,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "requires_reefer": false,
+   "temperature": null
+  }
+ ],
+ "sites": [
+  {
+   "close_min": 1440,
+   "id": "H-1",
+   "kind": "HUB",
+   "name": "Hub 1",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "H-2",
+   "kind": "HUB",
+   "name": "Hub 2",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "H-3",
+   "kind": "HUB",
+   "name": "Hub 3",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "H-4",
+   "kind": "HUB",
+   "name": "Hub 4",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "C-01",
+   "kind": "CUSTOMER",
+   "name": "Customer C-01",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "C-02",
+   "kind": "CUSTOMER",
+   "name": "Customer C-02",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "C-03",
+   "kind": "CUSTOMER",
+   "name": "Customer C-03",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "C-04",
+   "kind": "CUSTOMER",
+   "name": "Customer C-04",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "C-05",
+   "kind": "CUSTOMER",
+   "name": "Customer C-05",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "C-06",
+   "kind": "CUSTOMER",
+   "name": "Customer C-06",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "C-07",
+   "kind": "CUSTOMER",
+   "name": "Customer C-07",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "C-08",
+   "kind": "CUSTOMER",
+   "name": "Customer C-08",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "C-09",
+   "kind": "CUSTOMER",
+   "name": "Customer C-09",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "C-10",
+   "kind": "CUSTOMER",
+   "name": "Customer C-10",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "C-11",
+   "kind": "CUSTOMER",
+   "name": "Customer C-11",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  },
+  {
+   "close_min": 1440,
+   "id": "C-12",
+   "kind": "CUSTOMER",
+   "name": "Customer C-12",
+   "open_min": 0,
+   "timezone": "Europe/Paris"
+  }
+ ],
+ "snapshot_id": "generated-s7-v50",
+ "synthetic": true,
+ "tenant_id": null,
+ "vehicles": [
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 26,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-001",
+   "site_id": "H-1",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-002",
+   "site_id": "H-2",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-003",
+   "site_id": "H-3",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 110,
+   "id": "V-004",
+   "site_id": "H-4",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-005",
+   "site_id": "H-1",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 24,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-006",
+   "site_id": "H-2",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 110,
+   "id": "V-007",
+   "site_id": "H-3",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-008",
+   "site_id": "H-4",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 24,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-009",
+   "site_id": "H-1",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-010",
+   "site_id": "H-2",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-011",
+   "site_id": "H-3",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-012",
+   "site_id": "H-4",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-013",
+   "site_id": "H-1",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 24,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-014",
+   "site_id": "H-2",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 24,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 110,
+   "id": "V-015",
+   "site_id": "H-3",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-016",
+   "site_id": "H-4",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-017",
+   "site_id": "H-1",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 26,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-018",
+   "site_id": "H-2",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 24,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-019",
+   "site_id": "H-3",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 24,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 110,
+   "id": "V-020",
+   "site_id": "H-4",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-021",
+   "site_id": "H-1",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-022",
+   "site_id": "H-2",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-023",
+   "site_id": "H-3",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 24,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 110,
+   "id": "V-024",
+   "site_id": "H-4",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 110,
+   "id": "V-025",
+   "site_id": "H-1",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-026",
+   "site_id": "H-2",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 110,
+   "id": "V-027",
+   "site_id": "H-3",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 26,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-028",
+   "site_id": "H-4",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 24,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-029",
+   "site_id": "H-1",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 24,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-030",
+   "site_id": "H-2",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 26,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-031",
+   "site_id": "H-3",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 110,
+   "id": "V-032",
+   "site_id": "H-4",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 110,
+   "id": "V-033",
+   "site_id": "H-1",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-034",
+   "site_id": "H-2",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-035",
+   "site_id": "H-3",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 26,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-036",
+   "site_id": "H-4",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 110,
+   "id": "V-037",
+   "site_id": "H-1",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-038",
+   "site_id": "H-2",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-039",
+   "site_id": "H-3",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 26,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 110,
+   "id": "V-040",
+   "site_id": "H-4",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 26,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-041",
+   "site_id": "H-1",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-042",
+   "site_id": "H-2",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-043",
+   "site_id": "H-3",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 110,
+   "id": "V-044",
+   "site_id": "H-4",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-045",
+   "site_id": "H-1",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 18,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-046",
+   "site_id": "H-2",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 26,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-047",
+   "site_id": "H-3",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 110,
+   "id": "V-048",
+   "site_id": "H-4",
+   "type": "DRY"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 33,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 125,
+   "id": "V-049",
+   "site_id": "H-1",
+   "type": "REEFER"
+  },
+  {
+   "available_from": 0,
+   "available_until": 1440,
+   "capacity": {
+    "pallets": 26,
+    "volume_m3": null,
+    "weight_kg": null
+   },
+   "cost_per_km_minor": 95,
+   "id": "V-050",
+   "site_id": "H-2",
+   "type": "DRY"
+  }
+ ],
+ "watermarks": [
+  {
+   "name": "snapshot_generator seed=7",
+   "observed_at": "2026-12-06T23:00:00Z",
+   "record_count": 150,
+   "source": "GENERATOR"
+  }
+ ]
+}

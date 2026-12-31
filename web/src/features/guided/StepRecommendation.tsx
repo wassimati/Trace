@@ -1,11 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, CircleCheck, FileCheck2, Lightbulb } from 'lucide-react'
 import type { RunView, ScenarioMetrics } from '@/api/types'
 import { ProofCard } from '@/features/decision/ProofCard'
-import { scenarioDetailQuery } from '@/features/scenarios/scenarioDisplay'
 import { formatEur } from '@/features/trace/eventDisplay'
-import { labelIdsIn, type WorldIndex } from './labels'
-import { impactOf, planLabel, planSentence, waitingSentences, whySentences } from './story'
+import { type WorldIndex } from './labels'
+import { useRecommendedPlan } from './recommendedPlan'
+import { waitingSentences, whySentences } from './story'
 
 const ROWS: { label: string; value: (m: ScenarioMetrics) => string }[] = [
   { label: 'Cost', value: (m) => formatEur(m.objective_eur) },
@@ -17,18 +16,9 @@ const ROWS: { label: string; value: (m: ScenarioMetrics) => string }[] = [
 /** Step 4: the engine's recommendation, why it works, and the difference it makes. */
 export function StepRecommendation({ runId, run, world }: { runId: string; run: RunView; world: WorldIndex | undefined }) {
   const baseline = run.baseline!
-  const recommended = run.candidates.find((s) => s.scenario_id === run.recommendation?.scenario_id) ??
-    (run.recommendation?.scenario_id === baseline.scenario_id ? baseline : undefined)
-  const detail = useQuery({ ...scenarioDetailQuery(runId, recommended?.scenario_id ?? ''), enabled: recommended !== undefined })
+  const { recommended, detail, waiting, plan } = useRecommendedPlan(runId, run, world)
   if (!recommended) return <p className="text-muted-foreground">The engine did not recommend a plan for this run.</p>
 
-  const waiting = recommended.scenario_id === baseline.scenario_id
-  const impact = impactOf(baseline)
-  const plan = waiting
-    ? impact.none
-      ? 'Nothing is affected, so no change is needed.'
-      : 'Wait for the repair: every fix costs more than the delay.'
-    : (planSentence(detail.data?.plan?.actions, world) ?? `${labelIdsIn(planLabel(recommended), world)}.`)
   const why = waiting ? waitingSentences(run, detail.data, world) : whySentences(recommended, detail.data, baseline, world)
 
   return (

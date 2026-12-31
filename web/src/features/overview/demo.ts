@@ -14,7 +14,7 @@ export const DEMO_INCIDENT: Incident = {
   source_text: null,
 }
 
-/** Route state that opens New incident with the demo incident loaded (and Hybrid selected). */
+/** Route state that opens the Incident form with the demo incident loaded (and Hybrid selected). */
 export const DEMO_STATE = { demo: true } as const
 
 export function isDemoState(state: unknown): boolean {
@@ -26,4 +26,11 @@ export function formatSimTime(minutes: number): string {
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
+/** Route state that opens step 1 ready for the user's own words (the tour's "Skip" lands here). */
+export const WRITE_STATE = { write: true } as const
+
+export function isWriteState(state: unknown): boolean {
+  return typeof state === 'object' && state !== null && (state as { write?: unknown }).write === true
 }

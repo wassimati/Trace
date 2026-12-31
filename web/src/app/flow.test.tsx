@@ -7,6 +7,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { startPractice } from '@/api/practice'
 import { mockReactFlowDom } from '@/features/graph/testing/reactFlowMock'
 import type { RunTraceOptions } from '@/features/trace/useRunTrace'
 import { setSessionId } from '@/state/session'
@@ -57,6 +58,7 @@ beforeEach(() => {
   if (!('ResizeObserver' in globalThis)) vi.stubGlobal('ResizeObserver', ResizeObserverStub)
   setSessionId(null)
   sessionStorage.clear()
+  startPractice('Dana Dispatcher') // the app needs a signed-in user; practice mode counts
 })
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -67,7 +69,7 @@ describe('demo flow (mock mode)', () => {
   it('T-07: incident → trace with the rejected LLM plan → Scenario Lab → proof card', async () => {
     const user = userEvent.setup()
     const router = renderApp('/incident')
-    expect(document.title).toBe('New incident · TRACE')
+    expect(document.title).toBe('Incident form · TRACE')
 
     await user.click(screen.getByRole('button', { name: 'Load demo incident' }))
     await user.click(screen.getByRole('radio', { name: /hybrid/i }))
@@ -84,8 +86,8 @@ describe('demo flow (mock mode)', () => {
     const table = await screen.findByRole('table', { name: 'Scenario comparison' })
     expect(screen.getByRole('note', { name: 'Recommendation' })).toHaveTextContent('saves €3,235 vs no action')
 
-    await user.click(within(table).getByRole('button', { name: /^LLM/ }))
-    const llmCard = screen.getByRole('article', { name: /Proof card: LLM/ })
+    await user.click(within(table).getByRole('button', { name: /^LLM: T-05 replaces T-07/ }))
+    const llmCard = screen.getByRole('article', { name: /Proof card: LLM: T-05/ })
     expect(llmCard).toHaveTextContent('Infeasible')
     expect(llmCard.textContent).not.toMatch(/€/)
 
@@ -111,13 +113,13 @@ describe('demo flow (mock mode)', () => {
     expect(screen.getByRole('complementary', { name: 'Inspector' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Temporal replay' })).not.toHaveTextContent('Select a scenario')
 
-    // Selecting in the Lab moves every panel; mock mode has no details for greedy.
+    // Selecting in the Lab moves every panel (greedy's details: mocks/local, evaluated by the engine).
     const table = await screen.findByRole('table', { name: 'Scenario comparison' })
     await user.click(within(table).getByRole('button', { name: /^Greedy/ }))
     expect(useWorkspace.getState().activeScenarioId).toBe('sc-02')
     expect(screen.getByRole('article', { name: /Proof card: Greedy/ })).toBeInTheDocument()
-    await vi.waitFor(() => expect(showing).toHaveTextContent('details not available'))
-    expect(screen.getByRole('region', { name: 'Temporal replay' })).toHaveTextContent('Select a scenario')
+    await vi.waitFor(() => expect(showing).toHaveTextContent('Greedy: T-02 replaces T-07 on L-12'))
+    expect(screen.getByRole('region', { name: 'Temporal replay' })).not.toHaveTextContent('Select a scenario')
   }, TEST_TIMEOUT)
 
   it('ambiguous incident: clarification → answer → new run completes', async () => {
@@ -151,6 +153,6 @@ describe('demo flow (mock mode)', () => {
   it('unknown page: not found with a way back', async () => {
     renderApp('/nowhere')
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to overview' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Back to the overview' })).toHaveAttribute('href', '/overview')
   })
 })

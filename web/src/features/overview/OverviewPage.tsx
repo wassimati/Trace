@@ -1,270 +1,168 @@
 import { useQuery } from '@tanstack/react-query'
-import {
-  ArrowRight,
-  Clock,
-  Cpu,
-  FileText,
-  GitCompareArrows,
-  MapPin,
-  Network,
-  Package,
-  Route,
-  ShieldCheck,
-  Snowflake,
-  TriangleAlert,
-  Truck,
-  type LucideIcon,
-} from 'lucide-react'
+import { CircleAlert, CircleCheck } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { getDemoStory, getDemoWorld, getHealth, type DemoStory } from '@/api/client'
-import type { ResultOrigin } from '@/api/types'
-import { fleetSummary } from '@/features/guided/labels'
-import { formatEur } from '@/features/trace/eventDisplay'
-import { Button } from '@/ui/primitives/button'
+import { ApiRequestError, getHealth } from '@/api/client'
+import { useDemoMode } from '@/api/demoMode'
+import { isPractice } from '@/api/practice'
+import { useCurrentOrg } from '@/features/account/useCurrentOrg'
+import { CardSkeleton } from '@/ui/skeleton'
+import { ErrorState, LoadingState } from '@/ui/states'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 import { cn } from '@/ui/utils'
-import { ChainReaction } from './ChainReaction'
-import { DEMO_INCIDENT, DEMO_STATE, formatSimTime } from './demo'
+import { CostChart } from './CostChart'
+import { FleetList } from './FleetList'
+import { IncidentCard } from './IncidentCard'
+import { NetworkMap } from './NetworkMap'
+import { OrgOverview } from './OrgOverview'
+import { OperationsSummary } from './OperationsSummary'
+import { PlanCompare } from './PlanCompare'
+import { useOverview } from './useOverview'
 
-const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
-  {
-    icon: FileText,
-    title: 'Say what broke',
-    text: 'Pick the truck that broke down, or describe it in your own words. If something is unclear, TRACE asks.',
-  },
-  {
-    icon: Network,
-    title: 'See the impact',
-    text: 'TRACE replays the day to show which routes slip and which deliveries arrive late or not at all.',
-  },
-  {
-    icon: GitCompareArrows,
-    title: 'Pick the fix',
-    text: 'Every fix is tested on the whole network. You see what each one costs and why TRACE recommends one.',
-  },
-]
-
+/**
+ * Overview (Aya 1, UI rebuild phase 2), laid out like a calm operations dashboard: the end
+ * result first (KPI strip), then cost over the day and the network map, then the fleet, the
+ * live incident and the plan comparison. Every figure comes from the T-07 demo run (a real
+ * engine run, or the labelled sample run in demo mode); each card has its own loading and
+ * error state, so one failing call never blanks the page.
+ */
 export function OverviewPage() {
   useDocumentTitle('Overview')
-  const story = useQuery({
-    queryKey: ['demo-story'],
-    queryFn: ({ signal }) => getDemoStory(DEMO_INCIDENT, { signal }),
-    retry: false,
-    staleTime: Infinity,
-  })
+  const { me, orgs, org, real, pending } = useCurrentOrg()
+  if (!isPractice() && pending) return <LoadingState label="Loading your organization…" />
+  if (real && org) {
+    return (
+      <div className="mx-auto max-w-[1400px] space-y-6 px-4 py-6 lg:px-6">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{org.name} · your delivery network</p>
+        </div>
+        <OrgOverview org={org} />
+        <SystemStatus />
+      </div>
+    )
+  }
+  const orgError = real ? orgs.error : null
+  return (
+    <DemoOverview
+      notice={
+        orgError ? (
+          <ErrorState
+            title="Could not load your organization"
+            message={errorText(orgError)}
+            onRetry={() => void orgs.refetch()}
+          />
+        ) : real && me.isSuccess && orgs.isSuccess && !org ? (
+          <p role="note" className="rounded-md border border-border-strong bg-card p-4 text-sm">
+            You are not in an organization yet, so this page shows the demo network.{' '}
+            <Link to="/account" className="font-medium text-primary hover:underline">
+              Create or join one in your account
+            </Link>{' '}
+            to see your own.
+          </p>
+        ) : null
+      }
+    />
+  )
+}
+
+/** The demo network's day, for practice accounts and users without an organization. */
+function DemoOverview({ notice }: { notice: ReactNode }) {
+  const { world, index, story, details, detailsPending, detailsError, retryDetails } = useOverview()
+  const incident = story.data?.incident
 
   return (
-    <div className="mx-auto max-w-6xl space-y-12 px-6 py-10">
-      <Hero story={story.data ?? null} loading={story.isPending} />
-      <HowItWorks />
-      <AiAndEngine />
+    <div className="mx-auto max-w-[1400px] space-y-6 px-4 py-6 lg:px-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {world.data?.synthetic ? 'Demo delivery network · synthetic data, no real company' : 'Your delivery network today'}
+        </p>
+      </div>
+
+      {notice}
+
+      {story.isPending ? (
+        <CardSkeleton label="Loading today's disruption…" className="h-56" />
+      ) : story.isError ? (
+        <ErrorState
+          title="Could not load today's disruption"
+          message={errorText(story.error)}
+          code={story.error instanceof ApiRequestError ? story.error.code : undefined}
+          onRetry={() => void story.refetch()}
+        />
+      ) : story.data ? (
+        <OperationsSummary story={story.data} index={index} />
+      ) : (
+        <ErrorState title="No result to show" message="The demo run finished without a recommended plan." onRetry={() => void story.refetch()} />
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-5">
+          {story.data && Object.keys(details).length > 0 && !detailsPending ? (
+            <CostChart details={details} decisionTime={story.data.incident.decision_time} />
+          ) : detailsError ? (
+            <ErrorState title="Could not load the plans' results" message={errorText(detailsError)} onRetry={retryDetails} />
+          ) : story.isError ? null : (
+            <CardSkeleton label="Loading the cost chart…" className="h-96" />
+          )}
+        </div>
+        <div className="min-w-0 lg:col-span-7">
+          {index && incident ? (
+            <NetworkMap index={index} incidentTruck={incident.target_vehicle_id} decisionTime={incident.decision_time} />
+          ) : world.isError ? (
+            <ErrorState title="Could not load the network" message={errorText(world.error)} onRetry={() => void world.refetch()} />
+          ) : story.isError ? null : (
+            <CardSkeleton label="Loading the network map…" className="h-96" />
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+        {index && incident ? (
+          <FleetList index={index} incidentTruck={incident.target_vehicle_id} />
+        ) : world.isError || story.isError ? null : (
+          <CardSkeleton label="Loading the fleet…" />
+        )}
+        {story.data ? <IncidentCard story={story.data} baseline={details.doNothing} index={index} /> : null}
+        {story.data ? <PlanCompare story={story.data} /> : null}
+      </div>
+
       <SystemStatus />
     </div>
   )
 }
 
-function Hero({ story, loading }: { story: DemoStory | null; loading: boolean }) {
-  const vehicle = story?.incident.target_vehicle_id ?? 'T-07'
-  const time = story ? formatSimTime(story.incident.at) : '08:20'
-  return (
-    <section aria-labelledby="hero-h" className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <div>
-        <p className="text-xs font-semibold tracking-wider text-recovery uppercase">
-          Semicolon Logistics (fictional) · you are the dispatcher
-        </p>
-        <h1 id="hero-h" className="mt-3 text-3xl leading-tight font-semibold tracking-tight text-balance">
-          TRACE watches a delivery network (trucks, routes and shipments) and finds the best fix when something breaks.
-        </h1>
-        <FleetSummary />
-
-        <section aria-labelledby="alert-h" className="mt-6 rounded-md border-2 border-danger/50 bg-card">
-          <h2
-            id="alert-h"
-            className="flex items-center gap-2 border-b border-danger/30 bg-danger-soft px-4 py-2 text-sm font-semibold text-danger"
-          >
-            <TriangleAlert className="size-4" aria-hidden /> Alert: a truck is down
-          </h2>
-          <div className="space-y-4 p-4">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg">
-              <Snowflake className="size-4 text-info" aria-hidden />
-              Refrigerated truck <span className="font-mono font-medium">{vehicle}</span> failed its cooling check at{' '}
-              <span className="inline-flex items-center gap-1 font-mono font-medium">
-                <Clock className="size-4 text-muted-foreground" aria-hidden />
-                {time}
-              </span>
-            </p>
-            {story ? (
-              <StoryNumbers story={story} />
-            ) : loading ? (
-              <p className="text-sm text-muted-foreground" role="status">
-                Running the demo incident on the engine…
-              </p>
-            ) : (
-              <StoryWithoutNumbers />
-            )}
-            <div className="flex flex-wrap items-center gap-3">
-              <Button asChild size="lg">
-                <Link to="/guided" state={DEMO_STATE}>
-                  See what happens <ArrowRight aria-hidden />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline">
-                <Link to="/guided">Report another breakdown</Link>
-              </Button>
-            </div>
-          </div>
-        </section>
-      </div>
-      <ChainReaction />
-    </section>
-  )
+function errorText(error: unknown): string {
+  if (error instanceof ApiRequestError && error.status === 0) return 'The server cannot be reached. Turn on demo mode to see the sample data.'
+  return error instanceof Error ? error.message : 'Unknown error'
 }
 
-/** The fleet in one line, counted from the world the engine uses (GET /api/world). */
-function FleetSummary() {
-  const { data } = useQuery({
-    queryKey: ['demo-world'],
-    queryFn: ({ signal }) => getDemoWorld({ signal }),
-    retry: false,
-    staleTime: Infinity,
-  })
-  if (!data) return null
-  const f = fleetSummary(data)
-  const items: { icon: LucideIcon; text: string }[] = [
-    { icon: Truck, text: `${f.trucks} trucks (${f.refrigerated} refrigerated, ${f.dry} dry)` },
-    { icon: Route, text: `${f.routes} routes` },
-    { icon: Package, text: `${f.shipments} shipments today, ${f.critical} critical` },
-    { icon: MapPin, text: `${f.sites} sites` },
-  ]
-  return (
-    <ul aria-label="Today's network" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-      {items.map((i) => (
-        <li key={i.text} className="inline-flex items-center gap-1.5">
-          <i.icon className="size-4" aria-hidden /> {i.text}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-/** What each origin means for the numbers above it (CLAUDE.md honesty rules). */
-const ORIGIN_NOTE: Record<ResultOrigin, string> = {
-  ENGINE: 'Computed by the deterministic engine for this incident.',
-  FAKE_ENGINE: 'Placeholder values from the fake engine, not engine output.',
-  FIXTURE: "Illustrative values from the playbook's hand calculation, not engine output.",
-}
-
-function StoryNumbers({ story }: { story: DemoStory }) {
-  const { baseline, greedy, recommended } = story
-  return (
-    <>
-      <dl className={cn('grid gap-3', greedy ? 'sm:grid-cols-3' : 'grid-cols-2')}>
-        <div className="rounded-md border border-disruption/40 bg-disruption-soft p-3">
-          <dt className="text-sm font-medium text-disruption">At risk if nothing is done</dt>
-          <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(baseline.metrics.objective_eur)}</dd>
-        </div>
-        {greedy && (
-          <div className="rounded-md border border-border-strong bg-card p-3">
-            <dt className="text-sm font-medium text-muted-foreground">A quick fix costs</dt>
-            <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(greedy.metrics.objective_eur)}</dd>
-          </div>
-        )}
-        <div className="rounded-md border border-recovery/40 bg-recovery-soft p-3">
-          <dt className="text-sm font-medium text-recovery">TRACE's fix costs</dt>
-          <dd className="mt-1 font-mono text-3xl font-semibold">{formatEur(recommended.metrics.objective_eur)}</dd>
-        </div>
-      </dl>
-      <p className="text-xs text-muted-foreground">
-        <span className="mr-1 rounded-sm bg-muted px-1 font-mono">{recommended.origin}</span>
-        {ORIGIN_NOTE[recommended.origin]}
-      </p>
-    </>
-  )
-}
-
-function StoryWithoutNumbers() {
-  return (
-    <p className="text-sm text-muted-foreground">
-      Doing nothing makes a critical cold shipment miss its delivery. TRACE evaluates recovery plans with the
-      engine and shows what each one costs before you choose.
-    </p>
-  )
-}
-
-function SectionHeader({ id, eyebrow, title }: { id: string; eyebrow: string; title: string }) {
-  return (
-    <div className="mb-5 border-b border-border-strong pb-3">
-      <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">{eyebrow}</p>
-      <h2 id={id} className="mt-1 text-2xl font-semibold tracking-tight">
-        {title}
-      </h2>
-    </div>
-  )
-}
-
-function HowItWorks() {
-  return (
-    <section aria-labelledby="how-h">
-      <SectionHeader id="how-h" eyebrow="How it works" title="From an incident to a decision in three steps" />
-      <ol className="grid gap-4 md:grid-cols-3">
-        {STEPS.map((step, i) => (
-          <li key={step.title} className="rounded-md border border-border-strong bg-card">
-            <div className="flex items-center gap-3 border-b border-border-strong bg-panel-header px-4 py-2">
-              <span className="font-mono text-sm font-semibold text-recovery">{String(i + 1).padStart(2, '0')}</span>
-              <step.icon className="size-4 text-muted-foreground" aria-hidden />
-              <h3 className="font-semibold">{step.title}</h3>
-            </div>
-            <p className="p-4 text-sm text-muted-foreground">{step.text}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}
-
-function AiAndEngine() {
-  return (
-    <section aria-labelledby="ai-h">
-      <SectionHeader id="ai-h" eyebrow="Trust" title="The AI proposes, the engine checks every plan" />
-      <div className="grid items-stretch gap-4 md:grid-cols-[1fr_auto_1fr]">
-        <div className="rounded-md border border-border-strong bg-card p-4">
-          <p className="flex items-center gap-2 font-semibold">
-            <Cpu className="size-4 text-info" aria-hidden /> AI proposes
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            The language model reads the incident and suggests typed recovery plans: reassign a leg, transfer a
-            shipment, hold a departure. It never produces a number and never runs code.
-          </p>
-        </div>
-        <ArrowRight className="hidden size-5 self-center text-muted-foreground md:block" aria-hidden />
-        <div className="rounded-md border border-border-strong bg-card p-4">
-          <p className="flex items-center gap-2 font-semibold">
-            <ShieldCheck className="size-4 text-recovery" aria-hidden /> Engine checks
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Every plan, from any source, is simulated on its own copy of the world with the same rules. A plan
-            that puts cold cargo on a dry truck is rejected, and you see why.
-          </p>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-/** One status line from GET /api/health instead of a developer panel. */
+/** One quiet status line from GET /api/health, at the bottom. Icon + words, not colour alone. */
 function SystemStatus() {
-  const health = useQuery({ queryKey: ['health'], queryFn: getHealth, retry: false })
+  const demo = useDemoMode()
+  const health = useQuery({ queryKey: ['health', demo], queryFn: getHealth, retry: false, enabled: !demo })
+  if (demo) {
+    return (
+      <section aria-label="System status" className="border-t border-border pt-4">
+        <p className="flex items-center gap-x-5 text-sm text-muted-foreground">
+          <span className="text-xs font-semibold tracking-wider uppercase">System</span>
+          Demo mode: no server is used.
+        </p>
+      </section>
+    )
+  }
   return (
-    <section aria-label="System status" className="border-t border-border-strong pt-4">
+    <section aria-label="System status" className="border-t border-border pt-4">
       <p className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground" aria-live="polite">
         <span className="text-xs font-semibold tracking-wider uppercase">System</span>
         {health.isPending && <span>Checking…</span>}
-        {health.isError && <StatusDot ok={false} label="Backend unreachable" />}
+        {health.isError && <StatusItem ok={false} label="Backend unreachable" />}
         {health.isSuccess && (
           <>
-            <StatusDot ok={health.data.engine_ready} label={health.data.engine_ready ? 'Engine ready' : 'Engine not ready'} />
-            <StatusDot ok={health.data.agents_ready} label={health.data.agents_ready ? 'Agents ready' : 'Agents not ready'} />
-            <StatusDot ok={health.data.llm_enabled} label={health.data.llm_enabled ? 'LLM on' : 'LLM off'} />
+            <StatusItem ok={health.data.engine_ready} label={health.data.engine_ready ? 'Engine ready' : 'Engine not ready'} />
+            <StatusItem ok={health.data.agents_ready} label={health.data.agents_ready ? 'Agents ready' : 'Agents not ready'} />
+            <StatusItem ok={health.data.llm_enabled} label={health.data.llm_enabled ? 'AI on' : 'AI off'} />
             <span className="font-mono text-xs">v{health.data.version}</span>
           </>
         )}
@@ -273,10 +171,11 @@ function SystemStatus() {
   )
 }
 
-function StatusDot({ ok, label }: { ok: boolean; label: string }) {
+function StatusItem({ ok, label }: { ok: boolean; label: string }) {
+  const Icon = ok ? CircleCheck : CircleAlert
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden className={cn('size-2 rounded-full', ok ? 'bg-recovery' : 'bg-disruption')} />
+      <Icon aria-hidden className={cn('size-3.5', ok ? 'text-success' : 'text-warning')} />
       {label}
     </span>
   )

@@ -1,6 +1,7 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { STEP_MS } from '@/features/timeline/playback'
 import { useWorkspace } from '@/state/workspace'
 import { AnalysisWorkspace } from './AnalysisWorkspace'
 import { fixtureCompound, fixtureGraph } from './testing/fixtures'
@@ -17,7 +18,7 @@ describe('AnalysisWorkspace integration (graph + inspector + timeline + evidence
     renderWs()
     expect(screen.getByTestId('active-scenario')).toHaveTextContent('Base world')
     expect(screen.getByText('Select a scenario to replay its simulated events.')).toBeInTheDocument()
-    expect(screen.getByText('Select a node in the graph to inspect its causal path.')).toBeInTheDocument()
+    expect(screen.getByText('Click any box in the map to see why it is affected, traced back to where it started.')).toBeInTheDocument()
     expect(screen.getByTestId('graph-node-SH-21')).toHaveAttribute('data-status', 'NORMAL')
   })
 
@@ -85,13 +86,92 @@ describe('AnalysisWorkspace integration (graph + inspector + timeline + evidence
     expect(screen.getByTestId('graph-node-SH-21')).toHaveAttribute('data-status', 'RECOVERED')
   })
 
-  it('affected-only filter hides unaffected nodes', async () => {
+  it('shows the chain reaction by default; unticking shows the whole network', async () => {
     renderWs()
     act(() => useWorkspace.getState().selectScenario('sc-03'))
-    expect(screen.getByTestId('graph-node-SH-50')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Affected only' }))
     expect(screen.queryByTestId('graph-node-SH-50')).not.toBeInTheDocument()
     expect(screen.getByTestId('graph-node-SH-21')).toBeInTheDocument()
+    expect(screen.getByTestId('chain-summary')).toHaveTextContent('Started here: Truck T-07 refrigerated')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Affected only' }))
+    expect(screen.getByTestId('graph-node-SH-50')).toBeInTheDocument()
+  })
+
+  describe('Play the day', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+    const step = () => act(() => vi.advanceTimersByTime(STEP_MS))
+
+    it('plays event by event from before the incident to the final state', () => {
+      renderWs()
+      act(() => useWorkspace.getState().selectScenario('sc-03'))
+      const playBtn = screen.getByTestId('play-day')
+      fireEvent.click(playBtn)
+      // Lead-in: the calm before the breakdown, nothing has gone wrong yet.
+      expect(useWorkspace.getState().timeCursor).toBe(495)
+      expect(screen.getByTestId('graph-node-T-07')).toHaveAttribute('data-status', 'NORMAL')
+      expect(screen.getByTestId('chain-none')).toHaveTextContent('Nothing has gone wrong yet')
+      // Jumping back to the start of the day is a reset: nothing flashes.
+      expect(document.querySelectorAll('[data-just-changed]')).toHaveLength(0)
+      expect(playBtn).toHaveTextContent('Pause')
+
+      step()
+      expect(useWorkspace.getState().timeCursor).toBe(500)
+      expect(screen.getByTestId('graph-node-T-07')).toHaveAttribute('data-status', 'ROOT')
+      expect(screen.getByTestId('graph-node-T-07')).toHaveAttribute('data-just-changed', 'true')
+
+      for (let i = 0; i < 10; i++) step() // 510 … 820
+      expect(useWorkspace.getState().timeCursor).toBe(820)
+      step()
+      expect(useWorkspace.getState().timeCursor).toBeNull()
+      expect(playBtn).toHaveTextContent('Play the day')
+      expect(screen.getByTestId('graph-node-SH-21')).toHaveAttribute('data-status', 'RECOVERED')
+    })
+
+    it('keeps the same boxes on screen during playback (no layout jumps)', () => {
+      renderWs()
+      act(() => useWorkspace.getState().selectScenario('sc-03'))
+      const ids = () => screen.getAllByTestId(/^graph-node-/).map((el) => el.dataset.testid).sort()
+      const atEnd = ids()
+      fireEvent.click(screen.getByTestId('play-day'))
+      expect(ids()).toEqual(atEnd)
+      step()
+      expect(ids()).toEqual(atEnd)
+    })
+
+    it('pauses, and a manual move takes over from playback', () => {
+      renderWs()
+      act(() => useWorkspace.getState().selectScenario('sc-03'))
+      fireEvent.click(screen.getByTestId('play-day'))
+      step()
+      fireEvent.click(screen.getByTestId('play-day')) // pause
+      step()
+      expect(useWorkspace.getState().timeCursor).toBe(500)
+      fireEvent.click(screen.getByTestId('play-day')) // resume
+      step()
+      expect(useWorkspace.getState().timeCursor).toBe(510)
+      fireEvent.change(screen.getByRole('slider', { name: 'Simulation time' }), { target: { value: '700' } })
+      step()
+      expect(useWorkspace.getState().timeCursor).toBe(700)
+      expect(screen.getByTestId('play-day')).toHaveTextContent('Play the day')
+    })
+
+    it('switching scenario stops playback', () => {
+      renderWs()
+      act(() => useWorkspace.getState().selectScenario('sc-03'))
+      fireEvent.click(screen.getByTestId('play-day'))
+      act(() => useWorkspace.getState().selectScenario(null))
+      act(() => useWorkspace.getState().selectScenario('sc-03'))
+      step()
+      expect(useWorkspace.getState().timeCursor).toBeNull()
+      expect(screen.getByTestId('play-day')).toHaveTextContent('Play the day')
+    })
+  })
+
+  it('falls back to the whole network while nothing is affected', () => {
+    renderWs()
+    expect(screen.getByRole('checkbox', { name: 'Affected only' })).toBeChecked()
+    expect(screen.getByTestId('chain-none')).toBeInTheDocument()
+    expect(screen.getByTestId('graph-node-SH-50')).toBeInTheDocument()
   })
 
   it('timeline entity buttons select the node in the inspector', async () => {

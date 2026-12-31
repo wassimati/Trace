@@ -1,0 +1,104 @@
+# Local development profiles. The anonymous demo needs none of this: `make dev` or the
+# production image (`make docker-run`) run without PostgreSQL.
+#
+#   docker compose --profile platform up        # PostgreSQL 16 + migrations + cpu/io workers
+#   docker compose --profile observability up   # Prometheus + Grafana (scrapes the API's /metrics)
+#   docker compose --profile platform --profile observability up   # also scrapes each worker
+#
+# Metrics (PLT-06, docs/observability/METRICS.md): each worker container serves its own
+# /metrics on port 9101 inside the compose network (not published to the host).
+#   docker compose --profile auth up            # local Keycloak for sign-in (docs/identity-local.md)
+#
+# Credentials come from .env (see .env.example); the defaults below are local placeholders.
+name: trace
+
+services:
+  postgres:
+    profiles: [platform]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local-only}
+      TRACE_MIGRATOR_PASSWORD: ${TRACE_MIGRATOR_PASSWORD:-change-me-local-only}
+      TRACE_APP_PASSWORD: ${TRACE_APP_PASSWORD:-change-me-local-only}
+    ports: ["127.0.0.1:${TRACE_PG_PORT:-5432}:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./ops/postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+      - ./ops/postgres/roles.sql:/opt/trace/roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d trace"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    profiles: [platform]
+    build: {context: ., dockerfile: ops/platform.Dockerfile}
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      TRACE_MIGRATION_DATABASE_URL: postgresql+psycopg://trace_migrator:${TRACE_MIGRATOR_PASSWORD:-change-me-local-only}@postgres:5432/trace
+    depends_on: {postgres: {condition: service_healthy}}
+
+  worker-cpu:
+    profiles: [platform]
+    build: {context: ., dockerfile: ops/platform.Dockerfile}
+    command: ["python", "-m", "app.jobs.worker", "--queue", "cpu"]
+    environment: &worker-env
+      TRACE_DATABASE_URL: postgresql+psycopg://trace_app:${TRACE_APP_PASSWORD:-change-me-local-only}@postgres:5432/trace
+      TRACE_ENV: ${TRACE_ENV:-development}
+      TRACE_WORKER_METRICS_PORT: "9101"
+      TRACE_WORKER_METRICS_HOST: 0.0.0.0
+      TRACE_METRICS_TOKEN: ${TRACE_METRICS_TOKEN:-}
+      # AI-assisted analyses (D-91): off unless .env enables them; the daily limit is the one
+      # shared PostgreSQL budget of every process (D-90). The key is passed, never printed.
+      TRACE_LLM_ENABLED: ${TRACE_LLM_ENABLED:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      TRACE_DAILY_LLM_CALL_LIMIT: ${TRACE_DAILY_LLM_CALL_LIMIT:-0}
+      TRACE_MAX_LLM_CALLS: ${TRACE_MAX_LLM_CALLS:-2}
+      TRACE_LLM_TIMEOUT_SECONDS: ${TRACE_LLM_TIMEOUT_SECONDS:-20}
+      TRACE_AI_STRATEGIST: ${TRACE_AI_STRATEGIST:-strategist/1}
+    # SIGTERM lets the worker finish its current job; an unfinished job is recovered by
+    # another worker when its lease expires (docs/architecture/job-platform.md).
+    stop_grace_period: 60s
+    depends_on: {migrate: {condition: service_completed_successfully}}
+
+  worker-io:
+    profiles: [platform]
+    build: {context: ., dockerfile: ops/platform.Dockerfile}
+    command: ["python", "-m", "app.jobs.worker", "--queue", "io"]
+    environment: *worker-env
+    stop_grace_period: 60s
+    depends_on: {migrate: {condition: service_completed_successfully}}
+
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus:v3.5.0
+    volumes: ["./ops/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:${TRACE_PROMETHEUS_PORT:-9090}:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  grafana:
+    profiles: [observability]
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./ops/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:${TRACE_GRAFANA_PORT:-3000}:3000"]
+
+  keycloak:
+    # Local sign-in provider for development only (TEN-02). The realm, client and synthetic
+    # users come from ops/keycloak/trace-realm.json; production uses TRACE_OIDC_* (ADR 0006).
+    profiles: [auth]
+    image: quay.io/keycloak/keycloak:26.3
+    command: ["start-dev", "--import-realm", "--http-port=8080"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-change-me-local-only}
+    volumes: ["./ops/keycloak/trace-realm.json:/opt/keycloak/data/import/trace-realm.json:ro"]
+    ports: ["127.0.0.1:${TRACE_KEYCLOAK_PORT:-8080}:8080"]
+
+volumes:
+  pgdata:

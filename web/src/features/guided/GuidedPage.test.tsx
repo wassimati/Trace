@@ -7,11 +7,11 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { startPractice } from '@/api/practice'
 import { routes } from '@/app/router'
 import { mockReactFlowDom } from '@/features/graph/testing/reactFlowMock'
 import type { RunTraceOptions } from '@/features/trace/useRunTrace'
 import { setSessionId } from '@/state/session'
-import { setExpertView } from '@/state/viewMode'
 
 vi.mock('@/features/trace/useRunTrace', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/trace/useRunTrace')>()
@@ -56,8 +56,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('mock mode must not call fetch')))
   if (!('ResizeObserver' in globalThis)) vi.stubGlobal('ResizeObserver', ResizeObserverStub)
   setSessionId(null)
-  setExpertView(false)
   sessionStorage.clear()
+  startPractice('Dana Dispatcher') // the app needs a signed-in user; practice mode counts
 })
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -71,15 +71,20 @@ describe('guided flow (mock mode)', () => {
     'T-07: Overview alert → what happened → what it affects → possible fixes → recommendation',
     async () => {
       const user = userEvent.setup()
-      const router = renderApp('/')
+      const router = renderApp('/demo')
 
-      await user.click(screen.getByRole('link', { name: /See what happens/ }))
+      // The demo → its last slide → "Try this example step by step".
+      await user.click(screen.getByRole('button', { name: /Your turn/ }))
+      await user.click(screen.getByRole('link', { name: /Try this example step by step/ }))
       expect(router.state.location.pathname).toBe('/guided')
-      expect(screen.getByRole('heading', { level: 1, name: 'What happened' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1, name: 'Report a breakdown' })).toBeInTheDocument()
       expect(
         await screen.findByText('Truck T-07 (refrigerated, at North Hub) breaks down at 08:20; the repair takes 1 h 30 min.', {}, WAIT),
       ).toHaveAttribute('data-testid', 'incident-sentence')
       expect(screen.getByText(/TRACE models truck breakdowns only/)).toBeInTheDocument()
+      const askAi = screen.getByRole('checkbox', { name: 'Also ask the AI for ideas' })
+      expect(askAi).toBeChecked() // arriving from the demo
+      expect(askAi).toHaveAccessibleDescription('The AI suggests recovery plans; the engine checks every one before you see it.')
       // Steps 2-4 cannot be opened before a run exists.
       expect(within(steps()).queryAllByRole('link')).toHaveLength(0)
       expect(within(steps()).getByText('What happened').closest('[aria-current]')).toHaveAttribute('aria-current', 'step')
@@ -88,7 +93,16 @@ describe('guided flow (mock mode)', () => {
       await user.click(screen.getByRole('button', { name: 'Check this incident' }))
       expect(await screen.findByRole('link', { name: /Next: What it affects/ }, WAIT)).toBeInTheDocument()
       expect(router.state.location.pathname).toBe('/guided/run-0001/happened')
+      // The log folds away once the run is done; it opens on request.
+      await user.click(screen.getByRole('button', { name: 'How TRACE got there' }))
       expect(screen.getByRole('list', { name: 'What TRACE did' })).toHaveTextContent('Done')
+      // The whole result in three lines, before any detail.
+      const short = await screen.findByRole('region', { name: 'The short answer' })
+      expect(short).toHaveTextContent('If nobody does anything')
+      expect(short).toHaveTextContent('Cost: €3,300')
+      expect(short).toHaveTextContent('which saves €3,235')
+      expect(short).toHaveTextContent('FIXTURE: illustrative values, not computed by the engine.')
+      expect(screen.getByRole('link', { name: /See every detail in the workspace/ })).toHaveAttribute('href', '/workspace/run-0001')
 
       // Step 2: what it affects, in big numbers.
       await user.click(screen.getByRole('link', { name: /Next: What it affects/ }))
@@ -99,6 +113,9 @@ describe('guided flow (mock mode)', () => {
       expect(impact).toHaveTextContent('1shipment not delivered')
       expect(impact).toHaveTextContent('2shipments late')
       expect(impact).toHaveTextContent('€3,300at risk if nothing is done')
+      // The map is a detail: closed until asked for.
+      expect(screen.queryByRole('list', { name: 'Status legend' })).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Show the map' }))
       expect(await screen.findByRole('list', { name: 'Status legend' }, WAIT)).toHaveTextContent('Missed')
       expect(screen.getByRole('button', { name: 'Show full network' })).toHaveAttribute('aria-pressed', 'false')
 
@@ -118,6 +135,19 @@ describe('guided flow (mock mode)', () => {
           WAIT,
         ),
       ).toBeInTheDocument()
+      // An AI plan that works but loses: the engine validated it and ranked it below TRACE's fix.
+      const checked = screen.getByRole('region', { name: 'Ideas the engine checked but did not pick' })
+      expect(checked).toHaveTextContent('The AI suggested:')
+      expect(
+        await within(checked).findByText(
+          /^Move shipment SH-21 \(cold, critical, for East Clinic\) onto route L-14 \(.+\) and hold route L-30 \(South Hub → East Clinic\) for 10 min\.$/,
+          {},
+          WAIT,
+        ),
+      ).toBeInTheDocument()
+      expect(checked).toHaveTextContent("The engine checked it: it works, but costs €325, €260 more than TRACE's fix.")
+      expect(checked).toHaveTextContent('2 shipments arrive late.')
+      expect(checked).toHaveTextContent('FIXTURE')
       const refused = screen.getByRole('region', { name: 'Ideas the engine threw out' })
       expect(refused).toHaveTextContent('The AI suggested:')
       expect(refused).toHaveTextContent(
@@ -174,6 +204,7 @@ describe('guided flow (mock mode)', () => {
       expect(await screen.findByRole('link', { name: /Next: What it affects/ }, WAIT)).toBeInTheDocument()
       expect(router.state.location.pathname).toBe('/guided/run-0001/happened')
       // The new run's progress starts fresh: nothing left over from the run that asked.
+      await user.click(screen.getByRole('button', { name: 'How TRACE got there' }))
       expect(screen.getByRole('list', { name: 'What TRACE did' })).not.toHaveTextContent('one more detail')
     },
     TEST_TIMEOUT,

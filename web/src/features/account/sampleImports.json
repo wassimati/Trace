@@ -1,0 +1,83 @@
+{
+ "_note": "Saved output of backend validate_snapshot (app/domain/v2/validation.py) on app/data/snapshots/{demo_mini,invalid}.v2.json. Used only in practice mode, labelled as a sample.",
+ "demo_mini": {
+  "valid": true,
+  "errors": 0,
+  "warnings": 0,
+  "issues": [],
+  "snapshot_hash": "sha256:e5f56e78233465c03c689ff7c7ba0f335261858c308825e58c22a1a6ca43d6b6",
+  "counts": {
+   "sites": 3,
+   "lanes": 4,
+   "vehicles": 5,
+   "drivers": 4,
+   "legs": 4,
+   "shipments": 4
+  }
+ },
+ "invalid": {
+  "valid": false,
+  "errors": 6,
+  "warnings": 1,
+  "issues": [
+   {
+    "code": "DUPLICATE_ID",
+    "severity": "ERROR",
+    "path": "vehicles",
+    "entity_id": "V-1",
+    "message": "vehicle id V-1 appears 2 times"
+   },
+   {
+    "code": "WINDOW_INVERTED",
+    "severity": "ERROR",
+    "path": "drivers[1]",
+    "entity_id": "D-2",
+    "message": "shift_end must be after shift_start"
+   },
+   {
+    "code": "UNKNOWN_REFERENCE",
+    "severity": "ERROR",
+    "path": "legs[0].vehicle_id",
+    "entity_id": "L-1",
+    "message": "unknown vehicle V-9"
+   },
+   {
+    "code": "REEFER_REQUIRED",
+    "severity": "ERROR",
+    "path": "legs[1]",
+    "entity_id": "L-2",
+    "message": "SH-1 needs a reefer, V-2 is DRY"
+   },
+   {
+    "code": "CAPACITY_EXCEEDED",
+    "severity": "ERROR",
+    "path": "legs[1]",
+    "entity_id": "L-2",
+    "message": "25 pallets on V-2 (capacity 20)"
+   },
+   {
+    "code": "TRAVEL_MISMATCH",
+    "severity": "WARNING",
+    "path": "legs[2]",
+    "entity_id": "L-3",
+    "message": "leg travel 90 min, lane 60 min"
+   },
+   {
+    "code": "ROUTE_BROKEN",
+    "severity": "ERROR",
+    "path": "shipments[1]",
+    "entity_id": "SH-2",
+    "message": "route breaks between L-1 and L-3"
+   }
+  ],
+  "snapshot_hash": null,
+  "counts": {
+   "sites": 3,
+   "lanes": 2,
+   "vehicles": 3,
+   "drivers": 2,
+   "legs": 3,
+   "shipments": 2
+  }
+ }
+}

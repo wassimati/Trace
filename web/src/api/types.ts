@@ -41,7 +41,43 @@ export type RunStatus = S['RunStatus']
 export type RunMode = S['RunMode']
 export type RunEvent = S['RunEvent']
 export type RunEventType = S['RunEventType']
+export type LlmUsage = S['LlmUsage']
+
+// Benchmark (GET /api/benchmarks/latest: real engine runs only, origin ENGINE)
+export type BenchmarkReport = S['BenchmarkReport']
+export type BenchmarkMeta = S['BenchmarkMeta']
 
 // World
 export type WorldGraph = S['WorldGraph']
 export type World = S['World']
+
+// v2 identity and organizations (TEN-02, TEN-03)
+export type Me = S['Me']
+export type Organization = S['Organization']
+export type MembershipView = S['MembershipView']
+export type MembershipUpsert = S['MembershipUpsert']
+export type Money = S['Money']
+export type NetworkRecord = S['NetworkRecord']
+export type NetworkEntity = S['NetworkEntity']
+export type ImportValidationReport = S['ImportValidationReport']
+export type ValidationIssue = S['ValidationIssue']
+export type SnapshotSummary = S['SnapshotSummary']
+export type ImportView = S['ImportView']
+export type JobView = S['JobView']
+export type IncidentView = S['IncidentView']
+export type IncidentDraft = S['IncidentDraft']
+export type AnalysisView = S['AnalysisView']
+export type AnalysisScenario = S['AnalysisScenario']
+export type DecisionRecord = S['DecisionRecord']
+
+// v2 explanations and AI (AI-10, AI-11, AI-12, AI-14; Soultane's libraries behind Wassim's handlers)
+export type ContrastiveExplanation = S['ContrastiveExplanation']
+export type ActionAttribution = S['ActionAttribution']
+export type CopilotReply = S['CopilotReply']
+export type VulnerabilityReport = S['VulnerabilityReport']
+
+/** The driver's answer to an acknowledgement link (TEN-08). */
+export interface Acknowledgement {
+  acknowledged: boolean
+  at: string
+}

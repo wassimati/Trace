@@ -98,9 +98,10 @@ export function formatEur(value: number): string {
 
 export const SOURCE_LABEL: Record<ScenarioSummary['source'], string> = {
   NO_ACTION: 'No action',
-  GREEDY: 'Greedy',
-  SEARCH: 'Search',
-  LLM: 'LLM',
+  GREEDY: 'TRACE greedy rule',
+  SEARCH: 'TRACE search',
+  LLM: 'AI proposal (LLM), checked by the engine',
+  OPERATOR: 'My plan',
 }
 
 export function describeTraceError(error: unknown): { title: string; message: string; code?: string } {

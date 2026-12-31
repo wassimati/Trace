@@ -2,12 +2,14 @@
 
     cd backend && uv run python ../bench/run.py            # real engine
     cd backend && uv run python ../bench/run.py --stub     # dry run, prints only
-Add --hybrid to compare Gemini plans (needs <repo>/.env).
+Add --hybrid to compare Gemini plans, or --guided for the search-guided revision (AI-07).
+Both need <repo>/.env.
 """
 
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import platform
 import subprocess
@@ -19,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "backend")]
 
+from app.agents.guided import guided_recovery  # noqa: E402
 from app.agents.intake import investigate  # noqa: E402
 from app.agents.orchestrator import run_recovery  # noqa: E402
 from app.config import APP_VERSION  # noqa: E402
@@ -114,7 +117,12 @@ def intake_report() -> dict:
     for name, text, expect in TEXT_CASES:
         got = asyncio.run(investigate(world, text))
         asked = isinstance(got, ClarificationRequest)
-        out[name] = {"expected_clarification": expect, "asked": asked, "ok": asked == expect}
+        out[name] = {
+            "expected_clarification": expect,
+            "asked": asked,
+            "ok": asked == expect,
+            "parser": "rule_based",  # no model is called here
+        }
     return out
 
 
@@ -130,8 +138,29 @@ def row(item, simulations=None, ms=None):
     }
 
 
+def sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def record_calls(llm) -> list[dict]:
+    """Keep what was sent to the model and what came back. Synthetic data only."""
+    calls: list[dict] = []
+    generate = llm.generate
+
+    async def recording(*, system, prompt, schema):
+        call = {"system_sha256": sha(system), "prompt_sha256": sha(prompt), "prompt": prompt}
+        calls.append(call)
+        reply = await generate(system=system, prompt=prompt, schema=schema)
+        call["reply"] = reply.text
+        return reply
+
+    llm.generate = recording
+    return calls
+
+
 async def hybrid_row(engine, world, incident, llm):
     """AI plans only. A degraded run is not a result."""
+    calls = record_calls(llm)
     out = await run_recovery(engine, world, incident=incident, llm=llm, hybrid_requested=True)
     plans = [c for c in out.candidates if c.plan.source == PlanSource.LLM]
     ranked = rank(plans)
@@ -142,19 +171,63 @@ async def hybrid_row(engine, world, incident, llm):
         "llm_calls": out.llm_calls,
         "input_tokens": out.input_tokens,
         "output_tokens": out.output_tokens,
+        "plans": [
+            {
+                "plan": c.plan.model_dump(mode="json"),
+                "feasible": c.result.feasible,
+                "objective_eur": c.result.metrics.objective_eur,
+            }
+            for c in plans
+        ],
+        "calls": calls,
     }
     if ranked:
         entry.update(ranked[0].result.metrics.model_dump())
     return entry
 
 
+async def guided_row(engine, world, incident, llm):
+    """AI-07 arm, plus a search-only control given at least as many evaluations."""
+    calls = record_calls(llm)
+    out = await guided_recovery(engine, world, incident, llm)
+    control, used = search_plans(engine, world, incident, out.evaluations)
+    return {
+        **out.best.result.metrics.model_dump(),
+        "degraded": out.degraded,
+        "rounds": out.rounds,
+        "simulations": out.evaluations,
+        "llm_calls": llm.calls,
+        "best_source": out.best.plan.source.value,
+        "deterministic_objective_eur": out.deterministic_best.result.metrics.objective_eur,
+        "control_search_objective_eur": control[0].result.metrics.objective_eur
+        if control
+        else None,
+        "control_simulations": used,
+        "plans": [
+            {
+                "plan": i.plan.model_dump(mode="json"),
+                "feasible": i.result.feasible,
+                "objective_eur": i.result.metrics.objective_eur,
+            }
+            for i in out.ai_plans
+        ],
+        "calls": calls,
+    }
+
+
 def llm_factory():
-    from app.agents.budget import DailyLimit
+    """Live clients that spend from the application's shared daily budget (D-90): PostgreSQL
+    `trace_llm_take`, the same counter as the API, workers and V1 runs. A live run without
+    TRACE_DATABASE_URL is refused instead of counting on its own."""
     from app.agents.gemini_adapter import build_llm
     from app.config import get_settings
+    from app.platform.llm_budget import SharedBudgetRequired, require_shared
 
     settings = get_settings()
-    daily = DailyLimit(settings.trace_daily_llm_call_limit)
+    try:
+        daily = require_shared(settings)
+    except SharedBudgetRequired as exc:
+        raise SystemExit(str(exc)) from None
     if build_llm(settings, daily) is None:
         raise SystemExit("--hybrid needs the Gemini settings in <repo>/.env")
     return settings.gemini_model, lambda: build_llm(settings, daily)
@@ -189,7 +262,8 @@ def main() -> int:
     else:
         engine = DeterministicEngine()
     report = {}
-    model, new_llm = llm_factory() if "--hybrid" in sys.argv else (None, None)
+    guided = "--guided" in sys.argv
+    model, new_llm = llm_factory() if "--hybrid" in sys.argv or guided else (None, None)
     try:
         for name, world, incident in cases():
             entry = report[name] = {"no_action": row(engine.impact(world, incident), 1)}
@@ -199,10 +273,20 @@ def main() -> int:
                 found, used = search_plans(engine, world, incident, budget, beam_width=width)
                 ms = round((time.perf_counter() - start) * 1000, 2)
                 entry[label] = row(found[0] if found else None, used, ms)
-            if new_llm:
+            if new_llm and not guided:
                 if len(report) > 1:
                     time.sleep(10)  # stay under the free-tier requests per minute
                 entry["llm"] = asyncio.run(hybrid_row(engine, world, incident, new_llm()))
+            if guided:
+                if len(report) > 1:
+                    time.sleep(10)
+                g = entry["guided"] = asyncio.run(guided_row(engine, world, incident, new_llm()))
+                print(
+                    f"  guided: best={g['objective_eur']} from {g['best_source']}"
+                    f" deterministic={g['deterministic_objective_eur']}"
+                    f" control={g['control_search_objective_eur']} calls={g['llm_calls']}"
+                    f" degraded={g['degraded']}"
+                )
             print(
                 f"{name:20}",
                 "  ".join(f"{k}={v.get('objective_eur', '-')}" for k, v in entry.items()),
@@ -249,4 +333,5 @@ def main() -> int:
     return 0
 
 
-raise SystemExit(main())
+if __name__ == "__main__":
+    raise SystemExit(main())

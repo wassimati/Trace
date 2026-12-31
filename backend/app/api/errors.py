@@ -14,6 +14,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.platform.errors import TraceDomainError
+
 log = logging.getLogger("trace.api")
 
 
@@ -68,6 +70,10 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(TraceError)
     async def _trace(_: Request, exc: TraceError) -> JSONResponse:
         return _response(exc.status_code, exc.code, exc.message, exc.details)
+
+    @app.exception_handler(TraceDomainError)
+    async def _domain(_: Request, exc: TraceDomainError) -> JSONResponse:
+        return _response(exc.status, exc.code, exc.message, exc.details)
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:
